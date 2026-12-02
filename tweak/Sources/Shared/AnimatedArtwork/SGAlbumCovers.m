@@ -19,6 +19,7 @@ static NSMutableDictionary<NSString *, SGAlbumCoverEdit *> *edits;
 @class SGCoverLease;
 static NSMapTable<NSString *, SGCoverLease *> *leases;
 static NSDictionary<NSString *, NSURL *> *stills;
+static NSDictionary<NSString *, id> *digestOwners;
 static NSMutableDictionary *generations;
 static NSMutableSet *upgrades;
 static NSMutableOrderedSet *upgradeQueue;
@@ -208,11 +209,7 @@ static void retire(NSString *revision) {
 }
 @end
 
-static NSURL *leased(NSString *rev, NSString *suffix) {
-    if (!rev) return nil;
-    NSURL *url = part(rev, suffix);
-    struct stat st;
-    if (!regular(url, &st)) return nil;
+static NSURL *pin(NSURL *url, NSString *rev) {
     SGCoverLease *lease = [leases objectForKey:rev];
     if (!lease) {
         lease = [SGCoverLease new]; lease.revision = rev;
@@ -221,7 +218,14 @@ static NSURL *leased(NSString *rev, NSString *suffix) {
     objc_setAssociatedObject(url, &leaseKey, lease, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return url;
 }
+static NSURL *leased(NSString *rev, NSString *suffix) {
+    if (!rev) return nil;
+    NSURL *url = part(rev, suffix);
+    struct stat st;
+    return regular(url, &st) ? pin(url, rev) : nil;
+}
 static void publish(void) {
+    digestOwners = nil;
     NSMutableDictionary *files = [NSMutableDictionary dictionary], *byKey = [NSMutableDictionary dictionary];
     for (NSString *uri in [choices.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
         NSDictionary *row = choices[uri];
@@ -269,6 +273,29 @@ static BOOL commit(NSDictionary *next, NSArray *changed, NSString *kind, BOOL al
     [NSNotificationCenter.defaultCenter postNotificationName:SGAlbumCoverChanged object:all ? nil : changed.firstObject
         userInfo:@{SGAlbumCoverChangeKindKey:kind, SGAlbumCoverChangedURIsKey:changed}];
     return YES;
+}
+
+NSString *SGAlbumCoverUniqueAlbum(NSString *digestKey) {
+    if (!digestKey) return nil;
+    if (!digestOwners) {
+        NSMutableDictionary *owners = [NSMutableDictionary dictionary];
+        for (NSString *uri in choices) for (NSString *key in choices[uri][@"spotifyImages"]) {
+            id previous = owners[key];
+            owners[key] = previous && ![previous isEqual:uri] ? (id)NSNull.null : uri;
+        }
+        digestOwners = owners.copy;
+    }
+    id match = digestOwners[digestKey];
+    return [match isKindOfClass:NSString.class] && stills[match] ? match : nil;
+}
+NSNumber *SGAlbumCoverGeneration(NSString *uri) { return uri ? generations[uri] : nil; }
+NSDictionary *SGAlbumCoverPeekRecord(NSString *uri) {
+    // Recovery owns initialization. Until it succeeds, never infer Automatic.
+    return choices && uri ? choices[uri] : @{};
+}
+NSURL *SGAlbumCoverPinImport(NSString *uri) {
+    NSString *rev = choices[uri][@"revision"];
+    return rev ? pin(part(rev, masterSuffix), rev) : nil;
 }
 
 NSDictionary *SGAlbumCoverChoice(NSString *uri, NSError **error) {

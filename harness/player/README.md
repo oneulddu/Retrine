@@ -112,6 +112,17 @@ Presentation and dismissal advance from UIKit completions, and delayed last-song
 advances from a held reply and the displayed image, not a one-second download allowance.
 Chip text is laid out before checking its bounds.
 
+`python3 harness/player/ui-check.py timerow` checks the painted progress split at 0%, 0.5%, 2%, 50%,
+98%, 99.5% and 100% in both directions, tap-to-seek at those splits, and the held rail. It runs without artwork
+so the translucent-ink expectations have no changing backdrop.
+
+`python3 harness/player/ui-check.py rail-tail` models Spotify 9.2.0 build 920002054's receiver fields. It freezes
+position writes 2.1 pt from the end, delivers incoming models and equal maximum setters, then advances a controlled
+monotonic clock and fires the tail display-link double. It checks the rendered split before layout, including the
+endpoint, pause, handoff, backward seek and release. Cold opens and remounts stay on the native cut until a
+suppressed advancing update reaches that mount. `python3 harness/player/rail-mutation-check.py UDID`
+runs its mutations on a booted simulator. Neither check measures Spotify's on-device model delivery cadence.
+
 `python3 harness/player/ui-check.py share share-system` links the real `ShareCards.m` and
 `LyricCardPicker.m`. It shares a song card, shares a lyric card through the picker's action,
 and launches a fresh process for a plain UIKit text share. It checks card pixel dimensions
@@ -343,8 +354,8 @@ come late, out of order, or not at all.
   no chosen tint, it expects black at 0.22 with no reading or over a dark backdrop, 0.48 over a light one. Pass launch
   arguments `-spotifyglass.redesign.glass.material 0|1` (Regular|Clear) and `-spotifyglass.redesign.glass.tint 0|1|2`
   (None|Light|Dark) to exercise the choices. It also checks the native look's badge and system dark popover
-  as they were. The log ends with `timerow checks: n of 36 right -- PASS` or `FAIL`; on the sources before the time
-  row's change it read 3 of 10.
+  as they were. Track-image state changes are checked against an unmodified slider. The log ends with
+  `timerow checks: n of 70 right -- PASS` or `FAIL`.
 
 - `sponsorblock` is SponsorBlock's marks on the `timerow` mock of Spotify's bar as the redesign draws it
   (`PlayerControls.x`, `Shared/SponsorBlock/SponsorBlockMarkers.m`), run by `../sponsorblock/markers-check.m`: the

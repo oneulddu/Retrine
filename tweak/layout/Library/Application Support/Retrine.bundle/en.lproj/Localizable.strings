@@ -90,6 +90,8 @@
 "settings.addtab.action.use_link" = "Use Link";
 "settings.addtab.add_tab.title" = "Add a Tab";
 "settings.addtab.all_glyphs.header" = "All glyphs";
+"settings.addtab.automatic" = "Automatic";
+"settings.addtab.automatic_icon" = "Use automatic icon";
 "settings.addtab.choose_icon.title" = "Choose an Icon";
 "settings.addtab.choose_link.title" = "Choose a Link";
 "settings.addtab.current_icon.subtitle" = "Current icon";
@@ -111,6 +113,7 @@
 "settings.addtab.name.placeholder" = "Name";
 "settings.addtab.no_encore_glyphs.footer" = "This version of Spotify has no glyphs to offer. SF Symbols still work.";
 "settings.addtab.no_icons_found.footer" = "No icon has that in its name.";
+"settings.addtab.placement" = "Placement";
 "settings.addtab.remove.alert.action" = "Remove Tab";
 "settings.addtab.remove.alert.message" = "Remove %@ from the tab bar?";
 "settings.addtab.remove_tab.title" = "Remove Tab";
@@ -120,6 +123,7 @@
 "settings.addtab.suggested_icons.header" = "Suggested";
 "settings.addtab.symbols_loading.footer" = "Still reading the list of SF Symbols…";
 "settings.addtab.this_tab.default_name" = "this tab";
+"settings.addtab.visible" = "Show on bar";
 
 "settings.album.adaptive_cover.footer" = "Picks the page colour from the cover and keeps it sharp under the title.";
 "settings.album.adaptive_cover.title" = "Picture-aware cover";
@@ -209,6 +213,8 @@
 "settings.appearance.accent_preset.title" = "Accent color preset";
 "settings.appearance.accent_recent.header" = "Recent colors";
 "settings.appearance.amoled_background.title" = "AMOLED background";
+"settings.appearance.animated_covers.subtitle" = "Plays one available cover at a time. Doesn’t download videos.";
+"settings.appearance.animated_covers.title" = "Animate covers in the bar and lists";
 "settings.appearance.explicit_badge.19" = "19";
 "settings.appearance.explicit_badge.e" = "E";
 "settings.appearance.explicit_badge.hidden" = "Hidden";
@@ -1875,8 +1881,8 @@
 "settings.onboarding.report_bug" = "Report a bug";
 "settings.onboarding.restart" = "Restart Spotify";
 "settings.onboarding.settings_hint" = "Hold Home to open settings.";
-"settings.onboarding.split_tabs.subtitle" = "Any tab, Queue for one, on a bar of its own at the trailing end.\nLook & navigation › Tab bar › Split Tabs";
-"settings.onboarding.split_tabs.title" = "Split Tabs";
+"settings.onboarding.split_tabs.subtitle" = "Move a tab to “Apart, on the right” to give it a separate bar.\nLook & navigation › Tab bar";
+"settings.onboarding.split_tabs.title" = "Organize your tabs";
 "settings.onboarding.sponsorblock.note" = "Sends a five-digit episode hash prefix and selected categories to %@. Change the server and categories under Privacy, network & downloads › Premium, ads & privacy › SponsorBlock.";
 "settings.onboarding.sponsorblock.subtitle" = "Skip listener-marked podcast segments. Undo plays the segment instead.";
 "settings.onboarding.start" = "Start listening";
@@ -2768,7 +2774,7 @@
 "settings.player.mini_player.header" = "Mini player";
 "settings.player.motion_low_data.subtitle" = "Up to about 7 MB a song. Applies to animated artwork throughout Retrine.";
 "settings.player.motion_low_data.title" = "Download in Low Data Mode";
-"settings.player.music_close.subtitle" = "Close into the mini player in stages. Applies after restarting Spotify.";
+"settings.player.music_close.subtitle" = "Tap to close into the mini player in stages. If you drag down, the player follows your finger. Restart Spotify to apply.";
 "settings.player.music_close.title" = "Music-like player close";
 "settings.player.music_icons.subtitle" = "The Music app's lyrics, AirPlay and queue icons under the controls, and the AI DJ's button as a waveform, in place of Spotify's.";
 "settings.player.music_icons.title" = "Music app icons";
@@ -3274,9 +3280,10 @@
 "settings.tabbar.custom_bar.subtitle" = "Your order, hidden tabs and tabs you add";
 "settings.tabbar.custom_bar.title" = "Custom tab bar";
 "settings.tabbar.custom_off.footer" = "Off, the bar shows Spotify's own tabs in Spotify's order. Your list is kept for when it is on again.";
-"settings.tabbar.custom_on.footer" = "Drag a tab to move it. Tap one you added to rename it or change its icon, or one of Spotify's to hide it.";
+"settings.tabbar.drop" = "Drop a tab here";
 "settings.tabbar.fade.subtitle" = "The page darkens toward the foot of the screen, behind the tab bar and the now playing bar";
 "settings.tabbar.fade.title" = "Fade under the bar";
+"settings.tabbar.fallback" = "No tabs are visible. The bar shows the available stock tabs until you show a tab.";
 "settings.tabbar.intro" = "Drag to reorder, tap to show or hide.";
 "settings.tabbar.item.hidden.a11y" = "Hidden";
 "settings.tabbar.item.hint_edit" = "Opens the tab to edit it";
@@ -3286,7 +3293,9 @@
 "settings.tabbar.labels.icons_and_names" = "Icons and names";
 "settings.tabbar.labels.icons_only" = "Icons only";
 "settings.tabbar.minimized.hint" = "Shows all tabs";
+"settings.tabbar.organize" = "Drag to move a tab. Tap its name to edit, or its check button to show or hide it.";
 "settings.tabbar.placement.apart" = "Apart, on the right";
+"settings.tabbar.placement.main" = "Main bar";
 "settings.tabbar.preset.albums" = "Albums";
 "settings.tabbar.preset.artists" = "Artists";
 "settings.tabbar.preset.audiobooks" = "Audiobooks";
@@ -3317,12 +3326,6 @@
 "settings.tabbar.split.title" = "Split Tabs";
 "settings.tabbar.split_row.subtitle" = "Place chosen tabs apart on the right";
 "settings.tabbar.split_row.title" = "Split tabs";
-"settings.tabbar.split_tabs.cell_subtitle" = "Place chosen tabs apart on the right";
-"settings.tabbar.split_tabs.cell_title" = "Split tabs";
-"settings.tabbar.split_tabs.list_intro" = "Tabs here sit apart from the others at the right end of the bar, the way the Music app sets Search apart. They are not on the bar's own list.";
-"settings.tabbar.split_tabs.move_hint" = "Moves the tab to the right end of the bar";
-"settings.tabbar.split_tabs.stock_header" = "Spotify's tabs";
-"settings.tabbar.split_tabs.title" = "Split Tabs";
 "settings.tabbar.status.hidden" = "Hidden";
 "settings.tabbar.status.stock_tab" = "Spotify's own tab";
 "settings.tabbar.symbols.subtitle" = "Spotify's tabs drawn with SF Symbols; tabs you added keep their icons";
@@ -3345,7 +3348,6 @@
 "settings.tabbar.tab.search" = "Search";
 "settings.tabbar.tab.your_episodes" = "Your Episodes";
 "settings.tabbar.tabs.header" = "Tabs";
-"settings.tabbar.tabs_section.header" = "Tabs";
 "settings.tabbar.title" = "Tab bar";
 "settings.tabbar.use_spotify_tabs.title" = "Use Spotify's tabs";
 

@@ -667,6 +667,7 @@ static void checkIssue82(void) {
     clearCatalog();
     NSString *clip = [NSString stringWithFormat:@"/%@/clip.mp4", video];
     NSString *player = @"spotify:album:0000000000000000000082";
+    CHECK(!SGMotionCachedAlbumAddress(player, nil, 720));
     BOOL warrior = [playerCover(@"Vai Mahina, Sulata Foai-Amiatu, Matthew Ineleo", moana, @"An Innocent Warrior", player, track).path isEqual:clip];
     SGMotionIdentifierOutcome outcome = SGMotionIdentifierUnavailable;
     BOOL afterPlayer = [pageCover(@"Lin-Manuel Miranda, Mark Mancina, Disney", moana, player, &outcome).path isEqual:clip]
@@ -680,6 +681,10 @@ static void checkIssue82(void) {
     fprintf(stderr, "issue 82 B4: An Innocent Warrior %s; album page after it %s, alone %s; no album artists stays ambiguous %s\n",
             warrior ? "PASS" : "FAIL", afterPlayer ? "PASS" : "FAIL", page ? "PASS" : "FAIL", guarded ? "PASS" : "FAIL");
     CHECK(warrior && afterPlayer && page && guarded);
+    CHECK([SGMotionCachedAlbumAddress(player, nil, 720).path isEqual:clip]);
+    appleOn = NO;
+    CHECK(!SGMotionCachedAlbumAddress(player, nil, 720));
+    appleOn = YES;
 
     // B7: Spotify's "Doo-Wops & Hooligans" (1uyf3l2d4XYwiEqAb7t7fX, ten tracks, UPC 075679974563; Marry You USAT21001887).
     // Apple's UPC reply is fuzzy and has none of it, and the ISRC is only on playlists' compilations, so the title decides:
@@ -955,6 +960,7 @@ int main(int argc, char **argv) {
         [[SGAlbumCoverEdit beginForAlbum:chosenAlbum] selectEdition:rows[1] done:^(NSError *error) { CHECK(!error); picked = YES; }];
         waitFor(^BOOL { return picked; });
         CHECK([editionRequest isEqual:@"/selected/clip.mp4"]);
+        CHECK([SGMotionCachedAlbumAddress(chosenAlbum, rows[1], 720).path isEqual:@"/selected/clip.mp4"]);
         expiredMediaPath = @"/selected/clip.mp4";
         SGMotionStoreClear(^(BOOL complete) { CHECK(complete); });
         CHECK(![NSFileManager.defaultManager fileExistsAtPath:downloadedEdition.path]);
@@ -963,6 +969,7 @@ int main(int argc, char **argv) {
         CHECK(SGAlbumCoverResolve(chosenAlbum, 720, ^(NSURL *file) { selected = file; }));
         waitFor(^BOOL { return selected != nil; });
         CHECK([editionRequest isEqual:@"/refetched/clip.mp4"] && SGCoverPlayable(selected));
+        clearCatalog();
         [NSURLProtocol unregisterClass:CatalogProtocol.class];
         if (prior) [defaults setObject:prior forKey:tokenKey]; else [defaults removeObjectForKey:tokenKey];
         CHECK([NSFileManager.defaultManager removeItemAtURL:root error:nil]);

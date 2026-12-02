@@ -1373,7 +1373,7 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
                                       SGSwitchRow(SGL(@"settings.player.queue_history.title", @"Show recently played songs in queue"), nil, SGRKeyPlayerQueueHistory),
                                       landscape,
                                       SGOptionRow(SGL(@"settings.player.music_close.title", @"Music-like player close"),
-                                                  SGL(@"settings.player.music_close.subtitle", @"Close into the mini player in stages. Applies after restarting Spotify."),
+                                                  SGL(@"settings.player.music_close.subtitle", @"Tap to close into the mini player in stages. If you drag down, the player follows your finger. Restart Spotify to apply."),
                                                   SGRKeyPlayerMusicClose)],
                        SGL(@"settings.player.controls.footer", @"Volume puts a slider under the controls for this iPhone, or the speaker's while Spotify plays on another device. "
                        @"Follow the cover paints the like, shuffle and repeat in the color of the song playing. Restart Spotify to apply all control changes.")),

@@ -102,6 +102,13 @@ class CrashDiagnostics(unittest.TestCase):
 
 
 class BuildInputSelection(unittest.TestCase):
+    def test_local_cover_election_inputs(self):
+        index = planner.build_index()
+        for name in ("Kit/SGRAnimatedCovers.m", "Kit/SGRPlayingBarsView.m", "Kit/SGRHeaderClip.m", "Library/LibraryRows.x",
+                     "NowPlayingBar/NowPlayingBar.x", "Player/PlayerQueue.m", "Player/PlayerMorph.x"):
+            selected, _, _ = planner.plan(index, ["tweak/Sources/Redesigned/" + name], False)
+            self.assertIn("Local cover election", {entry["name"] for entry in selected}, name)
+
     def test_artist_logo_choices_inputs_independently_select_host_check(self):
         index = planner.build_index()
         groups = {
@@ -144,6 +151,10 @@ class BuildInputSelection(unittest.TestCase):
             with self.subTest(source=source):
                 selected, _, _ = planner.plan(index, ["tweak/Sources/Redesigned/" + source], False)
                 self.assertIn(name, {entry["name"] for entry in selected})
+
+    def test_arrangement_changes_select_all_three_tab_consumers(self):
+        selected, _, _ = planner.plan(planner.build_index(), ["tweak/Sources/Redesigned/Navbar/NavbarLayout.m"], False)
+        self.assertLessEqual({"Tab organizer backup", "Tab organizer editor", "Tab bar rendering"}, {entry["name"] for entry in selected})
 
     def test_reading_source_does_not_compile_its_imports(self):
         index = planner.build_index()

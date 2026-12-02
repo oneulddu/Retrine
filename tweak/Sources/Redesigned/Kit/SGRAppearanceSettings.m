@@ -7,6 +7,7 @@
 #import "SGRHeaderInfo.h"
 #import "SGRHeroVeil.h"
 #import "SGRPlayingBarsView.h"
+#import "SGRAnimatedCovers.h"
 #import "Redesigned/Navigation/PageZoom.h"
 #import "Redesigned/Album/SGRCoverBeside.h"
 
@@ -114,7 +115,13 @@ NSArray<SGModSection *> *SGRAppearanceSections(void) {
         };
         if (NSThread.isMainThread) refresh(); else dispatch_async(dispatch_get_main_queue(), refresh);
     };
+    SGModRow *moving = SGOptionRow(SGL(@"settings.appearance.animated_covers.title", @"Animate covers in the bar and lists"),
+        SGL(@"settings.appearance.animated_covers.subtitle", @"Plays one available cover at a time. Doesn’t download videos."), SGRKeyAnimatedCoversEverywhere);
+    moving.changed = ^(BOOL on) {
+        [NSNotificationCenter.defaultCenter postNotificationName:SGRExtraCoverPreferencesChanged object:nil];
+    };
     [sections addObject:SGSection(SGL(@"settings.appearance.pages.header", @"Pages & badges"), @[
+        SGWithSymbol(moving, @"play.rectangle"),
         SGWithSymbol(bars, @"waveform"),
         SGWithSymbol(SGSearchIdentified(mark, SGRKeySavedMark), @"checkmark"),
         SGWithSymbol(SGSearchIdentified(explicit, SGRKeyExplicitBadgeStyle), @"e.square"),

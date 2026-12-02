@@ -19,6 +19,7 @@
 // A dropped cell is 0 tall but what it holds keeps the height it measured at, hidden and cut off by the
 // cell: content squeezed to 0 breaks Spotify's required constraints on every pass (Album/AlbumSections.x).
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRAnimatedCovers.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Artist.h"
 #import "Redesigned/Kit/SGRPlayingBarsView.h"
@@ -236,6 +237,16 @@ static NSString *visiblePopularURI(UIView *cell, UIView **listRow, UIView **art,
 }
 
 static void popularBars(UICollectionViewCell *cell) {
+    if ([SGRExtraCovers() watch:cell]) {
+        UIView *row, *art, *wrapper;
+        NSString *uri = visiblePopularURI(cell, &row, &art, &wrapper, NULL);
+        __weak UIView *weakCell = cell, *weakArt = art;
+        [SGRExtraCovers() trackRow:cell artwork:uri ? art : nil track:uri valid:^BOOL {
+            UIView *liveRow, *liveArt, *liveWrapper;
+            NSString *live = visiblePopularURI(weakCell, &liveRow, &liveArt, &liveWrapper, NULL);
+            return [uri isEqual:live] && liveArt == weakArt;
+        }];
+    }
     SGRWatchBarsRow(cell, SGRBarsArtist);
     if (SGRPlayingBarsEnabled()) {
         UIView *row, *art, *wrapper, *leading;
@@ -310,6 +321,7 @@ static void popularBars(UICollectionViewCell *cell) {
     SGRBarsRowMoved((UIView *)self);
 }
 - (void)prepareForReuse {
+    [SGRExtraCovers() forget:(UIView *)self];
     SGRForgetBarsRow((UIView *)self, SGRBarsArtist);
     %orig;
     if (objc_getAssociatedObject(self, &kSettledKey)) SGRRestoreCell((UICollectionViewCell *)self, &kSettledKey);

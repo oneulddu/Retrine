@@ -132,6 +132,47 @@ static NSUInteger discAllocations;
 @implementation SGRHarnessQuality
 @end
 
+@interface RailObservation : NSObject
+@property (copy) dispatch_block_t changed;
+@end
+@implementation RailObservation
+- (void)observeValueForKeyPath:(NSString *)key ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
+    self.changed();
+}
+@end
+
+@interface HarnessTailLink : NSObject
+@property (weak) id target;
+@property SEL callback;
+@property BOOL invalid;
+@end
+static NSMutableArray<HarnessTailLink *> *tailLinks;
+@implementation HarnessTailLink
+- (void)addToRunLoop:(NSRunLoop *)loop forMode:(NSString *)mode {}
+- (void)invalidate { _invalid = YES; }
+- (void)fire { ((void(*)(id,SEL,id))objc_msgSend)(_target,_callback,self); }
+@end
+
+@interface TailItem : SPTPlayerState
+@property (copy) NSString *playbackId;
+@end
+@implementation TailItem
+@end
+
+static void driveTailLinks(void) {
+    tailLinks = [NSMutableArray array];
+    SEL factory = @selector(displayLinkWithTarget:selector:);
+    Method method = class_getClassMethod(CADisplayLink.class,factory);
+    id (*original)(id,SEL,id,SEL) = (void *)method_getImplementation(method);
+    method_setImplementation(method,imp_implementationWithBlock(^id(id cls,id target,SEL callback) {
+        if (callback != NSSelectorFromString(@"tailFrame:")) return original(cls,factory,target,callback);
+        HarnessTailLink *link = [HarnessTailLink new];
+        link.target = target; link.callback = callback;
+        [tailLinks addObject:link];
+        return link;
+    }));
+}
+
 // Inspect the first display frame for which the real close animation has returned the covers.
 @interface SGRHarnessFrameCheck : NSObject
 @property(nonatomic, copy) BOOL (^check)(void);
@@ -200,8 +241,8 @@ static NSMutableArray<NSURL *> *sg_catalogAsked, *sg_canvasAsked;
 static NSInteger sg_catalogStatus = 200;
 static NSData *sg_catalogBody;
 
+extern void SGFixtureTag(UIImage *, NSString *);
 static SGRHarnessPicture *serve(NSString *imageURI, UIImage *image, NSTimeInterval delay, BOOL fails) {
-    extern void SGFixtureTag(UIImage *, NSString *);
     SGFixtureTag(image, [imageURI substringFromIndex:imageURI.length - 24]);
     if (!sg_pictures) sg_pictures = [NSMutableDictionary dictionary];
     SGRHarnessPicture *picture = [SGRHarnessPicture new];
@@ -609,8 +650,7 @@ void SGRHarnessPreviousCommand(void) {
 
 @interface _TtC22NowPlaying_ElementsKitP33_1D6A1393FEB35D7207F503DA17E7748E14ImageViewProxy : UIView @end
 @implementation _TtC22NowPlaying_ElementsKitP33_1D6A1393FEB35D7207F503DA17E7748E14ImageViewProxy @end
-@interface _TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView : UIView @end
-@implementation _TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView @end
+#import "../morph/encore-cover.h"
 @interface _TtC35CreativeWorkCommons_CoverArtTiltKit16CoverArtTiltView : UIView
 @property(nonatomic, weak) UIView *sleeveAwaitingLayout;
 - (void)handleTap;
@@ -628,14 +668,58 @@ void SGRHarnessPreviousCommand(void) {
 @implementation _TtC22Lyrics_NPVContainerKit19LyricsContainerView @end
 
 // The progress bar's slider (01.txt:224), tracking without a touch so the harness can scrub it in code.
-@interface _TtCO17NowPlaying_ECMKit11ProgressBar6Slider : UISlider @end
+@interface _TtCO17NowPlaying_ECMKit11ProgressBar6Slider : UISlider {
+@public
+    struct { float speed; uint8_t absent; } animationSpeed;
+    uint8_t model[64];
+    void *seekHandler;
+}
+@property (nonatomic) BOOL clipsAtThumb;
+@property NSUInteger maximumWrites, valueWrites, events, layouts;
+@end
 @implementation _TtCO17NowPlaying_ECMKit11ProgressBar6Slider
 static NSUInteger sliderIdentifierReads;
 // Spotify places its highlighted track elsewhere than its resting one (issue #82): this far lower while highlighted.
 static CGFloat sliderHighlightShift;
+- (void)setMaximumValue:(float)value { _maximumWrites++; [super setMaximumValue:value]; }
+- (void)setValue:(float)value { _valueWrites++; [super setValue:value]; }
+- (void)setValue:(float)value animated:(BOOL)animated {
+    _valueWrites++;
+    [super setValue:value animated:animated];
+}
+- (void)sendActionsForControlEvents:(UIControlEvents)events { _events++; [super sendActionsForControlEvents:events]; }
 - (CGRect)trackRectForBounds:(CGRect)bounds {
     CGRect track = [super trackRectForBounds:bounds];
     return self.highlighted ? CGRectOffset(track, 0, sliderHighlightShift) : track;
+}
+- (CGRect)thumbRectForBounds:(CGRect)bounds trackRect:(CGRect)track value:(float)value {
+    CGRect thumb = [super thumbRectForBounds:bounds trackRect:track value:value];
+    CGFloat share = (value - self.minimumValue) / (self.maximumValue - self.minimumValue);
+    if (self.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) share = 1 - share;
+    thumb.origin.x = CGRectGetMinX(bounds) + 5 + share * (bounds.size.width - 10) - thumb.size.width / 2;
+    return thumb;
+}
+- (void)layoutSubviews {
+    _layouts++;
+    [super layoutSubviews];
+    // Simulator UIKit special-cases exact extrema. Model the reported thumb-clipped renderer there too.
+    if (!self.clipsAtThumb || (self.value != self.minimumValue && self.value != self.maximumValue)) return;
+    UIView *visual = nil;
+    for (UIView *view in self.subviews)
+        if ([view isKindOfClass:NSClassFromString(@"_UISlideriOSVisualElement")]) visual = view;
+    HARNESS_CHECK(visual != nil);
+    [visual layoutIfNeeded];
+    CGRect rail = [self trackRectForBounds:self.bounds];
+    CGFloat cut = CGRectGetMidX([self thumbRectForBounds:self.bounds trackRect:rail value:self.value]);
+    BOOL reversed = self.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    NSArray *clips = visual.subviews;
+    for (NSUInteger i = 0; i < 2; i++) {
+        UIView *clip = clips[i], *image = clip.subviews.firstObject;
+        BOOL left = (i == 1) != reversed;
+        CGFloat start = left ? CGRectGetMinX(rail) : cut, end = left ? cut : CGRectGetMaxX(rail);
+        clip.frame = CGRectMake(start, rail.origin.y, end-start, rail.size.height);
+        image.frame = CGRectMake(rail.origin.x-start, 0, rail.size.width, rail.size.height);
+    }
 }
 - (NSString *)accessibilityIdentifier { sliderIdentifierReads++; return super.accessibilityIdentifier; }
 - (BOOL)beginTrackingWithTouch:(UITouch *)touch withEvent:(UIEvent *)event { return YES; }
@@ -1083,6 +1167,7 @@ static void loadLyrics(void) {
     UIView *tilt = mix ? inner.subviews.firstObject : box(inner, _TtC35CreativeWorkCommons_CoverArtTiltKit16CoverArtTiltView.class,
                        CGRectMake(0, round((inner.bounds.size.height - coverSide) / 2), coverSide, coverSide), nil);
     tilt.accessibilityLabel = @"Inspect cover art";
+    if ([scenario() isEqual:@"artwork"]) tilt.isAccessibilityElement = YES;
     _tilt = tilt;
     // The Encore.ImageView holding the picture (01.txt:40), which PlayerField.x reads the cover from.
     UIView *coverElement = mix ? SGRFindByIdentifier(tilt, @"Encore.ImageView", NULL) : box(tilt, UIView.class, tilt.bounds, @"Encore.ImageView");
@@ -1093,7 +1178,7 @@ static void loadLyrics(void) {
     cover.image = mix ? nil : picture;
     _cover = cover;
     cover.contentMode = UIViewContentModeScaleAspectFill;
-    if (stripCheck || [@[@"lyric-line-compact", @"lyric-line-ownership", @"artwork-unowned", @"cd"] containsObject:scenario()]) {
+    if (stripCheck || [@[@"lyric-line-compact", @"lyric-line-ownership", @"artwork-unowned", @"artwork", @"still", @"motion", @"cd"] containsObject:scenario()]) {
         UIView *proxy = box(coverElement, NSClassFromString(@"_TtC22NowPlaying_ElementsKitP33_1D6A1393FEB35D7207F503DA17E7748E14ImageViewProxy"), coverElement.bounds, nil);
         UIView *image = box(proxy, NSClassFromString(@"_TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView"), proxy.bounds, @"Encore.ImageView");
         [image addSubview:cover];
@@ -1505,7 +1590,7 @@ static void loadLyrics(void) {
     if ([scenario() isEqual:@"artwork-unowned"]) afterState(PLAYER_GATE(cover.window), ^{
         cover.frame = CGRectMake(0,0,264,264);
         HARNESS_CHECK(CGRectGetWidth(cover.frame) == 264);
-        NSLog(@"[harness] line off passed"); exit(0);
+        NSLog(@"[harness] artwork-unowned checks: 1 of 1 right -- PASS"); exit(0);
     });
     else if (getenv("HARNESS_OPENING")) [self runOpeningChecks];
     else if ([scenario() isEqualToString:@"adaptive"]) [self runAdaptiveChecks];
@@ -1876,7 +1961,7 @@ static void loadLyrics(void) {
                             SGRHarnessSetTrack(@"spotify:track:harness", nil, NO);
                             HARNESS_CHECK([[line valueForKey:@"timer"] isValid]);
                             if (getenv("HARNESS_QUEUE_SHEET")) {
-                                SGRPlayerShowQueue(host);
+                                SGRPlayerShowQueue(host, NO);
                                 runScript(@[
                                     @[^BOOL { return root.presentedViewController && !root.presentedViewController.transitionCoordinator; }, ^{
                                         root.presentedViewController.sheetPresentationController.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
@@ -2092,6 +2177,9 @@ static void loadLyrics(void) {
     else if ([scenario() isEqualToString:@"preview"]) [self runPreviewChecks];
     else if ([scenario() isEqualToString:@"seek"]) [self runSeekChecks];
     else if ([scenario() isEqualToString:@"timerow"]) afterState(PLAYER_GATE(duration.view.window), ^{ [self runTimeRowChecks]; });
+    else if ([scenario() isEqualToString:@"rail-tail"]) afterState(PLAYER_GATE(
+        UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
+        !CGRectIsEmpty(SGRVisibleRectInWindow(duration.view))), ^{ [self runRailTailChecks]; });
     else if ([scenario() hasPrefix:@"sponsorblock"]) afterState(PLAYER_GATE(duration.view.window), ^{ [self runSponsorBlockChecks]; });
     else if ([scenario() isEqualToString:@"volumebar"]) afterState(PLAYER_GATE(duration.view.window), ^{ [self runVolumeBarChecks]; });
     else if ([scenario() isEqualToString:@"visualiser"]) [self runVisualiserChecks];
@@ -2201,7 +2289,7 @@ static void after(NSTimeInterval seconds, dispatch_block_t block) {
         return;
     }
     BOOL checks = [scenario() isEqualToString:@"artwork"];
-    UIImage *first = checks ? solid(UIColor.redColor) : _cover.image;
+    UIImage *first = checks ? solid(UIColor.redColor) : [scenario() isEqual:@"still"] ? solid(UIColor.cyanColor) : _cover.image;
     [self showOnScreen:first];
     serve(imageURI(@"aaaa"), first, 0.2, NO);
     // card: nothing plays; the Player page's card shows the last track played, or none.
@@ -2458,17 +2546,32 @@ static void logLandscape(NSString *step, NSString *want) {
     @[PLAYER_GATE(offline.finished), ^{ [self showOnScreen:magenta]; }],
     @[PLAYER_GATE(draws(@"magenta")), ^{
         [self check:@"4 offline, the screens only" want:@"magenta"];
-        SGSetEnabled(SGRKeyPlayerCoverCD, YES);
-        SGRPlayerCoverStyleChanged();
-        [self->_tilt layoutIfNeeded];
+        _TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView *holder = (id)self->_cover.superview;
+        holder->image = markedCover();
+        [holder setNeedsLayout];
+        [holder layoutIfNeeded];
+        UIView *slot = holder.superview.superview;
+        checkCoverPixels(slot.layer, slot.bounds, @"before selecting a custom poster");
         SGFixtureAlbum = @"spotify:album:0000000000000000000023";
         SGFixtureStill = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString]];
         HARNESS_CHECK([UIImagePNGRepresentation(yellow) writeToURL:SGFixtureStill atomically:YES]);
         SGRHarnessReportAlbum(SGFixtureAlbum);
     }],
     @[PLAYER_GATE(draws(@"yellow") && [colorName(overlay()) isEqual:@"yellow"]), ^{
+        UIView *slot = self->_cover.superview.superview.superview;
+        CGPoint center = CGPointMake(CGRectGetMidX(slot.bounds), CGRectGetMidY(slot.bounds));
+        checkCoverPixel(slot.layer, center, 255,255,0, @"custom poster replaces crop");
+        SGAlbumCoverBindHost(self->_cover, nil, nil);
+        checkCoverPixels(slot.layer, slot.bounds, @"removing custom poster returns crop");
+        SGRHarnessReportAlbum(SGFixtureAlbum);
+    }],
+    @[PLAYER_GATE([colorName(overlay()) isEqual:@"yellow"]), ^{
+        SGSetEnabled(SGRKeyPlayerCoverCD, YES);
+        SGRPlayerCoverStyleChanged();
+        [self->_tilt layoutIfNeeded];
         SGRPlayerCoverCDView *cd = (id)firstOfClass(self->_tilt, @"SGRPlayerCoverCDView");
         HARNESS_CHECK(cd.artwork == overlay());
+        ((_TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView *)self->_cover.superview)->image = nil;
         testCoverDrag = YES;
         self->_barCover.image = nil;
         serve(imageURI(@"ffff"), green, 0, YES);
@@ -2494,6 +2597,120 @@ static void logLandscape(NSString *step, NSString *want) {
     }],
     @[PLAYER_GATE(draws(@"green")), ^{
         [self check:@"the settled player cover publishes after delivery" want:@"green"];
+        [self->_tilt layoutIfNeeded];
+        UIImageView *bitmap = self->_cover;
+        _TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView *holder = (id)bitmap.superview;
+        UIView *parent = holder.superview, *slot = parent.superview;
+        slot.backgroundColor = UIColor.yellowColor;
+        CGPoint middle = CGPointMake(CGRectGetMidX(slot.bounds), CGRectGetMidY(slot.bounds));
+        CGPoint edge = CGPointMake(.018 * slot.bounds.size.width, middle.y);
+        UIView *hit = [slot hitTest:middle withEvent:nil];
+        CGRect voiceFrame = self->_tilt.accessibilityFrame;
+        UIImage *paletteInput = SGRNowPlayingArtwork(NULL,NULL);
+        holder->image = markedCover();
+        [holder setNeedsLayout];
+        [holder layoutIfNeeded];
+        checkCoverPixels(slot.layer, slot.bounds, @"ordinary player cover");
+        UIImage *native = bitmap.image;
+        HARNESS_CHECK(SGRNowPlayingArtwork(NULL,NULL) == paletteInput);
+        SGFixtureTag(native, [imageURI(@"ffff") substringFromIndex:14 + 16]);
+        bitmap.image = native;
+        HARNESS_CHECK(SGRNowPlayingArtwork(NULL,NULL) == native && [SGRPlayerField() valueForKey:@"image"] == native);
+        HARNESS_CHECK([slot hitTest:middle withEvent:nil] == hit);
+        HARNESS_CHECK(self->_tilt.isAccessibilityElement && [self->_tilt.accessibilityLabel isEqual:@"Inspect cover art"] &&
+                      CGRectEqualToRect(self->_tilt.accessibilityFrame, voiceFrame));
+        for (UIView *part in slot.subviews) if ([part conformsToProtocol:@protocol(SGAlbumCoverPresentation)])
+            HARNESS_CHECK(!part.userInteractionEnabled && !part.isAccessibilityElement && part.accessibilityElementsHidden);
+        checkCoverPixel(holder.layer, edge, 255,0,0, @"Encore always draws its native letterbox");
+        bitmap.highlightedImage = magenta;
+        bitmap.highlighted = YES;
+        checkCoverPixels(slot.layer, slot.bounds, @"after UIKit selects its highlighted bitmap");
+        [holder removeFromSuperview];
+        [parent addSubview:holder];
+        bitmap.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+        [bitmap updateTraitsIfNeeded];
+        [bitmap.layer setNeedsDisplay];
+        [bitmap.layer displayIfNeeded];
+        checkCoverPixels(slot.layer, slot.bounds, @"after reopening and redisplay");
+        HARNESS_CHECK(bitmap.image == native);
+        bitmap.highlighted = NO;
+        holder->awaitingPreparedImage = YES;
+        [self.window.rootViewController.view addSubview:holder];
+        checkCoverPixel(holder.layer, edge, 255,0,0, @"same-window destination immediately shows native letterbox");
+        HARNESS_CHECK(bitmap.image == native);
+        bitmap.highlighted = YES;
+        checkCoverPixel(holder.layer, middle, 255,0,255, @"destination uses native highlight");
+        checkCoverPixel(slot.layer, middle, 255,255,0, @"old slot released departed art");
+        bitmap.highlighted = NO;
+        [parent addSubview:holder];
+        checkCoverPixels(slot.layer, slot.bounds, @"reattachment crops again without image assignment");
+        holder->image = replacementCover();
+        [holder setNeedsLayout];
+        checkCoverPixel(slot.layer, middle, 255,0,255, @"replacement source in the same holder");
+        holder->image = markedCover();
+        [holder setNeedsLayout];
+        UIView *nextProxy = [[parent.class alloc] initWithFrame:slot.bounds];
+        [slot addSubview:nextProxy];
+        _TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView *b = [[holder.class alloc] initWithFrame:parent.bounds];
+        UIImageView *bBitmap = [[UIImageView alloc] initWithFrame:b.bounds];
+        b->image = replacementCover();
+        [b addSubview:bBitmap];
+        [nextProxy addSubview:b];
+        [b layoutIfNeeded];
+        checkCoverPixel(slot.layer, middle, 255,0,255, @"replacement B wins");
+        checkCoverPixel(slot.layer, CGPointMake(.041 * slot.bounds.size.width,middle.y), 255,255,0, @"source alpha reveals the sleeve, not native art");
+        bitmap.image = native;
+        checkCoverPixel(slot.layer, middle, 255,0,255, @"late A delivery cannot replace B");
+        [nextProxy removeFromSuperview];
+        holder->awaitingPreparedImage = NO;
+        checkCoverPixels(slot.layer, slot.bounds, @"remaining A returns");
+        UIView *host = self->_covers.superview;
+        UICollectionView *pager = [[self->_covers.class alloc] initWithFrame:self->_covers.frame collectionViewLayout:[UICollectionViewFlowLayout new]];
+        [host addSubview:pager];
+        UICollectionViewCell *cell = SGHarnessSelectableCover(pager, _TtC28NowPlaying_ContentLayersImpl16CoverArtCellImpl.class);
+        UIView *tilt = box(cell.contentView, self->_tilt.class, slot.bounds, nil);
+        UIView *sleeve = box(tilt, UIView.class, tilt.bounds, @"Encore.ImageView");
+        [sleeve addSubview:nextProxy];
+        b->image = markedCover();
+        [b setNeedsLayout];
+        [tilt layoutIfNeeded];
+        checkCoverPixels(sleeve.layer, sleeve.bounds, @"second pager crops before leasing");
+        UIView *stage = [UIView new];
+        stage.backgroundColor = UIColor.redColor;
+        SGRArtworkLease *lease = SGRPlayerAcquireArtwork(SGRPlayerObservePage(pager), stage);
+        HARNESS_CHECK(lease);
+        checkCoverPixel(host.layer, [sleeve convertPoint:middle toView:host], 255,0,0, @"mix stage owns the sleeve");
+        checkCoverPixel(nextProxy.layer, edge, 255,0,0, @"leased sleeve releases its native letterbox");
+        checkCoverPixels(slot.layer, slot.bounds, @"unrelated pager keeps its crop");
+        SGRPlayerReleaseArtwork(lease);
+        checkCoverPixels(sleeve.layer, sleeve.bounds, @"stage released the sleeve");
+        [pager removeFromSuperview];
+        SGSetEnabled(SGRKeyPlayerCoverCD, YES);
+        SGRPlayerCoverStyleChanged();
+        [self->_tilt layoutIfNeeded];
+        SGRPlayerCoverCDView *disc = (id)firstOfClass(self->_tilt, @"SGRPlayerCoverCDView");
+        HARNESS_CHECK(disc.artwork == bitmap.image);
+        checkCoverPixel(slot.layer, CGPointMake(.018*slot.bounds.size.width,CGRectGetMidY(slot.bounds)), 255,0,0, @"CD sleeve uses native raster");
+        SGSetEnabled(SGRKeyPlayerCoverCD, NO);
+        SGRPlayerCoverStyleChanged();
+        [self->_tilt layoutIfNeeded];
+        checkCoverPixels(slot.layer, slot.bounds, @"ordinary sleeve after CD");
+        bitmap.highlighted = YES;
+        holder->image = blue;
+        [holder setNeedsLayout];
+        checkCoverPixel(slot.layer, middle, 255,0,255, @"square cover keeps UIKit highlight");
+        bitmap.highlighted = NO;
+        checkCoverPixel(slot.layer, middle, 0,0,255, @"square cover keeps native art");
+        for (id replacement in @[NSNull.null, [UIImage animatedImageWithImages:@[markedCover(),replacementCover()] duration:1]]) {
+            holder->image = markedCover();
+            [holder setNeedsLayout];
+            checkCoverPixels(slot.layer, slot.bounds, @"rearmed non-square source");
+            holder->image = replacement == NSNull.null ? nil : replacement;
+            [holder setNeedsLayout];
+            bitmap.highlighted = YES;
+            checkCoverPixel(slot.layer, middle, 255,0,255, @"missing or animated art retains native highlight");
+            bitmap.highlighted = NO;
+        }
         NSLog(@"[harness] artwork checks: %lu of %lu right -- %@", (unsigned long)(self->_checks - self->_failures), (unsigned long)self->_checks,
               self->_failures ? @"FAIL" : @"PASS");
         exit(self->_failures ? 1 : 0);
@@ -2617,6 +2834,13 @@ static BOOL motionDeepensDown(NSURL *file, NSString **detail) {
     if (!mirrorOnly) when(PLAYER_GATE(self.window.isKeyWindow && SGPlayerState()), ^{
         [self expect:!SGRPlayerMotionShowing() && !SGRPlayerField() && sg_canvasServed == 0 step:@"before the player opened"
               detail:[NSString stringWithFormat:@"clips served %lu, field %@", (unsigned long)sg_canvasServed, SGRPlayerField() ? @"made" : @"not made"]];
+        [self->_tilt layoutIfNeeded];
+        _TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView *holder = (id)self->_cover.superview;
+        holder->image = markedCover();
+        [holder setNeedsLayout];
+        [holder layoutIfNeeded];
+        UIView *slot = holder.superview.superview;
+        checkCoverPixels(slot.layer, slot.bounds, @"ordinary sleeve before Canvas");
     });
     when(@0, ^{
         [self->_list insertSubview:self->_plane atIndex:0];
@@ -2658,6 +2882,8 @@ static BOOL motionDeepensDown(NSURL *file, NSString **detail) {
             return;
         }
         UIVisualEffectView *seam = [motion valueForKey:@"_seamBlur"];
+        UIView *slot = self->_cover.superview.superview.superview;
+        checkCoverPixel(slot.layer, CGPointMake(.018*slot.bounds.size.width,CGRectGetMidY(slot.bounds)), 255,0,0, @"Canvas releases the ordinary crop");
         // The lyrics' blur is a filter on the clip, there only while the lyrics are up.
         BOOL lyricsBlurred = ((UIView *)[motion valueForKey:@"_picture"]).layer.filters.count > 0;
         [self expect:motion != nil && self->_covers.layer.mask != nil step:@"the player opened"
@@ -2736,6 +2962,8 @@ static BOOL motionDeepensDown(NSURL *file, NSString **detail) {
     });
     if (mirrorOnly || getenv("HARNESS_MOTION_SCREENSHOT")) { runScript(script, 0); return; }
     when(PLAYER_GATE(!SGRPlayerMotionShowing() && !motionView() && !self->_covers.layer.mask), ^{
+        UIView *slot = self->_cover.superview.superview.superview;
+        checkCoverPixels(slot.layer, slot.bounds, @"ordinary sleeve after Canvas");
         [self expect:!SGRPlayerMotionShowing() && !motionView() && !self->_covers.layer.mask
               step:@"serious heat" detail:@"the clip should be cleared for the cover"];
         setThermal(NSProcessInfoThermalStateNominal);
@@ -2969,6 +3197,12 @@ static NSString *stillName(void) {
             *magenta = solidPixels(UIColor.magentaColor, 300), *cyan = solidPixels(UIColor.cyanColor, 600);
     runScript(@[
         @[PLAYER_GATE(SGRPlayerField().window && SGRPlayerTrackHasNoClip() && SGRNowPlayingArtwork(NULL, NULL)), ^{
+            _TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView *holder = (id)self->_cover.superview;
+            holder->image = markedCover();
+            [holder setNeedsLayout];
+            [holder layoutIfNeeded];
+            UIView *slot = holder.superview.superview;
+            checkCoverPixels(slot.layer, slot.bounds, @"ordinary crop before motion");
             [self expect:ordinary() && !SGRPlayerStillOn() && !scrimShown() step:@"switched off, a track with no clip"
                   detail:[NSString stringWithFormat:@"%@, scrim %@", ordinary() ? @"the ordinary cover over Fluid" : @"something over the cover",
                           scrimShown() ?: @"none"]];
@@ -2996,6 +3230,12 @@ static NSString *stillName(void) {
             first = still;
         }],
         @[PLAYER_GATE(stillView() && fieldCovered() && !((UIVisualEffectView *)[stillView() valueForKey:@"_seamBlur"]).effect), ^{
+            UIView *slot = self->_cover.superview.superview.superview;
+            checkCoverPixel(slot.layer, CGPointMake(.018 * slot.bounds.size.width,CGRectGetMidY(slot.bounds)), 255,0,0, @"ordinary crop yields to full-screen motion");
+            CGPoint sample = [self.window convertPoint:CGPointMake(CGRectGetMidX(slot.bounds),CGRectGetMidY(slot.bounds)) fromView:slot];
+            NSArray *rgba = [pixelAtPoint(self.window,sample) componentsSeparatedByString:@","];
+            [self expect:[rgba[0] intValue] < 10 && [rgba[1] intValue] > 64 && [rgba[2] intValue] > 64
+                  step:@"full-screen cyan still is visible at the ordinary cover" detail:[rgba componentsJoinedByString:@","]];
             UIVisualEffectView *seam = [stillView() valueForKey:@"_seamBlur"];
             [self expect:stillView() && fieldCovered() && !seam.effect step:@"faded in" detail:[NSString stringWithFormat:@"field %@, seam blur %@",
                   fieldCovered() ? @"covered" : @"drawn", seam.effect ? @"on" : @"off"]];
@@ -3025,6 +3265,8 @@ static NSString *stillName(void) {
         }],
         @[PLAYER_GATE(pictureReady(lateB)), ^{ [self playTrack:@"spotify:track:harnessC" image:imageURI(@"cccc")]; }],
         @[PLAYER_GATE(pictureReady(lateC) && ordinary()), ^{
+            UIView *slot = self->_cover.superview.superview.superview;
+            checkCoverPixels(slot.layer, slot.bounds, @"ordinary crop returns after motion");
             [self expect:ordinary() step:@"skipped twice, the cover not in" detail:stillPicture() ? stillName() : @"the ordinary cover"];
             deliverPicture(lateC);
         }],
@@ -3043,7 +3285,6 @@ static NSString *stillName(void) {
             // The screens' small cover first, the 300 px one late.
             lateE = serve(imageURI(@"eeee"), magenta, 0, NO);
             lateE.held = YES;
-            extern void SGFixtureTag(UIImage *, NSString *);
             SGFixtureTag(thumb, [imageURI(@"eeee") substringFromIndex:14 + 16]);
             [self playTrack:@"spotify:track:harnessE" image:imageURI(@"eeee")];
             [self showOnScreen:thumb];
@@ -5388,6 +5629,18 @@ static NSArray<NSNumber *> *drawnAlphas(UIView *view, NSArray<NSValue *> *points
     return alphas;
 }
 
+static UIView *heldRail(UISlider *slider);
+
+// Sample the played and remaining ink of spotifyBar's 30%-played fixture.
+static NSArray<NSNumber *> *progressAlphas(UISlider *slider) {
+    CGRect track = [slider trackRectForBounds:slider.bounds];
+    CGFloat y = floor(CGRectGetMidY(track) * 3);
+    return drawnAlphas(slider, @[
+        [NSValue valueWithCGPoint:CGPointMake(floor((track.origin.x + track.size.width * 0.15) * 3), y)],
+        [NSValue valueWithCGPoint:CGPointMake(floor((track.origin.x + track.size.width * 0.65) * 3), y)]
+    ]);
+}
+
 // A track image as Spotify's bar has it: a 7x7 rounded square in one color, resizable in the middle.
 static UIImage *spotifyTrack(UIColor *color) {
     UIImage *image = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(7, 7)] imageWithActions:^(UIGraphicsImageRendererContext *context) {
@@ -5402,7 +5655,7 @@ static UIImage *spotifyTrack(UIColor *color) {
 // UILabel with Encore's line height. Returns the slider; the times' labels come back in `labels`.
 static UISlider *spotifyBar(UIView *unit, NSArray<UILabel *> **labels) {
     CGFloat W = unit.bounds.size.width;
-    UISlider *slider = [[_TtCO17NowPlaying_ECMKit11ProgressBar6Slider alloc] initWithFrame:CGRectMake(22, 10, W - 44, 17)];
+    _TtCO17NowPlaying_ECMKit11ProgressBar6Slider *slider = [[_TtCO17NowPlaying_ECMKit11ProgressBar6Slider alloc] initWithFrame:CGRectMake(22, 10, W - 44, 17)];
     slider.accessibilityIdentifier = @"SPTNowPlayingSliderV2";
     slider.value = 0.3;
     [slider setMinimumTrackImage:spotifyTrack(UIColor.whiteColor) forState:UIControlStateNormal];
@@ -5454,7 +5707,28 @@ static UISlider *spotifyBar(UIView *unit, NSArray<UILabel *> **labels) {
         else [slider endTrackingWithTouch:none withEvent:nil];
         [UIView setAnimationsEnabled:YES];
     }, shots);
-    exit(wrong ? 1 : 0);
+    if (!SBMarksOffRun()) {
+        // The last fixture episode is already active when this second slider enters the window.
+        UIViewController *next = [durationUnit.class new];
+        next.view.frame = unit.bounds;
+        [unit addSubview:next.view];
+        UISlider *marked = spotifyBar(next.view, &labels);
+        marked.backgroundColor = UIColor.blackColor;
+        [next viewDidLayoutSubviews];
+        [marked layoutIfNeeded];
+        CGRect track = [marked trackRectForBounds:marked.bounds];
+        NSArray *(^rgb)(CGFloat) = ^(CGFloat share) {
+            return [pixelAtPoint(marked, CGPointMake(CGRectGetMinX(track) + share * track.size.width,
+                CGRectGetMidY(track))) componentsSeparatedByString:@","];
+        };
+        NSArray *plain = rgb(.06), *sponsor = rgb(.175);
+        // A green mark over black adds no red. White played ink above it adds the same red as outside it.
+        [self expect:abs([sponsor[0] intValue] - [plain[0] intValue]) <= 1 && [sponsor[1] intValue] > [plain[1] intValue]
+                step:@"existing sponsor mark under the played rail" detail:[NSString stringWithFormat:@"%@ / %@", sponsor, plain]];
+    }
+    NSLog(@"[harness] sponsorblock checks: %lu of %lu right -- %@", (unsigned long)(_checks - _failures),
+          (unsigned long)_checks, wrong || _failures ? @"FAIL" : @"PASS");
+    exit(wrong || _failures ? 1 : 0);
 }
 
 // The glass styles asked for since the details last opened (+[UIGlassEffect effectWithStyle:], recorded from timerow on).
@@ -5465,12 +5739,22 @@ static id recordGlassStyle(id self, SEL _cmd, NSInteger style) {
     return ((id (*)(id, SEL, NSInteger))sg_glassEffectWithStyle)(self, _cmd, style);
 }
 
+#include "rail-tail.inc"
+
 - (void)runTimeRowChecks {
     UIViewController *durationUnit = _units[2];
     UIView *unit = durationUnit.view;
     unit.frame = CGRectMake(unit.frame.origin.x, unit.frame.origin.y, unit.bounds.size.width, 41.33);
     NSArray<UILabel *> *labels;
     UISlider *slider = spotifyBar(unit, &labels);
+    UISlider *reference = [[slider.class alloc] initWithFrame:slider.frame];
+    [reference setThumbImage:[UIImage new] forState:UIControlStateNormal];
+    UIControlState combined = UIControlStateHighlighted | UIControlStateSelected;
+    UIImage *preset = SGRPlayerBarImage(UIColor.whiteColor, 11);
+    for (UISlider *s in @[slider, reference]) {
+        [s setMinimumTrackImage:preset forState:combined];
+        [s setMaximumTrackImage:preset forState:combined];
+    }
     [NSUserDefaults.standardUserDefaults setBool:YES forKey:SGKeyPlayerAudioQuality];
     SGAudioQualitySettingChanged();
     SPTPlayerState *state = SGPlayerState();
@@ -5482,6 +5766,47 @@ static id recordGlassStyle(id self, SEL _cmd, NSInteger style) {
     SGRHarnessReport(state);
     [durationUnit viewDidLayoutSubviews];
     [unit layoutIfNeeded];
+
+    void (^expectState)(NSString *) = ^(NSString *name) {
+        [slider layoutIfNeeded];
+        CGRect track = [slider trackRectForBounds:slider.bounds], expected = [reference trackRectForBounds:reference.bounds];
+        NSArray *alpha = progressAlphas(slider);
+        // UIKit can represent its default track by no image, or by a track-height image when given a tint.
+        CGFloat min = slider.currentMinimumTrackImage.size.height ?: track.size.height;
+        CGFloat max = slider.currentMaximumTrackImage.size.height ?: track.size.height;
+        CGFloat refMin = reference.currentMinimumTrackImage.size.height ?: expected.size.height;
+        CGFloat refMax = reference.currentMaximumTrackImage.size.height ?: expected.size.height;
+        CGRect thumb = [slider thumbRectForBounds:slider.bounds trackRect:track value:.5];
+        CGRect refThumb = [reference thumbRectForBounds:reference.bounds trackRect:expected value:.5];
+        [self expect:CGRectEqualToRect(track, expected) && CGRectEqualToRect(thumb, refThumb) && min == refMin && max == refMax &&
+                     abs([alpha[0] intValue] - 153) <= 1 && abs([alpha[1] intValue] - 51) <= 1
+                step:name detail:[NSString stringWithFormat:@"track %@ (native %@), images %.0f/%.0f (native %.0f/%.0f), alpha %@/%@",
+                    NSStringFromCGRect(track), NSStringFromCGRect(expected), min, max, refMin, refMax, alpha[0], alpha[1]]];
+    };
+    UIImage *replacement = SGRPlayerBarImage(UIColor.whiteColor, 9);
+    for (UISlider *s in @[slider, reference]) {
+        [s setMinimumTrackImage:replacement forState:UIControlStateNormal];
+        [s setMaximumTrackImage:replacement forState:UIControlStateNormal];
+        s.highlighted = YES;
+    }
+    expectState(@"highlight follows replacement normal track");
+    slider.selected = reference.selected = YES;
+    expectState(@"preset selected and highlighted track has only rail ink");
+    for (UISlider *s in @[slider, reference]) {
+        s.selected = NO;
+        [s setMinimumTrackImage:nil forState:UIControlStateNormal];
+        [s setMaximumTrackImage:nil forState:UIControlStateNormal];
+    }
+    expectState(@"highlight follows cleared normal track");
+    slider.selected = reference.selected = YES;
+    expectState(@"preset compound track survives cleared normal track");
+    slider.selected = NO;
+    slider.highlighted = NO;
+    [slider setMinimumTrackImage:nil forState:combined];
+    [slider setMaximumTrackImage:nil forState:combined];
+    [slider setMinimumTrackImage:spotifyTrack(UIColor.whiteColor) forState:UIControlStateNormal];
+    [slider setMaximumTrackImage:spotifyTrack([UIColor colorWithWhite:1 alpha:0.3]) forState:UIControlStateNormal];
+    [slider layoutIfNeeded];
 
     __block UIView *badge = SGAudioQualityShownBadge(unit);
     UILabel *elapsed = labels.firstObject;
@@ -5515,7 +5840,8 @@ static id recordGlassStyle(id self, SEL _cmd, NSInteger style) {
     [badge updateTraitsIfNeeded];
     [self expect:contrast[1].intValue > lit[1].intValue + 17 step:@"Increase Contrast more opaque"
           detail:[NSString stringWithFormat:@"fill %@, %@ without it", contrast[1], lit[1]]];
-    CGFloat fill =middleAlpha([slider minimumTrackImageForState:UIControlStateNormal]), rest = middleAlpha([slider maximumTrackImageForState:UIControlStateNormal]);
+    NSArray<NSNumber *> *paint = progressAlphas(slider);
+    CGFloat fill = paint.firstObject.doubleValue / 255, rest = paint.lastObject.doubleValue / 255;
     [self expect:fill > 0.5 && fill < 0.7 && rest > 0.15 && rest < 0.25 step:@"the bar translucent"
           detail:[NSString stringWithFormat:@"fill %.2f (want 0.5 to 0.7), track %.2f (want 0.15 to 0.25)", fill, rest]];
 
@@ -5636,8 +5962,8 @@ static id recordGlassStyle(id self, SEL _cmd, NSInteger style) {
               detail:[NSString stringWithFormat:@"times %.1f pt lower, badge moved %.1f pt", lower, CGRectGetMinY(badge.frame) - badgeAt]];
         [slider endTrackingWithTouch:[UITouch new] withEvent:nil];
     }],
-    @[PLAYER_GATE(fabs(uikitBaseline(elapsed, unit) - baseline) < 0.01), ^{
-        CGFloat back = middleAlpha([slider minimumTrackImageForState:UIControlStateNormal]);
+    @[PLAYER_GATE(!heldRail(slider) && fabs(uikitBaseline(elapsed, unit) - baseline) < 0.01), ^{
+        CGFloat back = progressAlphas(slider).firstObject.doubleValue / 255;
         [self expect:back > 0.5 && back < 0.7 && fabs(uikitBaseline(elapsed, unit) - baseline) < 0.01 step:@"the scrub over"
               detail:[NSString stringWithFormat:@"fill %.2f, times %.2f pt off their place", back, uikitBaseline(elapsed, unit) - baseline]];
         [badge accessibilityActivate];
@@ -5851,7 +6177,8 @@ static BOOL trackImagesHidden(UISlider *slider, BOOL hidden) {
     [self expect:barTrack == 7 && volumeTrack == 7 step:@"the track as the progress bar's, 7pt"
           detail:[NSString stringWithFormat:@"volume %.1f pt, progress bar %.1f pt", volumeTrack, barTrack]];
     CGFloat fill = middleAlpha([remote minimumTrackImageForState:UIControlStateNormal]), rest = middleAlpha([remote maximumTrackImageForState:UIControlStateNormal]);
-    CGFloat barFill = middleAlpha([bar minimumTrackImageForState:UIControlStateNormal]), barRest = middleAlpha([bar maximumTrackImageForState:UIControlStateNormal]);
+    NSArray<NSNumber *> *paint = progressAlphas(bar);
+    CGFloat barFill = paint.firstObject.doubleValue / 255, barRest = paint.lastObject.doubleValue / 255;
     [self expect:fill == barFill && rest == barRest && fill > 0.5 && fill < 0.7 step:@"the colors as the progress bar's"
           detail:[NSString stringWithFormat:@"volume fill %.2f track %.2f, progress bar fill %.2f track %.2f", fill, rest, barFill, barRest]];
     UIImage *volumeFill = [volume minimumVolumeSliderImageForState:UIControlStateNormal], *volumeRest = [volume maximumVolumeSliderImageForState:UIControlStateNormal];
@@ -5967,7 +6294,7 @@ static BOOL trackImagesHidden(UISlider *slider, BOOL hidden) {
     when(PLAYER_GATE(grown), ^{
         UIView *held = heldRail(remote);
         UIView *rail = [held valueForKey:@"rail"];
-        CALayer *fill = [held valueForKey:@"fill"];
+        CALayer *fill = [held valueForKeyPath:@"rail.fill"];
         [self expect:remote.tracking && rail.bounds.size.height == 12 && rail.layer.cornerRadius == 6 && fill.opacity > 0.95 && barScrub == 12
                      && capsule && between && trackImagesHidden(remote, YES)
                 step:@"a drag thickens it and lights the fill as a scrub does, a capsule all the way"
@@ -6004,7 +6331,7 @@ static BOOL trackImagesHidden(UISlider *slider, BOOL hidden) {
         // The held fill follows the value the drag writes.
         UIView *held = heldRail(remote);
         CGFloat railHeight = [[held valueForKey:@"rail"] bounds].size.height;
-        CALayer *fill = [held valueForKey:@"fill"];
+        CALayer *fill = [held valueForKeyPath:@"rail.fill"];
         CGFloat want = held.bounds.size.width * remote.value;
         [self expect:railHeight == 12 && fill.opacity > 0.95 && fabs(fill.frame.size.width - want) < 1 && trackImagesHidden(remote, YES)
                 step:@"a drag from the far end thickens it too, the fill at the value"
@@ -7488,6 +7815,10 @@ __attribute__((constructor(101))) static void sgr_harnessDefaults(void) {
         for (NSString *key in @[@"spotifyglass.automix", @"spotifyglass.automix.style", @"spotifyglass.automix.show-progress",
                                 @"spotifyglass.automix.show-queue", @"spotifyglass.automix.artwork"]) [store removeObjectForKey:key];
         [NSURLProtocol registerClass:SGRHarnessPictureServer.class];
+    }
+    if ([scenario() isEqual:@"artwork"]) {
+        [NSUserDefaults.standardUserDefaults setInteger:SGRPlayerBackgroundFluid forKey:@"spotifyglass.redesign.player.background"];
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:SGRKeyPlayerCoverCD];
     }
     // still: Animated with the full-screen cover off, and no Canvas until the scenario names one.
     if ([scenario() isEqualToString:@"still"]) {

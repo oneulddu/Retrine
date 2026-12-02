@@ -52,6 +52,26 @@ dispatch_block_t SGSpotifyMetadataRequestAllowConstrained(NSString *path, NSData
 }
 
 static dispatch_semaphore_t decodeGate;
+static dispatch_semaphore_t readingFrame, readerStopped;
+@implementation AVAssetReaderTrackOutput (CoverFrameFixture)
+- (CMSampleBufferRef)fixtureNextFrame CF_RETURNS_RETAINED {
+    if (!readingFrame) return [self copyNextSampleBuffer];
+    dispatch_semaphore_signal(readingFrame);
+    if (dispatch_semaphore_wait(readerStopped, dispatch_time(DISPATCH_TIME_NOW, 10*NSEC_PER_SEC)))
+        HARNESS_FAIL(@"validation reader was not cancelled during its frame read");
+    return NULL;
+}
+@end
+@implementation AVAssetReader (CoverCancelFixture)
+- (void)fixtureStopReading {
+    if (readingFrame) HARNESS_CHECK(!NSThread.isMainThread && self.status == AVAssetReaderStatusReading);
+    [self cancelReading];
+    if (readingFrame) {
+        HARNESS_CHECK(self.status == AVAssetReaderStatusCancelled);
+        dispatch_semaphore_signal(readerStopped);
+    }
+}
+@end
 CGImageSourceRef fixtureSource(CFURLRef url, CFDictionaryRef options) {
     HARNESS_CHECK(!NSThread.isMainThread);
     if (decodeGate) HARNESS_CHECK(!dispatch_semaphore_wait(decodeGate, dispatch_time(DISPATCH_TIME_NOW, 10*NSEC_PER_SEC)));
@@ -135,7 +155,19 @@ CGImageSourceRef fixtureReadPartial(CFURLRef url, CFDictionaryRef options) {
 NSURL *SGDataRoot(NSSearchPathDirectory dir) { HARNESS_CHECK(dir == NSApplicationSupportDirectory); return home; }
 CGFloat SGMotionPixels(void) { return 64; }
 BOOL SGMotionValidEdition(id store, id identifier) { return [store isEqual:@"gb"] && [identifier isEqual:@"123"]; }
+NSURL *SGMotionCachedAlbumAddress(NSString *album, NSDictionary *edition, CGFloat pixels) {
+    HARNESS_CHECK([album isEqual:uri]);
+    if (!edition) return nil;
+    HARNESS_CHECK([edition[@"id"] isEqual:@"123"] && [edition[@"storefront"] isEqual:@"gb"]);
+    return [NSURL URLWithString:@"https://fixture.invalid/evicted"];
+}
+SGMotionTicket *SGMotionPeekFile(NSURL *remote, void (^done)(NSURL *)) {
+    HARNESS_CHECK([remote.lastPathComponent isEqual:@"evicted"]);
+    dispatch_async(dispatch_get_main_queue(), ^{ done(nil); });
+    return [SGMotionTicket new];
+}
 SGMotionTicket *SGMotionExactEdition(NSString *store, NSString *identifier, CGFloat pixels, void (^done)(NSURL *)) {
+    HARNESS_CHECK(![boundary hasPrefix:@"peek-"]);
     HARNESS_CHECK(SGMotionValidEdition(store, identifier));
     if ([boundary isEqual:@"legacy-serial"]) {
         HARNESS_CHECK(!heldEdition);
@@ -502,6 +534,62 @@ int main(int argc, char **argv) {
                 measured = YES;
             });
             waitFor(^BOOL { return measured; });
+        } else if ([mode isEqual:@"unique"] || [mode isEqual:@"ambiguous"]) {
+            __block BOOL recovered = NO;
+            dispatch_async(dispatch_get_main_queue(), ^{ recovered = YES; });
+            HARNESS_AWAIT(recovered);
+            NSString *owner = SGAlbumCoverUniqueAlbum(@"0123456789abcdef01234567");
+            HARNESS_CHECK([mode isEqual:@"unique"] ? [uri isEqual:owner] : owner == nil);
+        } else if ([mode isEqual:@"cancel-frame"]) {
+            NSString *path;
+            __attribute__((objc_precise_lifetime)) SGMotionTicket *ticket;
+            @autoreleasepool {
+                chooseMedia(YES);
+                NSString *revision = SGAlbumCoverPeekRecord(uri)[@"revision"];
+                path = [[home.path stringByAppendingPathComponent:@"Covers"] stringByAppendingPathComponent:[revision stringByAppendingPathExtension:@"mp4"]];
+                readingFrame = dispatch_semaphore_create(0);
+                readerStopped = dispatch_semaphore_create(0);
+                ticket = SGAlbumCoverPeek(uri, nil, ^(SGLocalCoverResult result, NSURL *file) {
+                    HARNESS_FAIL(@"cancelled validation delivered a result");
+                });
+                HARNESS_AWAIT(dispatch_semaphore_wait(readingFrame, DISPATCH_TIME_NOW) == 0);
+                HARNESS_CHECK(SGAlbumCoverRemove(uri, nil) && [NSFileManager.defaultManager fileExistsAtPath:path]);
+                [ticket cancel];
+            }
+            HARNESS_AWAIT(![NSFileManager.defaultManager fileExistsAtPath:path]);
+        } else if ([mode hasPrefix:@"peek-"]) {
+            BOOL old = [mode hasPrefix:@"peek-old"];
+            boundary = mode;
+            if (!old) chooseMedia(YES);
+            else {
+                __block BOOL recovered = NO;
+                dispatch_async(dispatch_get_main_queue(), ^{ recovered = YES; });
+                HARNESS_AWAIT(recovered);
+            }
+            metadataReply = nil;
+            __block BOOL answered = NO;
+            __block NSURL *lease;
+            NSURL *path;
+            @autoreleasepool {
+                SGAlbumCoverPeek(uri, nil, ^(SGLocalCoverResult result, NSURL *file) {
+                    BOOL moving = [mode isEqual:@"peek-import"] || [mode isEqual:@"peek-old-movie"];
+                    HARNESS_CHECK(result == (moving ? SGLocalCoverPlayable : SGLocalCoverSelectedUnavailable));
+                    HARNESS_CHECK(!!file == moving);
+                    lease = file;
+                    answered = YES;
+                });
+                HARNESS_AWAIT(answered);
+                if (lease) {
+                    path = [NSURL fileURLWithPath:lease.path];
+                    HARNESS_CHECK(SGAlbumCoverRemove(uri, nil));
+                }
+            }
+            if (lease) {
+                HARNESS_CHECK([NSData dataWithContentsOfURL:lease].length > 0);
+                lease = nil;
+                HARNESS_AWAIT(![NSFileManager.defaultManager fileExistsAtPath:path.path]);
+            }
+            HARNESS_CHECK(!metadataReply);
         } else if ([mode isEqual:@"recover"]) {
             BOOL selected = argc == 5;
             HARNESS_CHECK((SGAlbumCoverStillURL(uri) != nil) == selected);

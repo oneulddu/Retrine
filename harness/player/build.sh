@@ -6,7 +6,7 @@ OUT=${OUT:-$(dirname "$0")/build}
 if [ "${PLAYER_INCREMENTAL:-0}" != 1 ]; then rm -rf "$OUT"; fi
 mkdir -p "$OUT/gen" "$OUT/PlayerHarness.app"
 
-for f in Redesigned/Player/PlayerLyrics.x Redesigned/Player/PlayerLyricLine.x Redesigned/Player/PlayerArtwork.x Redesigned/Player/PlayerFooter.x \
+for f in Redesigned/Player/PlayerLyrics.x Redesigned/Player/PlayerLyricLine.x Redesigned/Player/PlayerArtwork.x Redesigned/Player/PlayerCoverSlot.x Redesigned/Player/PlayerFooter.x \
          Redesigned/Player/PlayerScroll.x Redesigned/Player/PlayerField.x Redesigned/Player/PlayerMotion.x Redesigned/Player/PlayerLandscape.x Redesigned/Player/PlayerControls.x Redesigned/Player/PlayerHeader.x Redesigned/Player/PlayerCoverAccent.x Redesigned/Player/DJPlayer.x Redesigned/Player/PlayerMix.x Redesigned/Kit/SGRBridges.x \
          Shared/Player/AudioQuality.x Shared/Player/VideoSwitch.x Shared/AnimatedArtwork/SGListCoverHook.x; do
     name=$(basename "$f" .x)
@@ -19,6 +19,8 @@ for f in Redesigned/Player/PlayerLyrics.x Redesigned/Player/PlayerLyricLine.x Re
 done
 
 SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+xcrun swiftc -target "$(uname -m)-apple-ios17.0-simulator" -sdk "$SDK" -parse-as-library -emit-object \
+    "$SRC/Shared/AlbumQueue/AlbumPage.swift" -o "$OUT/gen/fields.o"
 # Only the mutation runner opts in, with one private output directory for its lifetime.
 # Clang's dependency files invalidate objects for included headers as well as source edits.
 compile() {
@@ -45,6 +47,9 @@ while i < len(args):
     elif arg in ("-target", "-isysroot", "-include"):
         flags.extend(args[i:i + 2])
         i += 2
+    elif arg.endswith(".o") or arg.startswith("-L"):
+        libraries.append(arg)
+        i += 1
     elif arg.endswith(".m"):
         sources.append(arg)
         i += 1
@@ -89,7 +94,8 @@ compile -target $(uname -m)-apple-ios17.0-simulator -fobjc-arc -g -O0 -DSG_DRIVE
     "$SRC"/Redesigned/Player/ShareCards.m "$SRC"/Core/SGImageContext.m "$SRC"/Redesigned/Lyrics/LyricCardPicker.m \
     "$SRC"/Redesigned/Player/PlayerQueue.m "$SRC"/Shared/AutoMix/AutoMixSettings.m "$SRC"/Shared/AutoMix/AutoMixPreview.m \
     "$SRC/Redesigned/Kit/SGRPlayingBarsView.m" \
-    "$OUT"/gen/*.m "$SRC"/Redesigned/Player/PlayerCoverCD.m "$SRC"/Redesigned/Player/PlayerLyricFit.m "$SRC"/Redesigned/Player/PlayerProgress.m \
+    "$OUT"/gen/*.m "$OUT/gen/fields.o" -L"$(dirname "$(xcrun --find swiftc)")/../lib/swift/iphonesimulator" -L"$SDK/usr/lib/swift" \
+    "$SRC"/Redesigned/Player/PlayerCoverCD.m "$SRC"/Redesigned/Player/PlayerLyricFit.m "$SRC"/Redesigned/Player/PlayerProgress.m \
     "$SRC"/Core/SGLog.m "$SRC"/Core/SGPrefs.m "$SRC"/Core/SGViewTree.m "$SRC"/Core/SGGlass.m "$SRC"/Core/SGLocalize.m \
     "$SRC"/Core/SGBackdrop.m "$SRC"/Core/SGFlagForce.m "$SRC"/Core/SGUIMode.m "$SRC"/Core/SGFileHash.m "$SRC"/Core/SGOptionalWork.m \
     "$SRC"/Shared/Gestures/GestureHold.m \
@@ -121,8 +127,8 @@ cat > "$OUT/PlayerHarness.app/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>PlayerHarness</string>
 <key>CFBundleIdentifier</key><string>com.vojta.playerharness</string>
 <key>CFBundleName</key><string>PlayerHarness</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>920002054</string>
+<key>CFBundleShortVersionString</key><string>9.2.0</string>
 <key>UIUserInterfaceStyle</key><string>Dark</string>
 <key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>

@@ -5,6 +5,7 @@ static void moveVolumeFinger(UITouch *finger, CGPoint to, dispatch_block_t arriv
     SGRPlayerBackgroundKind initial = colors ? SGRPlayerBackgroundColours : SGRPlayerBackgroundStill;
     __block SGRArtworkField *field;
     __block UIViewController *replacement;
+    NSArray *originalUnits = _units;
     __block UIView *planeHost, *preview;
     SGRDeferredPhoto *photo = [SGRDeferredPhoto new];
     __block BOOL imported = NO;
@@ -63,8 +64,13 @@ static void moveVolumeFinger(UITouch *finger, CGPoint to, dispatch_block_t arriv
             HARNESS_CHECK(field.backdropCovered && !self->_covers.layer.mask);
             replacement = [_TtC21NowPlaying_ScrollImpl27NPVBackgroundViewController new];
             replacement.view.frame = self.window.bounds;
+            NSMutableArray *units = [originalUnits mutableCopy];
+            NSUInteger backgroundIndex = [units indexOfObjectIdenticalTo:self->_background];
+            HARNESS_CHECK(backgroundIndex != NSNotFound);
+            units[backgroundIndex] = replacement;
+            self->_units = units;
             [self.window.rootViewController.view addSubview:replacement.view];
-            [replacement viewDidLayoutSubviews];
+            [self layOut];
             HARNESS_CHECK(SGRPlayerField() != field && SGRPlayerField().backdropCovered);
             pick(initial);
             HARNESS_CHECK(!SGRPlayerField().covered && !SGRPlayerBackdropShowing() && SGRPlayerField().flows == colors);
@@ -80,18 +86,19 @@ static void moveVolumeFinger(UITouch *finger, CGPoint to, dispatch_block_t arriv
         @[@0, ^{
             HARNESS_CHECK(SGRPlayerBackdropShowing() && !SGRPlayerMotionShowing() && !self->_covers.layer.mask);
             SGRArtworkField *retained = SGRPlayerField();
+            HARNESS_CHECK(retained.superview == replacement.view);
             [replacement.view removeFromSuperview];
             HARNESS_CHECK(retained && !retained.window);
             pick(SGRPlayerBackgroundVisualiser);
             SGRHarnessSetTrack(@"spotify:track:detached", imageURI(@"bbbb"), NO);
             HARNESS_CHECK(!visualiserView() && !SGRHarnessReading());
             [self.window.rootViewController.view addSubview:replacement.view];
-            [replacement viewDidLayoutSubviews];
+            [self layOut];
             HARNESS_CHECK(visualiserView().superview == retained && visualiserView().window);
 
-            // The harness continues laying out Spotify's original controller during the picker round trip.
             [replacement.view removeFromSuperview];
-            [self->_background viewDidLayoutSubviews];
+            self->_units = originalUnits;
+            [self layOut];
             HARNESS_CHECK(SGRPlayerField() == field && !field.backdropCovered);
             planeHost = self->_background.view.superview;
             [self->_background.view removeFromSuperview];
@@ -175,12 +182,21 @@ static SGModRow *shownRow(SGModPage *page, NSString *title) {
                 method_setImplementation(read, original);
                 imp_removeBlock(missing);
                 SGPlayerMenuSetAnimatedArtwork(YES);
+            }],
+            @[PLAYER_GATE(playing == [motionView() valueForKey:@"_player"] && playing.rate > 0), ^{
                 published = 0;
                 newer.complete(solid(UIColor.blueColor), nil);
             }],
             @[PLAYER_GATE(published == 1), ^{
-                HARNESS_CHECK(SGRPlayerBackground() == SGRPlayerBackgroundAnimated && playing == [motionView() valueForKey:@"_player"] && playing.rate > 0);
+                SGRPlayerBackgroundKind kind = SGRPlayerBackground();
+                if (kind != SGRPlayerBackgroundAnimated)
+                    HARNESS_FAIL(@"photo publication replaced Animated with %@", kind == SGRPlayerBackgroundPhoto ? @"Photo" : @(kind));
+                HARNESS_CHECK(playing == [motionView() valueForKey:@"_player"]);
                 HARNESS_CHECK([colorName([UIImage imageWithContentsOfFile:file.path]) isEqual:@"blue"]);
+            }],
+            @[PLAYER_GATE(playing.rate > 0), ^{
+                HARNESS_CHECK(SGRPlayerBackground() == SGRPlayerBackgroundAnimated);
+                HARNESS_CHECK(playing == [motionView() valueForKey:@"_player"]);
                 [NSNotificationCenter.defaultCenter removeObserver:observer];
                 NSLog(@"[harness] sheet-photo-sound checks: 1 of 1 right -- PASS");
                 exit(0);

@@ -25,7 +25,7 @@ mutations = [
      "SGRPlayerBackdropShowing() && field.backdropCovered && fieldCovered()"),
     ("sheet-photo-sound", "PlayerMotion.x", "    if (!SGPlayerMenuOffersAnimatedArtwork()) return;",
      "    if (!SGPlayerMenuOffersAnimatedArtwork() || on == SGPlayerMenuAnimatedArtwork()) return;",
-     "SGRPlayerBackground() == SGRPlayerBackgroundAnimated && playing =="),
+     "photo publication replaced Animated with Photo"),
 ]
 with tempfile.TemporaryDirectory(prefix="background-mutations-") as work:
     sources = Path(work) / "tweak/Sources"

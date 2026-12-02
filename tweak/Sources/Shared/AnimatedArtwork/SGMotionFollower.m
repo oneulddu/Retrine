@@ -69,6 +69,7 @@ static NSString *songArtists(SPTPlayerTrack *track, NSDictionary *metadata) {
 }
 
 - (BOOL)foundChosenCover { return [_source isEqual:SGAlbumCoverSource]; }
+- (NSString *)foundSource { return _source; }
 
 - (void)playerStateDidChange:(SPTPlayerState *)state {
     [self playerStateDidReport:state];

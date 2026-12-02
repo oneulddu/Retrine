@@ -178,7 +178,7 @@ void SGLyricsPiPToggle(UIView *from) { NSLog(@"[harness] lyrics PiP"); }
 // menu's transition, so the production menu handler exercises ContextMenu.x's presentation interception.
 UIMenu *SGRLyricsStyleMenu(NSString *title) { return [UIMenu menuWithTitle:title children:@[]]; }
 static __weak UIViewController *sg_modPanel;
-void SGRPlayerShowQueue(UIView *from) {
+void SGRPlayerShowQueue(UIView *from, BOOL fromBar) {
     UIViewController *root = from.window.rootViewController;
     waitFor(^BOOL { return !root.presentedViewController && !root.transitionCoordinator; }, 1, ^{
         check(root != nil && !root.presentedViewController && !root.transitionCoordinator, @"the mod panel can present after the menu");

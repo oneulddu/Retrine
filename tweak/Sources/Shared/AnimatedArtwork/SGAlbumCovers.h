@@ -12,11 +12,21 @@ static inline BOOL SGAlbumCoverMotionChanged(NSNotification *note) {
     return ![kind isEqual:SGAlbumCoverChangeKeys] && ![kind isEqual:SGAlbumCoverChangeStill];
 }
 NSString *SGAlbumCoverStillToken(NSString *albumURI);
+NSString *SGAlbumCoverUniqueAlbum(NSString *digest);
+NSNumber *SGAlbumCoverGeneration(NSString *albumURI);
+NSDictionary *SGAlbumCoverPeekRecord(NSString *albumURI);
+NSURL *SGAlbumCoverPinImport(NSString *albumURI);
+typedef NS_ENUM(NSUInteger, SGLocalCoverResult) {
+    SGLocalCoverAutomatic, SGLocalCoverSelectedUnavailable, SGLocalCoverPlayable
+};
+SGMotionTicket *SGAlbumCoverPeek(NSString *albumURI, NSURL *resolvedTrackAddress, void (^done)(SGLocalCoverResult, NSURL *));
 BOOL SGAlbumCoverHasStills(void);
 NSURL *SGAlbumCoverStillURL(NSString *albumURI);
 NSString *SGAlbumCoverDigest(UIImage *image);
 @protocol SGAlbumCoverPresentation <NSObject>
 @end
+#define SGAlbumCoverPosterDidAppear @"app.retrine.albumCover.posterDidAppear"
+BOOL SGAlbumCoverShowsSelection(UIImageView *host, NSString *owner, NSString *album);
 void SGAlbumCoverMarkOwnedImageView(UIImageView *view);
 // An explicit host never falls back to digest matching. A nil owner releases its presentation.
 void SGAlbumCoverBindHost(UIImageView *view, NSString *owner, NSString *albumURI);

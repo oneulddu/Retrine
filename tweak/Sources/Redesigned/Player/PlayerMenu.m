@@ -268,7 +268,7 @@ static NSArray<UIMenuElement *> *playerItems(__weak UIButton *button) {
         handler:^(UIAction *action) { SGLyricsPiPToggle(button); }]];
     // What plays after this, a song's or an episode's (PlayerQueue.m).
     [items addObject:[UIAction actionWithTitle:SGL(@"settings.player.queue.menu", @"Playing Next") image:symbol(@"list.bullet") identifier:nil
-        handler:^(UIAction *action) { SGRPlayerShowQueue(button); }]];
+        handler:^(UIAction *action) { SGRPlayerShowQueue(button, NO); }]];
     // Not for a podcast: LRCLIB has songs.
     UIAction *search = [sheetKind() isEqualToString:@"episode"] ? nil : SGRLyricsSearchAction(SGKaraokePlayingTrack());
     if (search) [items addObject:search];

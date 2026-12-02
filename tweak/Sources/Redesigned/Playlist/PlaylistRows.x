@@ -25,6 +25,7 @@
 // ListExtenderHeaderElement, ListExtenderTrackElement and ListExtenderRefreshElement in the
 // cell's ElementContentView; ordinary playlist tracks belong to a different module.
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRAnimatedCovers.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRPress.h"
 #import "Playlist.h"
@@ -173,6 +174,10 @@ static BOOL applyRow(UIView *cell) {
 }
 
 static void updateBars(UIView *cell, UIView *row) {
+    if ([SGRExtraCovers() watch:cell]) {
+        UIView *art = SGRFindByIdentifier(row, @"Encore.ImageView", &kArtKey) ?: artHolderIn(row);
+        [SGRExtraCovers() trackRow:cell artwork:art track:nil valid:nil];
+    }
     if (!row) { SGRForgetBarsRow(cell, SGRBarsPlaylist); return; }
     SGRWatchBarsRow(cell, SGRBarsPlaylist);
     if (!SGRPlayingBarsEnabled()) { SGRWithdrawBars(cell); return; }
@@ -224,6 +229,7 @@ static void updateBars(UIView *cell, UIView *row) {
     SGRBarsRowMoved((UIView *)self);
 }
 - (void)prepareForReuse {
+    [SGRExtraCovers() forget:(UIView *)self];
     SGRForgetBarsRow((UIView *)self, SGRBarsPlaylist);
     restoreRecommendation((UICollectionViewCell *)self);
     %orig;
@@ -307,6 +313,7 @@ static void followChipRow(UIScrollView *list) {
     SGRBarsRowMoved((UIView *)self);
 }
 - (void)prepareForReuse {
+    [SGRExtraCovers() forget:(UIView *)self];
     SGRForgetBarsRow((UIView *)self, SGRBarsPlaylist);
     %orig;
 }

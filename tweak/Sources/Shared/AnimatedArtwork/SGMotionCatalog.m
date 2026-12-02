@@ -689,9 +689,12 @@ void SGAlbumCoverEditions(NSString *artist, NSString *album, void (^done)(NSArra
     });
 }
 
+static NSString *editionKey(NSString *store, NSString *identifier, CGFloat pixels) {
+    return [NSString stringWithFormat:@"album\nedition\n%@\n%@\n%.0f", store, identifier, pixels];
+}
 static void requestEditionFile(SGMotionTicket *ticket, NSString *store, NSString *identifier, CGFloat pixels,
                                NSUInteger generation, NSURL *failed, void (^done)(NSURL *)) {
-    NSString *key = [NSString stringWithFormat:@"album\nedition\n%@\n%@\n%.0f", store, identifier, pixels];
+    NSString *key = editionKey(store, identifier, pixels);
     setUp();
     BOOL reused = sg_kept[key] != nil;
     lookUp(key, ^(NSURL *remote) {
@@ -1066,13 +1069,19 @@ static NSArray *inYear(NSArray *records, NSNumber *year) {
 
 static NSString *identifierKey(NSString *uri) { return [@"album\nverified4\n" stringByAppendingString:uri]; }
 
-static NSURL *verifiedClip(NSString *uri) {
-    if (!SGSpotifyValidURI(uri, @"album")) return nil;
-    NSString *key = identifierKey(uri);
+static NSURL *cachedAddress(NSString *key) {
     id kept = sg_kept[key];
     if ([kept isKindOfClass:NSURL.class]) return kept;
     NSString *url = sg_albumAnswers[key][@"url"];
     return url.length ? [NSURL URLWithString:url] : nil;
+}
+static NSURL *verifiedClip(NSString *uri) {
+    return SGSpotifyValidURI(uri, @"album") ? cachedAddress(identifierKey(uri)) : nil;
+}
+NSURL *SGMotionCachedAlbumAddress(NSString *uri, NSDictionary *edition, CGFloat pixels) {
+    if (!edition && !SGMotionAppleMusicOn()) return nil;
+    setUp();
+    return edition ? cachedAddress(editionKey(edition[@"storefront"], edition[@"id"], pixels)) : verifiedClip(uri);
 }
 
 static void identifierCover(NSString *uri, NSString *album, NSString *track, CGFloat pixels, void (^done)(NSURL *, SGMotionIdentifierOutcome)) {
@@ -1139,6 +1148,7 @@ static void keepDownloadedRelease(NSString *uri, NSURL *remote) {
     if (![sg_kept[key] isEqual:remote]) {
         keepValue(key, remote);
         keepAlbumAnswer(key, remote);
+        [NSNotificationCenter.defaultCenter postNotificationName:SGMotionLocalAvailabilityChanged object:uri];
     }
 }
 

@@ -24,6 +24,12 @@ static NSMutableDictionary<NSString *, NSMutableArray *> *pending;
 @implementation SGCoverBinding
 @end
 
+BOOL SGAlbumCoverShowsSelection(UIImageView *host, NSString *owner, NSString *album) {
+    SGCoverBinding *binding = objc_getAssociatedObject(host, &kBinding);
+    return host && binding.explicitHost && [binding.owner isEqual:owner] && [binding.album isEqual:album] &&
+        binding.revision && binding.overlay.image && binding.overlay.superview == host;
+}
+
 NSString *SGAlbumCoverDigest(UIImage *image) {
     return objc_getAssociatedObject(image, &kSGSpotifyImageKey24);
 }
@@ -120,7 +126,10 @@ static void refresh(UIImageView *host) {
     NSURL *file = binding.explicitHost ? SGAlbumCoverStillURL(binding.album) : snapshot[key];
     NSString *revision = file.lastPathComponent;
     if (binding.revision == revision || [revision isEqual:binding.revision]) {
-        if (binding.overlay && binding.overlay.superview != host) [host addSubview:binding.overlay];
+        if (binding.overlay && binding.overlay.superview != host) {
+            [host addSubview:binding.overlay];
+            [NSNotificationCenter.defaultCenter postNotificationName:SGAlbumCoverPosterDidAppear object:host];
+        }
         placeOverlay(host, binding);
         return;
     }
@@ -143,6 +152,7 @@ static void refresh(UIImageView *host) {
         binding.overlay = overlay;
         [target addSubview:overlay];
         placeOverlay(target, binding);
+        [NSNotificationCenter.defaultCenter postNotificationName:SGAlbumCoverPosterDidAppear object:target];
         if (binding.changed) binding.changed(image);
     });
 }

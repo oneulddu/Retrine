@@ -245,7 +245,9 @@ static SGRMixBand *makeBand(void) {
 @interface SGRMixBands : NSObject
 @property (nonatomic, readonly) SGRMixBand *outgoing, *incoming;
 @property (nonatomic) BOOL placed;
-@property (nonatomic) CGRect bounds, track;
+@property (nonatomic) BOOL reversed;
+@property (nonatomic) CGRect track;
+@property (nonatomic) CGFloat start, end;
 @property (nonatomic) double duration;
 @property (nonatomic) NSUInteger generation;
 @end
@@ -275,6 +277,18 @@ static SGRMixBands *bandsOf(UISlider *slider) {
     return objc_getAssociatedObject(slider, &kBandsKey);
 }
 
+void SGRPlayerInsertRestingRail(UISlider *slider, UIView *rail) {
+    // SponsorBlock mounts above the episode bar, or at index zero without one.
+    Class marks = NSClassFromString(@"SGSponsorBlockMarks"), episode = NSClassFromString(@"_TtCO17NowPlaying_ECMKit11ProgressBar9AudioView");
+    for (UIView *view in slider.subviews.reverseObjectEnumerator) {
+        if ([view isKindOfClass:SGRMixBand.class] || [view isKindOfClass:marks] || [view isKindOfClass:episode]) {
+            [slider insertSubview:rail aboveSubview:view];
+            return;
+        }
+    }
+    [slider insertSubview:rail atIndex:0];
+}
+
 // Hidden itself or under a hidden view, as Spotify keeps the sliders not shown (alpha is not asked: a faded player
 // comes back by its alpha without laying its slider out again).
 static BOOL hiddenUp(UIView *view) {
@@ -289,31 +303,31 @@ static CGFloat thumbCentre(UISlider *slider, CGRect bounds, CGRect track, float 
 }
 
 // The x of `seconds` into a song `duration` long.
-static CGFloat barX(UISlider *slider, CGRect bounds, CGRect track, double seconds, double duration) {
+static CGFloat barX(CGFloat start, CGFloat end, CGRect track, BOOL reversed, double seconds, double duration) {
     double share = seconds / duration;
-    if (share <= 0) return CGRectGetMinX(track);
-    if (share >= 1) return CGRectGetMaxX(track);
-    CGFloat start = thumbCentre(slider, bounds, track, slider.minimumValue), end = thumbCentre(slider, bounds, track, slider.maximumValue);
+    if (share <= 0) return reversed ? CGRectGetMaxX(track) : CGRectGetMinX(track);
+    if (share >= 1) return reversed ? CGRectGetMinX(track) : CGRectGetMaxX(track);
     return start + share * (end - start);
 }
 
 // The band over `from` to `to` seconds of the song, at the back of its slider; hidden for a window that is not one.
-static void placeBand(SGRMixBand *band, UISlider *slider, CGRect bounds, CGRect track, double from, double to, double duration) {
+static void placeBand(SGRMixBand *band, CGFloat minimum, CGFloat maximum, CGRect track, BOOL reversed, double from, double to, double duration) {
     if (!(duration > 0 && to > from)) {
         band.hidden = YES;
         return;
     }
-    CGFloat start = barX(slider, bounds, track, MAX(0, from), duration), end = barX(slider, bounds, track, MIN(duration, to), duration);
-    band.frame = CGRectMake(start, CGRectGetMinY(track), end - start, track.size.height);
+    CGFloat start = barX(minimum, maximum, track, reversed, MAX(0, from), duration), end = barX(minimum, maximum, track, reversed, MIN(duration, to), duration);
+    band.frame = CGRectMake(reversed ? end : start, CGRectGetMinY(track), reversed ? start - end : end - start, track.size.height);
     CACornerMask caps = 0;
-    if (from <= 0) caps |= kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner;
-    if (to >= duration) caps |= kCALayerMaxXMinYCorner | kCALayerMaxXMaxYCorner;
+    CACornerMask left = kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner, right = kCALayerMaxXMinYCorner | kCALayerMaxXMaxYCorner;
+    if (from <= 0) caps |= reversed ? right : left;
+    if (to >= duration) caps |= reversed ? left : right;
     band.layer.maskedCorners = caps;
     band.layer.cornerRadius = caps ? track.size.height / 2 : 0;
     band.hidden = NO;
 }
 
-void SGRPlayerMixSliderLaidOut(UISlider *slider) {
+void SGRPlayerMixSliderLaidOut(UISlider *slider, BOOL fullPlayer) {
     [sg_sliders addObject:slider];
     SGRMixBands *bands = bandsOf(slider);
     if (!sg_progressOn || !slider.window || hiddenUp(slider)) {
@@ -327,7 +341,9 @@ void SGRPlayerMixSliderLaidOut(UISlider *slider) {
     if (!bands && !outgoing && !arrived) return;
     CGRect bounds = slider.bounds, track = [slider trackRectForBounds:bounds];
     double duration = state.duration;
-    if (bands.placed && bands.generation == sg_generation && bands.duration == duration && CGRectEqualToRect(bands.bounds, bounds)
+    CGFloat start = thumbCentre(slider, bounds, track, slider.minimumValue), end = thumbCentre(slider, bounds, track, slider.maximumValue);
+    BOOL reversed = fullPlayer && start > end;
+    if (bands.placed && bands.generation == sg_generation && bands.duration == duration && bands.start == start && bands.end == end && bands.reversed == reversed
         && CGRectEqualToRect(bands.track, track)) return;
     if (!bands) {
         bands = [[SGRMixBands alloc] initIn:slider];
@@ -336,10 +352,12 @@ void SGRPlayerMixSliderLaidOut(UISlider *slider) {
     bands.placed = YES;
     bands.generation = sg_generation;
     bands.duration = duration;
-    bands.bounds = bounds;
+    bands.start = start;
+    bands.end = end;
     bands.track = track;
-    placeBand(bands.outgoing, slider, bounds, track, outgoing ? facts.outStart : 0, outgoing ? facts.outEnd : 0, duration);
-    placeBand(bands.incoming, slider, bounds, track, arrived.inStart, arrived.inEnd, duration);
+    bands.reversed = reversed;
+    placeBand(bands.outgoing, start, end, track, reversed, outgoing ? facts.outStart : 0, outgoing ? facts.outEnd : 0, duration);
+    placeBand(bands.incoming, start, end, track, reversed, arrived.inStart, arrived.inEnd, duration);
 }
 
 #pragma mark - the stage's view

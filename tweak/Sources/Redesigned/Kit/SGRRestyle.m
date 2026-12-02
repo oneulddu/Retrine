@@ -167,11 +167,14 @@ static void reportVisibility(UIView *view, BOOL hierarchyChanged) {
 }
 
 void SGRObserveVisibility(UIView *view, dispatch_block_t changed) {
-    SGRVisibilityObserver *observer = objc_getAssociatedObject(view, &kVisibilityObserverKey);
+    SGRObserveVisibilityForKey(view, &kVisibilityObserverKey, changed);
+}
+void SGRObserveVisibilityForKey(UIView *view, const void *key, dispatch_block_t changed) {
+    SGRVisibilityObserver *observer = objc_getAssociatedObject(view, key);
     if (!changed) {
         [observer detach];
         observer.changed = nil;
-        objc_setAssociatedObject(view, &kVisibilityObserverKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(view, key, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
     static dispatch_once_t once;
@@ -203,7 +206,7 @@ void SGRObserveVisibility(UIView *view, dispatch_block_t changed) {
     if (!observer) {
         observer = [SGRVisibilityObserver new];
         observer.view = view;
-        objc_setAssociatedObject(view, &kVisibilityObserverKey, observer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(view, key, observer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [observer attach];
     }
     observer.changed = changed;

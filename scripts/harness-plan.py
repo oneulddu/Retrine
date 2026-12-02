@@ -37,6 +37,13 @@ TWEAK = "tweak/Sources"
 # Explicit weights estimate CI minutes. Mutation checks prove a check catches its
 # bug while it is written; they run by hand, not on every push.
 HARNESSES = [
+    {"name": "Tab organizer backup", "dir": "backup",
+     "run": "sh harness/backup/build.sh"},
+    {"name": "Tab organizer editor", "dir": "addtab", "theos": True, "simulator": True,
+     "builders": ["harness/addtab/build.sh"], "run": "sh harness/addtab/check.sh"},
+    {"name": "Tab bar rendering", "dir": "tabbar", "theos": True, "simulator": True,
+     "builders": ["harness/tabbar/build.sh"],
+     "run": "sh harness/tabbar/fade-check.sh && sh harness/tabbar/bar-check.sh"},
     {"name": "Data migration", "dir": "data-migration",
      "run": "bash harness/data-migration/build.sh"},
     {"name": "Unavailable clip storage", "dir": "data-migration", "theos": True,
@@ -55,6 +62,8 @@ HARNESSES = [
      "run": "sh harness/album-cover-menu/check.sh"},
     {"name": "Album cover choices", "dir": "album-covers",
      "run": "python3 harness/album-covers/check.py"},
+    {"name": "Local cover election", "dir": "animated-covers", "theos": True, "simulator": True,
+     "run": "python3 harness/animated-covers/check.py"},
     {"name": "Artist logo choices", "dir": "artist-logos",
      "builders": ["harness/artist-logos/build.sh"],
      "run": "python3 harness/artist-logos/check.py"},
@@ -182,6 +191,8 @@ HARNESSES = [
      "run": "sh harness/player/volume-layout-check.sh"},
     {"name": "Player progress timers", "dir": "player", "theos": True,
      "run": "sh harness/player/progress-check.sh"},
+    {"name": "Player progress tail", "dir": "player", "theos": True, "simulator": True,
+     "builders": ["harness/player/build.sh"], "run": "python3 harness/player/ui-check.py rail-tail"},
     {"name": "Player backdrop ink", "dir": "player",
      "run": "sh harness/player/backdrop-ink-check.sh"},
     {"name": "Player motion lifecycle", "dir": "player",

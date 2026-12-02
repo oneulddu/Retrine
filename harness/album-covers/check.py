@@ -27,6 +27,8 @@ def main(out):
         "-c", art/"SGAlbumCovers.m", "-o", out/"store.o")
     run(*cc, "-DCGImageDestinationCreateWithData=fixtureDestination", "-DCGImageDestinationFinalize=fixtureFinalize",
         "-DCGImageSourceCreateWithURL=fixtureReadPartial", "-c", art/"SGCoverMedia.m", "-o", out/"media.o")
+    run(*cc, "-DcopyNextSampleBuffer=fixtureNextFrame", "-DcancelReading=fixtureStopReading",
+        "-c", art/"SGLocalCover.m", "-o", out/"local.o")
     logos = Path(os.environ.get("THEOS", Path.home()/"theos"))/"bin/logos.pl"
     hook = run(logos, "-c", "generator=internal", art/"SGListCoverHook.x", capture_output=True, text=True).stdout
     generated = out/"list.m"
@@ -38,7 +40,7 @@ def main(out):
     (app/"Contents/Info.plist").write_bytes(plistlib.dumps({
         "CFBundleExecutable": "check", "CFBundleIdentifier": "app.retrine.covers.check", "CFBundleVersion": "1",
     }))
-    run(*cc, Path(__file__).with_name("check.m"), out/"store.o", out/"hook.o", out/"media.o", art/"SGMotionClip.m",
+    run(*cc, Path(__file__).with_name("check.m"), out/"store.o", out/"hook.o", out/"media.o", art/"SGMotionClip.m", out/"local.o",
         art/"SGMotionTicket.m", src/"Shared/Player/SGLastTrack.m", src/"Shared/AdBlock/Protobuf.m",
         src/"Redesigned/Kit/SGRPlayingBarsView.m", "-framework", "QuartzCore", "-framework", "UIKit", "-framework", "Foundation",
         "-framework", "AVFoundation", "-framework", "ImageIO", "-framework", "CoreGraphics", "-framework", "CoreMedia",
@@ -71,6 +73,9 @@ def main(out):
             reference = quadrants(source)
             assert quadrants(result) == reference and len(set(reference)) == 3
     run(exe, home, "lease", image)
+    run(exe, out/"peek-import", "peek-import", movie)
+    run(exe, out/"cancel-frame", "cancel-frame", movie)
+    run(exe, out/"peek-still", "peek-still", image)
     for mode in ("lists", "lists-all", "race"):
         run(exe, out/mode, mode, movie if mode == "race" else image)
     run(exe, out/"native", "native", image, env=dict(os.environ, SG_NATIVE_FIXTURE="1"))
@@ -95,6 +100,19 @@ def main(out):
         return plistlib.loads((base/"choices.plist").read_bytes()).get(key, {}).get("revision")
 
     original = current(folder)
+    if plistlib.loads((folder/"choices.plist").read_bytes())[key] != {"kind":"photo", "revision":original}:
+        raise ValueError("imported choice is not readable by the two-field reader")
+    for count in (1, 2):
+        base = out / ("identities-" + str(count)) / "Covers"
+        shutil.copytree(folder, base)
+        record = dict(kind="photo", revision=original, spotifyImages=["0123456789abcdef01234567"])
+        (base/"choices.plist").write_bytes(plistlib.dumps({key[:-1]+str(i+1):record for i in range(count)}))
+        run(exe, base.parent, "unique" if count == 1 else "ambiguous", image)
+    legacy_movie = out / "legacy-movie" / "Covers"
+    legacy_movie.mkdir(parents=True)
+    shutil.copyfile(out/"rotated-result.mp4", legacy_movie/(original+".mp4"))
+    (legacy_movie/"choices.plist").write_bytes(plistlib.dumps({key:dict(kind="photo", revision=original)}))
+    run(exe, legacy_movie.parent, "peek-old-movie", movie)
     legacy = out/"legacy-serial"/"Covers"
     legacy.mkdir(parents=True)
     record = {"kind":"edition", "id":"123", "storefront":"gb", "spotifyImages":["0123456789abcdef01234567"]}
@@ -112,6 +130,7 @@ def main(out):
         else:
             record = {"kind":"edition", "id":"123", "storefront":"gb"}
         (base/"choices.plist").write_bytes(plistlib.dumps({key:record}))
+        run(exe, sandbox, "peek-old", movie)
         run(exe, sandbox, "upgrade", movie)
         migrated = plistlib.loads((base/"choices.plist").read_bytes())[key]
         revision = migrated["revision" if kind == "photo" else "stillRevision"]

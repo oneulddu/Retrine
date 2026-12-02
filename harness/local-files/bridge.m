@@ -50,6 +50,7 @@ void SGAddPlayerStateObserver(id<SGPlayerStateObserver> observer) {
     [observers addObject:observer];
 }
 BOOL SGRedesignedUI(void) { return YES; }
+BOOL SGFlag(NSString *key, BOOL fallback) { return fallback; }
 void SGRequireClasses(NSArray<NSString *> *names) {
     for (NSString *name in names) CHECK(NSClassFromString(name));
 }

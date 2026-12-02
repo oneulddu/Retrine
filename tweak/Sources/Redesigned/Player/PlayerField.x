@@ -24,6 +24,7 @@
 #import "Player.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
 #import "Shared/Player/PlayerEvents.h"
+#import "Redesigned/Kit/SGRAnimatedCovers.h"
 
 // Past the plane's edges: above for the pull that dismisses the player, below for the bounce at the end
 // of the cards.
@@ -303,17 +304,20 @@ static SGRArtworkField *fieldIn(UIView *plane) {
 
 %hook _TtC21NowPlaying_ScrollImpl27NPVBackgroundViewController
 - (void)viewWillAppear:(BOOL)animated {
+    [SGRExtraCovers() playerWillChange:(UIViewController *)self opening:YES];
     %orig;
     sg_disappeared = NO;
     visibilityChanged();
 }
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
+    [SGRExtraCovers() playerDidChange:(UIViewController *)self visible:YES];
     sg_appeared = YES;
     sg_closing = NO;
     visibilityChanged();
 }
 - (void)viewWillDisappear:(BOOL)animated {
+    [SGRExtraCovers() playerWillChange:(UIViewController *)self opening:NO];
     sg_appeared = NO;
     sg_closing = YES;
     visibilityChanged();
@@ -322,6 +326,7 @@ static SGRArtworkField *fieldIn(UIView *plane) {
 - (void)viewDidDisappear:(BOOL)animated {
     %orig;
     sg_disappeared = YES;
+    [SGRExtraCovers() playerDidChange:(UIViewController *)self visible:NO];
     sg_closing = NO;
     visibilityChanged();
 }

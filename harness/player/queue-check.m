@@ -1,5 +1,12 @@
 #import <UIKit/UIKit.h>
+#ifdef EXTRA_COVERS_FIXTURE
+#import "Shared/AnimatedArtwork/SGAlbumCovers.h"
+static NSString *SGFixtureAlbum;
+static NSURL *SGFixtureStill;
+void SGFixtureTag(UIImage *, NSString *);
+#else
 #import "../album-covers/automatic-stills.h"
+#endif
 #import <objc/runtime.h>
 #import "Core/SGCore.h"
 #import "Shared/Player/PlayerState.h"
@@ -10,6 +17,12 @@
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRPlayingBarsView.h"
 #import "../harness-fail.h"
+#ifdef EXTRA_COVERS_FIXTURE
+#import "Redesigned/Kit/SGRAnimatedCovers.h"
+#import "Redesigned/NowPlayingBar/NowPlayingBar.h"
+static BOOL extras;
+static NSInteger shape = SGRBarArtworkShapeCircle;
+#endif
 
 @implementation SPTPlayerTrack
 @end
@@ -116,13 +129,21 @@ static BOOL stubTransitionKnown;
 static SGTransitionSettings stubTransitionSettings;
 BOOL SGRedesignedUI(void) { return YES; }
 BOOL SGFlag(NSString *key, BOOL fallback) {
+#ifdef EXTRA_COVERS_FIXTURE
+    if ([key isEqual:SGRKeyAnimatedCoversEverywhere]) return extras;
+#endif
     if ([key isEqual:SGRKeyPlayingBars] && playingBars) return playingBars.boolValue;
     if ([key isEqualToString:@"spotifyglass.automix"]) return stubAutoMixFlag;
     if ([key isEqualToString:SGRKeyPlayerQueueHistory] && historyPreference) return historyPreference.boolValue;
     return fallback;
 }
 static NSInteger badgeStyle = -1;
-NSInteger SGInt(NSString *key, NSInteger fallback) { return [key isEqual:SGRKeyExplicitBadgeStyle] ? badgeStyle : fallback; }
+NSInteger SGInt(NSString *key, NSInteger fallback) {
+#ifdef EXTRA_COVERS_FIXTURE
+    if ([key isEqual:SGRKeyBarArtworkShape]) return shape;
+#endif
+    return [key isEqual:SGRKeyExplicitBadgeStyle] ? badgeStyle : fallback;
+}
 void SGSetEnabled(NSString *key, BOOL on) {
     if ([key isEqualToString:@"spotifyglass.automix"]) stubAutoMixFlag = on;
 }
@@ -278,6 +299,18 @@ static UIView *findReorderControl(UIView *view) {
 @implementation ReuseTable
 - (UITableViewCell *)dequeueReusableCellWithIdentifier:(NSString *)identifier { return self.reused; }
 @end
+
+@interface SGRQueueTableView : UITableView
+@end
+@interface CountedQueueTable : SGRQueueTableView
+@end
+static NSUInteger queueReloads;
+@implementation CountedQueueTable
+- (void)reloadData {
+    queueReloads++;
+    [super reloadData];
+}
+@end
 @interface MusicQueueCheck : SGRPlayerQueueController
 @end
 @implementation MusicQueueCheck {
@@ -290,11 +323,21 @@ static UIView *findReorderControl(UIView *view) {
 }
 @end
 
-static void dropRow(SGRPlayerQueueController *list, NSIndexPath *from, NSIndexPath *to) {
+static void queueDrop(SGRPlayerQueueController *list, NSIndexPath *from, NSIndexPath *to) {
     [list tableView:list.tableView willBeginReorderingRowAtIndexPath:from];
     [list tableView:list.tableView moveRowAtIndexPath:from toIndexPath:to];
     [list tableView:list.tableView didEndReorderingRowAtIndexPath:to];
+}
+
+static void dropRow(SGRPlayerQueueController *list, NSIndexPath *from, NSIndexPath *to) {
+    queueDrop(list, from, to);
     until(@"drop finished", ^BOOL { return ![[list valueForKey:@"reordering"] boolValue]; });
+}
+
+static void drainMainQueue(void) {
+    __block BOOL drained = NO;
+    dispatch_async(dispatch_get_main_queue(), ^{ drained = YES; });
+    until(@"queued callbacks drained", ^BOOL { return drained; });
 }
 
 static void checkFetchRecovery(SGRPlayerQueueController *list, NSIndexPath *from, NSIndexPath *to) {
@@ -421,6 +464,203 @@ static void checkFetchRecovery(SGRPlayerQueueController *list, NSIndexPath *from
     report(@"306");
 }
 
+static NSString *renderedTitle(UITableView *table, NSIndexPath *path) {
+    return ((UIListContentConfiguration *)[table cellForRowAtIndexPath:path].contentConfiguration).text;
+}
+
+static const CGFloat queueHeadHeight = 90;
+
+static CGFloat controlsYInViewport(SGRPlayerQueueController *list) {
+    UIView *controls = [list valueForKey:@"controls"];
+    UITableView *table = list.tableView;
+    return CGRectGetMinY([controls convertRect:controls.bounds toView:table.window]) -
+           CGRectGetMinY([table convertRect:table.bounds toView:table.window]);
+}
+
+static CGFloat visibleSongY(UITableView *table, NSString *title) {
+    for (UITableViewCell *cell in table.visibleCells) {
+        if ([((UIListContentConfiguration *)cell.contentConfiguration).text isEqual:title])
+            return CGRectGetMinY([cell convertRect:cell.bounds toView:table.window]);
+    }
+    HARNESS_FAIL(@"expected visible Upcoming song: %@", title);
+}
+
+static void checkSubmittedReports(SGRPlayerQueueController *list, NSIndexPath *from, NSIndexPath *to) {
+    UITableView *table = list.tableView;
+    CGFloat y = table.contentOffset.y;
+    NSArray *next = player.currentQueue.nextTracks, *past = player.currentQueue.prevTracks;
+    SPTPlayerTrack *current = state.track;
+    NSUInteger moves = player.moves, loads = queueReloads;
+    queueDrop(list, from, to);
+    NSMutableArray *accepted = [next mutableCopy];
+    [accepted exchangeObjectAtIndex:6 withObjectAtIndex:8];
+    player.currentQueue.nextTracks = accepted;
+    report(@"submitted-order");
+    check(queueReloads == loads, @"Spotify's new order does not reload the Music table inside the drop");
+    drainMainQueue();
+    check(queueReloads == loads + 1 && player.moves == moves + 1 &&
+          [renderedTitle(table, from) isEqual:@"Upcoming 8"] && [renderedTitle(table, to) isEqual:@"Upcoming 7"],
+          @"the deferred end renders Spotify's fetched order with one reload and one write");
+
+    NSInteger sections = table.numberOfSections;
+    CGFloat anchor = visibleSongY(table, @"Upcoming 9");
+    loads = queueReloads;
+    queueDrop(list, from, to);
+    player.currentQueue.prevTracks = @[];
+    report(@"submitted-no-history");
+    check(queueReloads == loads, @"removing History waits for the deferred end");
+    drainMainQueue();
+    check(queueReloads == loads + 1 && player.moves == moves + 2 && table.numberOfSections == sections - 1 &&
+          fabs(visibleSongY(table, @"Upcoming 9") - anchor) < 1,
+          @"empty fetched History removes its section in one reload without shifting a visible Upcoming song");
+
+    NSInteger upcoming = table.numberOfSections - 1;
+    check(fabs(controlsYInViewport(list)) < 1 &&
+          !table.tracking && !table.dragging && !table.decelerating, @"the next drop starts off rest with scrolling idle");
+    loads = queueReloads;
+    queueDrop(list, row(upcoming, 6), row(upcoming, 7));
+    QueueTrack *changed = song(@"new-current", @"New current");
+    [changed setValue:@"spotify:track:new-current" forKey:@"URI"];
+    [state setValue:changed forKey:@"track"];
+    [state setValue:next.reverseObjectEnumerator.allObjects forKey:@"future"];
+    player.currentQueue.track = changed;
+    report(state.queueRevision);
+    check(queueReloads == loads, @"the new playing song waits for the deferred end");
+    drainMainQueue();
+    check([renderedTitle(table, row(upcoming, 0)) isEqual:@"Upcoming 49"] &&
+          [renderedTitle(table, row(upcoming, 1)) isEqual:@"Upcoming 48"] &&
+          fabs(controlsYInViewport(list) - table.adjustedContentInset.top - queueHeadHeight) < 1 && player.moves == moves + 3,
+          @"the new playing song places its state-reported Upcoming rows at rest");
+    dropRow(list, row(upcoming, 0), row(upcoming, 1));
+    check(player.moves == moves + 3, @"a new playing song cannot authorize a second write on the submitted revision");
+
+    [state setValue:current forKey:@"track"];
+    [state setValue:next forKey:@"future"];
+    player.currentQueue.track = current;
+    player.currentQueue.nextTracks = next;
+    player.currentQueue.prevTracks = past;
+    report(@"submitted-restored");
+    table.contentOffset = CGPointMake(0, y);
+    [table layoutIfNeeded];
+}
+
+static void checkNoLiftMoves(SGRPlayerQueueController *list, NSIndexPath *from, NSIndexPath *to) {
+    UITableView *table = list.tableView;
+    NSUInteger loads = queueReloads, reads = player.fetches, moves = player.moves;
+    [list tableView:table moveRowAtIndexPath:to toIndexPath:from];
+    check(queueReloads == loads, @"a visible no-lift callback defers its reload");
+    drainMainQueue();
+    check(queueReloads == loads + 1 && player.fetches == reads && player.moves == moves,
+          @"a visible no-lift move reloads once without reading or writing the queue");
+
+    for (NSNumber *hiddenAtDelivery in @[@YES, @NO]) {
+        [table layoutIfNeeded];
+        check([renderedTitle(table, to) isEqual:@"Upcoming 6"],
+              [NSString stringWithFormat:@"the pending move shows its optimistic destination before the no-lift callback (%@, %@, offset %.0f)",
+               renderedTitle(table, from), renderedTitle(table, to), table.contentOffset.y]);
+        [UIView performWithoutAnimation:^{
+            [table moveRowAtIndexPath:to toIndexPath:from];
+            [table layoutIfNeeded];
+        }];
+        check([renderedTitle(table, from) isEqual:@"Upcoming 6"],
+              [NSString stringWithFormat:@"UIKit moved the submitted row away from its optimistic destination (%@, %@)",
+               renderedTitle(table, from), renderedTitle(table, to)]);
+        loads = queueReloads;
+        reads = player.fetches;
+        if (hiddenAtDelivery.boolValue) [list viewDidDisappear:NO];
+        [list tableView:table moveRowAtIndexPath:to toIndexPath:from];
+        if (!hiddenAtDelivery.boolValue) {
+            [list viewDidDisappear:NO];
+            drainMainQueue();
+            check(queueReloads == loads && player.fetches == reads && player.moves == moves,
+                  @"a visible no-lift callback hidden before its reload does no work before appearance");
+        }
+        [list viewDidAppear:NO];
+        check([renderedTitle(table, from) isEqual:@"Upcoming 7"] && [renderedTitle(table, to) isEqual:@"Upcoming 6"],
+              @"same-revision appearance restores the optimistic order after UIKit moved a row without a lift");
+        loads = queueReloads;
+        drainMainQueue();
+        check(queueReloads == loads && player.moves == moves,
+              @"a no-lift move delivered while hidden leaves no reload queued past appearance");
+    }
+
+    [list tableView:table moveRowAtIndexPath:from toIndexPath:to];
+    [list tableView:table willBeginReorderingRowAtIndexPath:from];
+    [list viewWillDisappear:NO];
+    [list viewDidAppear:NO];
+    loads = queueReloads;
+    drainMainQueue();
+    check(queueReloads == loads, @"a queued no-lift reload cannot outlive a newer drag and its appearance resync");
+}
+
+static void checkDropHandoff(SGRPlayerQueueController *list, NSIndexPath *from, NSIndexPath *to) {
+    UITableView *table = list.tableView;
+    Class original = object_setClass(table, CountedQueueTable.class);
+    checkSubmittedReports(list, from, to);
+    NSIndexPath *other = row(from.section, from.row + 2);
+    CGFloat y = table.contentOffset.y;
+    NSUInteger loads = queueReloads, reads = player.fetches, moves = player.moves;
+    [list tableView:table willBeginReorderingRowAtIndexPath:other];
+    [list tableView:table didEndReorderingRowAtIndexPath:other];
+    [list tableView:table willBeginReorderingRowAtIndexPath:from];
+    check(queueReloads == loads, @"acquiring another grip does not reload its cell");
+    [list tableView:table didEndReorderingRowAtIndexPath:other];
+    [list tableView:table didCancelReorderingRowAtIndexPath:other];
+    drainMainQueue();
+    [list tableView:table moveRowAtIndexPath:from toIndexPath:to];
+    check(player.moves == moves + 1, @"a queued end and late duplicate terminals for A leave B able to submit");
+    [list tableView:table didEndReorderingRowAtIndexPath:to];
+    [list tableView:table didEndReorderingRowAtIndexPath:to];
+    until(@"drag B finished", ^BOOL { return ![[list valueForKey:@"reordering"] boolValue]; });
+    UIListContentConfiguration *shown = (id)[table cellForRowAtIndexPath:to].contentConfiguration;
+    check(queueReloads == loads + 1 && [shown.text isEqual:@"Upcoming 6"] && table.contentOffset.y == y &&
+          player.fetches == reads && [list valueForKey:@"submittedKey"] && ![list valueForKey:@"snapshot"],
+          @"a matching drop rebuilds the displayed destination once at the same offset without a read or write base");
+
+    report(@"handoff-clamp");
+    [list tableView:table willBeginReorderingRowAtIndexPath:from];
+    [list tableView:table moveRowAtIndexPath:from toIndexPath:to];
+    CGFloat bottom = table.contentSize.height + table.adjustedContentInset.bottom - table.bounds.size.height;
+    table.contentOffset = CGPointMake(0, bottom + table.rowHeight);
+    [list tableView:table didEndReorderingRowAtIndexPath:to];
+    until(@"overscrolled drop finished", ^BOOL { return ![[list valueForKey:@"reordering"] boolValue]; });
+    check(table.contentOffset.y == bottom, @"an overscrolled drop clamps to the bottom of the queue");
+    table.contentOffset = CGPointMake(0, y);
+    report(@"handoff-disappear");
+    for (NSNumber *send in @[@NO, @YES]) {
+        [list tableView:table willBeginReorderingRowAtIndexPath:from];
+        if (send.boolValue) [list tableView:table moveRowAtIndexPath:from toIndexPath:to];
+        loads = queueReloads;
+        reads = player.fetches;
+        [list viewWillDisappear:NO];
+        check(queueReloads == loads && player.fetches == reads && ![list valueForKey:@"lifted"],
+              send.boolValue ? @"leaving after submission releases the lift without reloading or fetching"
+                             : @"leaving before submission releases the lift without reloading or fetching");
+        NSArray *next = player.currentQueue.nextTracks;
+        if (send.boolValue) {
+            [list viewIsAppearing:NO];
+        } else {
+            player.currentQueue.nextTracks = next.reverseObjectEnumerator.allObjects;
+            state.queueRevision = @"disappeared-latest";
+            moves = player.moves;
+            [list tableView:table moveRowAtIndexPath:from toIndexPath:to];
+            drainMainQueue();
+            check(table.window && queueReloads == loads && player.fetches == reads && player.moves == moves,
+                  @"a late move on the disappeared, still-attached table does not reload, fetch or write");
+            [list viewDidAppear:NO];
+            check([renderedTitle(table, from) isEqual:@"Upcoming 43"] && [list tableView:table canMoveRowAtIndexPath:from],
+                  @"viewDidAppear alone renders Spotify's latest editable queue after disappearance mid-lift");
+        }
+        check(queueReloads > loads && player.fetches > reads, @"the deferred disappearance sync runs on appearance");
+        if (!send.boolValue) {
+            player.currentQueue.nextTracks = next;
+            report(@"handoff-visible");
+        }
+    }
+    checkNoLiftMoves(list, from, to);
+    object_setClass(table, original);
+}
+
 static void checkQueueDrag(SGRPlayerQueueController *list, UIViewController *page, UIScrollView *outer, NSArray *past) {
     UITableView *table = list.tableView;
     until(@"previous drop finished", ^BOOL { return ![[list valueForKey:@"reordering"] boolValue]; });
@@ -448,6 +688,9 @@ static void checkQueueDrag(SGRPlayerQueueController *list, UIViewController *pag
     table.contentOffset = CGPointMake(0, rest + shift);
     [table layoutIfNeeded];
     NSIndexPath *from = row(section, 6), *to = row(section, 7);
+    checkDropHandoff(list, from, to);
+    report(@"300");
+    [table layoutIfNeeded];
     UITableViewCell *lifted = [table cellForRowAtIndexPath:from];
     check(lifted && !table.dragInteractionEnabled && table.estimatedRowHeight == 0 && table.estimatedSectionHeaderHeight == 0,
           @"narrow queue uses measured heights and native editing grips");
@@ -1155,7 +1398,7 @@ static void run(void) {
     musicPage.view.frame = outer.bounds;
     [outer addSubview:musicPage.view];
     [musicPage didMoveToParentViewController:window.rootViewController];
-    SGRPlayerQueuePageConfigure(musicPage, 90, nil);
+    SGRPlayerQueuePageConfigure(musicPage, queueHeadHeight, nil);
     [musicPage.view layoutIfNeeded];
     SGRPlayerQueueController *musicList = (SGRPlayerQueueController *)musicPage.childViewControllers.firstObject;
     UITableView *musicTable = musicList.tableView;
@@ -1208,12 +1451,22 @@ static void run(void) {
 }
 @interface QueueApp : UIResponder <UIApplicationDelegate>
 @end
+#ifdef EXTRA_COVERS_FIXTURE
+#import "../animated-covers/fixtures.inc"
+#endif
 @implementation QueueApp
+#ifdef EXTRA_COVERS_FIXTURE
+- (UIWindow *)window { return window; }
+#endif
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
     window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
     window.rootViewController = [UIViewController new];
     [window makeKeyAndVisible];
+#ifdef EXTRA_COVERS_FIXTURE
+    [NSTimer scheduledTimerWithTimeInterval:0 repeats:NO block:^(NSTimer *timer) { checkExtraCovers(); }];
+#else
     [NSTimer scheduledTimerWithTimeInterval:0 repeats:NO block:^(NSTimer *timer) { run(); }];
+#endif
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         HARNESS_FAIL(@"queue checks did not finish");
     });
@@ -1221,6 +1474,10 @@ static void run(void) {
 }
 @end
 int main(int argc, char **argv) {
-    @autoreleasepool { return UIApplicationMain(argc, argv, nil, NSStringFromClass(QueueApp.class)); }
+    @autoreleasepool {
+        // A previous failed check must not leave AppKit asking to reopen its windows.
+        [NSUserDefaults.standardUserDefaults registerDefaults:@{@"ApplePersistenceIgnoreState": @YES}];
+        return UIApplicationMain(argc, argv, nil, NSStringFromClass(QueueApp.class));
+    }
 }
 #endif

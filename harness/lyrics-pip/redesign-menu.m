@@ -29,7 +29,7 @@ UIAction *SGRLyricsSearchAction(NSString *track) {
 }
 // LyricsStyle.m and PlayerQueue.m: the lyrics style submenu and Playing Next, whose own items are not under test.
 UIMenu *SGRLyricsStyleMenu(NSString *title) { return [UIMenu menuWithTitle:title children:@[]]; }
-void SGRPlayerShowQueue(UIView *from) {}
+void SGRPlayerShowQueue(UIView *from, BOOL fromBar) {}
 // Audio effects owns its settings sheet; this lane exercises the lyrics menu.
 void SGDSPShowSettingsSheet(UIView *from) {}
 NSString *SGDSPSummary(void) { return @"Off"; }

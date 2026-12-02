@@ -10,6 +10,7 @@
 #include <stdatomic.h>
 #import "SGRedesign.h"
 #import "SGRRestyle.h"
+#import "SGRAnimatedCovers.h"
 
 #pragma mark - now playing artwork
 
@@ -221,6 +222,7 @@ static void followPlayer(BOOL force) {
     NSString *uri = SGURIString(track.URI);
     if (displayed.revision && ![displayed.revision isEqual:SGAlbumCoverStillToken(displayed.album)]) display(nil);
     if (!uri) {
+        [SGRExtraCovers() barImage:nil track:nil album:nil keys:nil];
         if (wanted) cancelFetch();
         wanted = nil;
         SGAlbumCoverBindHost(sg_barCover, nil, nil);
@@ -231,6 +233,7 @@ static void followPlayer(BOOL force) {
     NSURL *url = nil;
     NSString *key = pictureOf(track, &url) ?: [@"track:" stringByAppendingString:uri];
     NSSet *keys = [NSSet setWithArray:SGAlbumCoverMetadataKeys(track.metadata)];
+    [SGRExtraCovers() barImage:sg_barCover track:uri album:album keys:keys];
     if (!force && [wanted.track isEqual:uri] && (wanted.album == album || [wanted.album isEqual:album]) &&
         [wanted.source isEqual:key] && [wanted.metadataKeys isEqual:keys]) {
         if (artworkIsActive()) publishLocalCover();
@@ -305,6 +308,10 @@ static void publishBarArtwork(void) {
 %hook UIImageView
 - (void)setImage:(UIImage *)image {
     %orig;
+    if (SGFlag(SGRKeyAnimatedCoversEverywhere, NO)) {
+        if (NSThread.isMainThread) [SGRExtraCovers() imageChanged:self];
+        else dispatch_async(dispatch_get_main_queue(), ^{ [SGRExtraCovers() imageChanged:self]; });
+    }
     if (NSThread.isMainThread && self == sg_barCover) SGRSetNowPlayingArtwork(self.image, nil, SGRArtworkQualityLow);
 }
 %end

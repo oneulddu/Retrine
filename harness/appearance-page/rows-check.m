@@ -153,6 +153,8 @@ int main(void) {
         NSArray *native = [nativeSections valueForKeyPath:@"@unionOfArrays.rows"], *redesign = [redesignSections valueForKeyPath:@"@unionOfArrays.rows"];
         SGModRow *mode = named(redesign, @"Accent source");
         SGModRow *bars = named([redesignSections.lastObject rows], @"Playing bars in lists");
+        SGModRow *motion = named([redesignSections.lastObject rows], @"Animate covers in the bar and lists");
+        expect(motion && !motion.defaultOn && !named(native, motion.title), @"cover motion is opt-in on redesigned pages only");
         expect([bars.key isEqual:@"spotifyglass.redesign.playingBars"] && !bars.defaultOn, @"playing bars are opt-in under Pages & badges");
         __block BOOL refreshed = NO;
         id token = [NSNotificationCenter.defaultCenter addObserverForName:@"SGRPlayingBarsDidChange" object:nil queue:nil

@@ -70,12 +70,13 @@ extern CFAbsoluteTime SGRHarnessAdvanceWall(int64_t milliseconds);
 static _Atomic CFTimeInterval sg_playbackTime = 1000;
 static _Atomic CFTimeInterval sg_runningSince, sg_arrivalTime;
 static _Atomic BOOL sg_scriptedClock;
+void SGRHarnessSetMediaTime(CFTimeInterval time) { sg_arrivalTime = time; }
 static CFTimeInterval playbackTime(void) {
     CFTimeInterval running = sg_runningSince;
     return sg_playbackTime + (running ? CACurrentMediaTime() - running : 0);
 }
 CFTimeInterval SGHarnessMediaTime(void) {
-    return sg_scriptedClock ? (sg_arrivalTime ?: playbackTime()) : CACurrentMediaTime();
+    return sg_arrivalTime ?: (sg_scriptedClock ? playbackTime() : CACurrentMediaTime());
 }
 
 @interface SGRHarnessLiveState : SPTPlayerState
@@ -559,6 +560,7 @@ void SGRHarnessRunAutoMix(UIWindow *window, UIViewController *durationUnit, UIVi
     UIView *unit = durationUnit.view;
     CGFloat W = unit.bounds.size.width;
     UISlider *slider = [[sliderClass alloc] initWithFrame:CGRectMake(24, 0, W - 48, 20)];
+    [slider setThumbImage:[UIImage new] forState:UIControlStateNormal];
     slider.accessibilityIdentifier = @"SPTNowPlayingSliderV2";
     // The tree's drawn bar gives way to the slider, which Spotify moves as the song plays (here by hand).
     for (UIView *drawn in unit.subviews) drawn.hidden = YES;
@@ -659,6 +661,21 @@ void SGRHarnessRunAutoMix(UIWindow *window, UIViewController *durationUnit, UIVi
               && behind,
               [NSString stringWithFormat:@"%@, from the knob at 177.609 s (%.1f) to the bar's end (%.1f), behind every part of the slider %d", frames(), start, end, behind]);
         check(P, @"a flat, faint segment capped at the bar's end", band && flat(band, 1), bandLook(band));
+        slider.semanticContentAttribute = UISemanticContentAttributeForceRightToLeft;
+        layOut();
+        check(P, @"reversed travel ends on the left", fabs(CGRectGetMinX(band.frame) - CGRectGetMinX(track())) < 0.5 &&
+              fabs(CGRectGetMaxX(band.frame) - (CGRectGetMinX(track()) + track().size.width * 5 / 182.609)) < 0.5 &&
+              flat(band, -1), frames());
+        [slider beginTrackingWithTouch:[UITouch new] withEvent:nil];
+        layOut();
+        CGFloat held = CGRectGetMaxX(band.frame);
+        [slider endTrackingWithTouch:[UITouch new] withEvent:nil];
+        layOut();
+        CGFloat split = CGRectGetMinX(track()) + track().size.width * 5 / 182.609;
+        check(P, @"holding and releasing preserves the painted split", fabs(held - split) < 0.5 &&
+              fabs(CGRectGetMaxX(band.frame) - split) < 0.5, [NSString stringWithFormat:@"held %.2f, released %@",held,frames()]);
+        slider.semanticContentAttribute = UISemanticContentAttributeUnspecified;
+        layOut();
     });
     stepOnFrame(^{
         report(a, 150, 182.609, @[b, c], NO, kPlaylist);
@@ -763,6 +780,17 @@ void SGRHarnessRunAutoMix(UIWindow *window, UIViewController *durationUnit, UIVi
         check(P, @"two sliders shown: each its own bands, layout settles", settled() && ownWindow(slider) && ownWindow(stickySlider),
               [NSString stringWithFormat:@"%@; the player's %@, the sticky header's %@", layoutsSaid(), frames(),
                bandsIn(stickySlider, YES).count ? NSStringFromCGRect(bandsIn(stickySlider, YES).firstObject.frame) : @"none"]);
+        barHost.hidden = NO;
+        for (UISlider *other in @[stickySlider, barSlider]) {
+            other.semanticContentAttribute = UISemanticContentAttributeForceRightToLeft;
+            [other setNeedsLayout];
+            [other layoutIfNeeded];
+            UIView *band = bandsIn(other, YES).firstObject;
+            CGRect rail = [other trackRectForBounds:other.bounds];
+            check(P, @"an unmarked band keeps its physical end", band && fabs(CGRectGetMaxX(band.frame) - CGRectGetMaxX(rail)) < 0.5 &&
+                  band.layer.maskedCorners == (kCALayerMaxXMinYCorner | kCALayerMaxXMaxYCorner), NSStringFromCGRect(band.frame));
+        }
+        barHost.hidden = YES;
     });
     stepOnFrame(^{
         stickyHost.hidden = YES;
@@ -784,7 +812,7 @@ void SGRHarnessRunAutoMix(UIWindow *window, UIViewController *durationUnit, UIVi
         report(a, 60, 182.609, @[b, c], NO, kPlaylist);
         SGRHarnessSetTransition(facts(@"spotify:track:mixA", @"spotify:track:mixB", SGTransitionKindCrossfade, YES, 176.609, 182.609, 0, 6));
         [SGPlayerState() setValue:@[x] forKey:@"reverse"];
-        SGRPlayerShowQueue(tilt);
+        SGRPlayerShowQueue(tilt, NO);
     });
     stepUntil(@"Up Next sheet presented", ^BOOL {
         UIViewController *sheet = window.rootViewController.presentedViewController;

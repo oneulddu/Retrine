@@ -283,11 +283,8 @@ UIColor *SGRPlayerBarTrack(void);
 // `volume` for the volume row's fill, which the Music app draws brighter than the progress bar's.
 UIColor *SGRPlayerBarFillOver(UIView *view, BOOL lit, BOOL volume);
 UIColor *SGRPlayerBarTrackOver(UIView *view);
-// Both bars are drawn the one way, the Music app's: default-style sliders with an empty thumb, as Spotify's progress bar
-// is, whose tracks are capsule images (SGRPlayerBarImage) `height` tall in the bar's colors. Such a slider draws its fill
-// up to the thumb's middle and cuts it there, so the fill ends square inside the round track. Spotify's track images are
-// SGRPlayerBarHeight tall (trees/clean 01.txt:1907), and a finger dragging a bar grows its track to
-// SGRPlayerBarDragHeight about its middle.
+// The resting volume slider uses capsule track images. The progress slider instead clips two adjoining fills to
+// one capsule so even a sub-cap segment paints proportionally. Both grow about their middle while held.
 static const CGFloat SGRPlayerBarHeight = 7;
 UIImage *SGRPlayerBarImage(UIColor *color, CGFloat height);
 CGFloat SGRPlayerBarDragHeight(CGFloat height);

@@ -87,6 +87,9 @@ void SGMotionClipFor(NSString *uri, NSURL *canvas, NSString *artist, NSString *a
 - (void)cancel;
 @end
 SGMotionTicket *SGMotionRequestFile(NSURL *remote, void (^done)(NSURL *file));
+#define SGMotionLocalAvailabilityChanged @"app.retrine.motion.localAvailability"
+SGMotionTicket *SGMotionPeekFile(NSURL *remote, void (^done)(NSURL *file));
+NSURL *SGMotionHandoffAddress(NSURL *file);
 SGMotionTicket *SGMotionRequestAlbumCover(NSString *artist, NSString *album, CGFloat pixels, void (^done)(NSURL *file));
 SGMotionTicket *SGMotionRequestClip(NSString *uri, NSURL *canvas, NSString *artist, NSString *album, CGFloat pixels,
                                    void (^done)(NSURL *file, NSString *source));
@@ -125,6 +128,7 @@ SGMotionTicket *SGMotionRequestAlbumSongClip(NSString *uri, NSURL *canvas, NSStr
 @interface SGMotionFollower : NSObject
 // Valid inside found, including when the selected cover supplied no file.
 @property (nonatomic, readonly) BOOL foundChosenCover;
+@property (nonatomic, readonly) NSString *foundSource;
 - (instancetype)initWithBegin:(BOOL (^)(NSString *uri, SPTPlayerState *state))begin
                         found:(void (^)(NSString *uri, NSURL *file))found;
 // The track is walked again from the player's last state: a setting it depends on changed.
