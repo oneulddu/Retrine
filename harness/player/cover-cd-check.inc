@@ -379,12 +379,12 @@ extern void SGRHarnessSetTransition(SGTransitionFacts *);
         }],
         @[PLAYER_GATE(discIn(nextTilt) && nextSleeve.alpha == 0.75 && sleeve.alpha == 0.75), ^{
             SGRPlayerSetCoverHidden(YES);
-            HARNESS_CHECK(sleeve.alpha == 0 && nextSleeve.alpha == 0.75);
+            HARNESS_CHECK(sleeve.alpha == 0 && nextSleeve.alpha == 0);
             tilt.bounds = CGRectMake(0, 0, 180, 180);
             nextTilt.frame = CGRectMake(0, 240, 180, 180);
             style(NO);
             [nextTilt layoutIfNeeded];
-            HARNESS_CHECK(!discIn(nextTilt) && CGRectEqualToRect(nextSleeve.frame, nextTilt.bounds) && nextSleeve.alpha == 1);
+            HARNESS_CHECK(!discIn(nextTilt) && CGRectEqualToRect(nextSleeve.frame, nextTilt.bounds) && nextSleeve.alpha == 0);
             HARNESS_CHECK(!discIn(tilt) && sleeve.alpha == 0);
             SGRPlayerSetCoverHidden(NO);
             SGRHarnessSetTrack(@"spotify:track:harnessA", imageURI(@"aaaa"), NO);

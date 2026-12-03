@@ -51,7 +51,7 @@ BOOL SGRMixShowsQueue(void) {
     return sg_queueOn;
 }
 
-static NSString *uidOf(SPTPlayerTrack *track) {
+NSString *SGRPlayerTrackUID(SPTPlayerTrack *track) {
     id value = [track respondsToSelector:@selector(UID)] ? track.UID : nil;
     return [value isKindOfClass:NSString.class] && [value length] ? value : nil;
 }
@@ -64,7 +64,7 @@ BOOL SGRMixTrackIs(SPTPlayerTrack *track, NSString *uri, NSString *uid) {
     static Class trackClass;
     if (!trackClass) trackClass = NSClassFromString(@"SPTPlayerTrack");
     if (!uri || ![track isKindOfClass:trackClass] || ![SGURIString(track.URI) isEqualToString:uri]) return NO;
-    return compatibleUID(uidOf(track), uid);
+    return compatibleUID(SGRPlayerTrackUID(track), uid);
 }
 
 // Where playback is in the song now, read as the lyrics read it (Shared/Lyrics/KaraokeSource.x).
@@ -143,7 +143,7 @@ static void bandsChanged(void) {
 static void reconcile(BOOL report) {
     SPTPlayerState *state = SGPlayerState();
     double wall = state.timestamp ? state.timestamp.timeIntervalSinceReferenceDate : NAN;
-    NSString *uri = SGURIString(state.track.URI), *uid = uidOf(state.track);
+    NSString *uri = SGURIString(state.track.URI), *uid = SGRPlayerTrackUID(state.track);
     BOOL differentURI = !(uri == sg_playURI || [uri isEqual:sg_playURI]);
     BOOL changedOccurrence = differentURI || !compatibleUID(uid, sg_playUID);
     sg_acceptedState = state;
@@ -420,26 +420,30 @@ void SGRPlayerMixSliderLaidOut(UISlider *slider, BOOL fullPlayer) {
 
 #pragma mark - a track's cover
 
-// The cover a track's metadata names, a local file's cover or Spotify's picture on i.scdn.co: the largest for the
-// stage, the 300 px one a row's thumbnail needs (Playing Next) when `small`.
-static NSURL *nativeCoverURL(SPTPlayerTrack *track, BOOL small) {
+NSArray<NSURL *> *SGRPlayerNativeCoverURLs(SPTPlayerTrack *track) {
     NSDictionary *metadata = [track respondsToSelector:@selector(metadata)] ? track.metadata : nil;
-    if (![metadata isKindOfClass:NSDictionary.class]) return nil;
-    NSArray<NSString *> *fields = small ? @[@"image_url", @"image_large_url", @"image_xlarge_url"]
-                                        : @[@"image_xlarge_url", @"image_large_url", @"image_url"];
-    for (NSString *field in fields) {
+    if (![metadata isKindOfClass:NSDictionary.class]) return @[];
+    NSMutableArray<NSURL *> *urls = [NSMutableArray array];
+    for (NSString *field in @[@"image_xlarge_url", @"image_large_url", @"image_url"]) {
         id value = metadata[field];
         if (![value isKindOfClass:NSString.class] || ![value length]) continue;
         NSString *local = SGLocalFileCoverInURL(value);
-        if (local) return [NSURL fileURLWithPath:local];
-        if ([value hasPrefix:@"https://"]) return [NSURL URLWithString:value];
-        if ([value hasPrefix:@"spotify:image:"]) return [NSURL URLWithString:[@"https://i.scdn.co/image/" stringByAppendingString:[value substringFromIndex:14]]];
+        NSURL *url = nil;
+        if (local) url = [NSURL fileURLWithPath:local];
+        else if ([value hasPrefix:@"https://"]) url = [NSURL URLWithString:value];
+        else if ([value hasPrefix:@"spotify:image:"]) url = [NSURL URLWithString:[@"https://i.scdn.co/image/" stringByAppendingString:[value substringFromIndex:14]]];
+        if (url) [urls addObject:url];
     }
-    return nil;
+    return urls;
+}
+
+static NSURL *SGRPlayerNativeCoverURL(SPTPlayerTrack *track, BOOL small) {
+    NSArray<NSURL *> *urls = SGRPlayerNativeCoverURLs(track);
+    return small ? urls.lastObject : urls.firstObject;
 }
 
 NSURL *SGRPlayerTrackCoverURL(SPTPlayerTrack *track, NSString *album, BOOL small) {
-    return SGAlbumCoverStillURL(album) ?: nativeCoverURL(track, small);
+    return SGAlbumCoverStillURL(album) ?: SGRPlayerNativeCoverURL(track, small);
 }
 
 static dispatch_queue_t coverQueue(void) {
@@ -554,21 +558,18 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
     SGRMixPhase _phase;
     SGTransitionFacts *_plan;
     uint64_t _session, _cancelledSerial;
-    uint64_t _occurrence, _watchOccurrence, _blendOccurrence, _requiredOccurrence;
+    uint64_t _occurrence, _watchOccurrence, _blendOccurrence;
     BOOL _missed;
-    __weak UIView *_renderCandidate;
-    BOOL _wakePending, _inactive, _installing;
+    SGTransitionFacts *_interrupted;
+    __weak SGRMixPage *_renderCandidate;
+    BOOL _wakePending, _inactive, _installing, _closePending;
     NSString *_fromAlbum, *_toAlbum;
     NSURL *_fromNativeURL, *_toNativeURL, *_fromSource, *_toSource;
     NSProgress *_fromLoad, *_toLoad;
     UIImage *_toImage;
-    SGRMixPage *_anchor, *_priorMap;
-    SGRMixPage *_boundPage, *_departedPage;
-    NSMutableSet<NSIndexPath *> *_departedItems;
-    uint64_t _boundOccurrence, _departedOccurrence;
-    __weak UICollectionView *_unboundPager;
-    NSString *_boundNextURI, *_boundNextUID;
-    NSIndexPath *_nextItem, *_requiredItem;
+    SGRMixPage *_anchor;
+    __weak SGRMixPage *_handbackPage;
+    NSUInteger _handbackGeneration;
     SGRArtworkLease *_lease;
     SGRMixStageView *_view;
     CADisplayLink *_link;
@@ -590,8 +591,14 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
 }
 
 - (void)visibilityChanged {
-    if (!SGRPlayerIsVisible() && (_lease || _phase == MixAcquiring))
-        [self endInto:_phase == MixOwningA || _phase == MixAcquiring ? MixWatching : MixReleased];
+    BOOL pending = SGRPlayerClosePending(), visible = SGRPlayerIsVisible();
+    BOOL closed = _closePending && !pending && !visible;
+    _closePending = pending;
+    if (!visible) [self interruptArtwork];
+    if (closed && _interrupted) {
+        _missed = YES;
+        [self endInto:MixReleased];
+    }
     [self wake];
 }
 
@@ -615,7 +622,8 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
 }
 
 - (void)endInto:(SGRMixPhase)phase {
-    if (_lease || _phase == MixAcquiring) [self invalidateStaleBinding:nil];
+    if (phase == MixReleased) _interrupted = nil;
+    if (_phase == MixAcquiring) ++_session;
     _phase = phase;
     [_arm invalidate];
     _arm = nil;
@@ -623,6 +631,7 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
     _link = nil;
     SGRArtworkLease *lease = _lease;
     _lease = nil;
+    _handbackPage = nil;
     _view = nil;
     if (lease) {
         _renderBoundaries = 2;
@@ -636,17 +645,35 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
     [self evaluate];
 }
 
+- (void)lostCover {
+    if (_lease || _phase == MixAcquiring) [self endInto:MixReleased];
+}
+
+- (void)interruptArtwork {
+    BOOL outgoing = _phase == MixOwningA || _phase == MixAcquiring;
+    [self lostCover];
+    if (outgoing) {
+        _interrupted = _plan;
+        _anchor = nil;
+    }
+}
+
+- (void)morphChanged:(BOOL)hidden {
+    if (hidden) [self interruptArtwork];
+    else [self wake];
+}
+
 - (void)readTracks:(SPTPlayerState *)state {
     if (!sg_artworkOn || !_plan.timesKnown || _plan.kind != SGTransitionKindCrossfade) return;
     SPTPlayerTrack *incoming = nil;
     if (_occurrence == _watchOccurrence && SGRMixTrackIs(state.track, _plan.fromURI, _plan.fromUID)) {
         _fromAlbum = SGTrackAlbumURI(state.track) ?: _fromAlbum;
-        _fromNativeURL = nativeCoverURL(state.track, NO) ?: _fromNativeURL;
+        _fromNativeURL = SGRPlayerNativeCoverURL(state.track, NO) ?: _fromNativeURL;
         incoming = SGPlayerUpcomingTracks(state, 1).firstObject;
     } else incoming = state.track;
     if (SGRMixTrackIs(incoming, _plan.toURI, _plan.toUID)) {
         _toAlbum = SGTrackAlbumURI(incoming) ?: _toAlbum;
-        _toNativeURL = nativeCoverURL(incoming, NO) ?: _toNativeURL;
+        _toNativeURL = SGRPlayerNativeCoverURL(incoming, NO) ?: _toNativeURL;
     }
     [self loadImagesForAlbums:nil];
 }
@@ -670,7 +697,7 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
             if (self->_plan != plan || !view || self->_view != view) return;
             if (!image) { [self endInto:MixReleased]; return; }
             [self->_view setOutgoingImage:image];
-            if (self->_phase == MixOwningA) SGRPlayerUpdateArtwork(self->_lease, self->_anchor.item, image);
+            if (self->_phase == MixOwningA) SGRPlayerUpdateArtwork(self->_lease, sg_playURI, sg_playUID ?: plan.fromUID, image);
         });
     }
     if (to && !(_toSource == toURL || [_toSource isEqual:toURL])) {
@@ -682,7 +709,7 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
             if (!image && self->_lease) { [self endInto:MixReleased]; return; }
             self->_toImage = image;
             [self->_view setIncomingImage:image];
-            if (self->_lease && self->_phase != MixOwningA) SGRPlayerUpdateArtwork(self->_lease, self->_nextItem, image);
+            if (self->_lease && self->_phase != MixOwningA) SGRPlayerUpdateArtwork(self->_lease, sg_playURI, sg_playUID ?: plan.toUID, image);
             [self wake];
         });
     }
@@ -693,7 +720,6 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
     if (playing(facts.fromURI, facts.fromUID) && _watchOccurrence != _occurrence) {
         _watchOccurrence = _occurrence;
         _anchor = nil;
-        _nextItem = nil;
         _renderCandidate = nil;
         _missed = _cancelledSerial != 0;
     }
@@ -727,7 +753,7 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
 - (BOOL)eligible:(SGRMixPage *)page state:(SPTPlayerState *)state {
     return sameTransitionFacts(_plan, sg_facts) && _occurrence == _watchOccurrence && playing(_plan.fromURI, _plan.fromUID) &&
         SGRMixTrackIs(SGPlayerUpcomingTracks(state, 1).firstObject, _plan.toURI, _plan.toUID) &&
-        _anchor.pager == page.pager && SGRPlayerMappingMatches(_anchor) && [page.item isEqual:_anchor.item] &&
+        SGRPlayerPageMatches(page, sg_playURI, sg_playUID ?: _plan.fromUID) &&
         !_inactive && SGRPlayerIsVisible() && !stateHolds(state) && state.playbackSpeed > 0 &&
         !heldBack(page.cover) && positionOf(state) >= acquisitionStart(_plan) && positionOf(state) < _plan.outEnd;
 }
@@ -740,80 +766,24 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
     _installing = NO;
 }
 
-- (void)recordDepartedPage:(SGRMixPage *)page occurrence:(uint64_t)epoch {
-    if (page) {
-        if (!_departedPage || _departedPage.pager != page.pager) _departedItems = [NSMutableSet set];
-        [_departedItems addObject:page.item];
-        if (page == _priorMap && _requiredOccurrence == _occurrence && _requiredItem)
-            [_departedItems addObject:_requiredItem];
-    } else _departedItems = nil;
-    _departedPage = page;
-    _departedOccurrence = _departedPage ? epoch : 0;
-}
-
-- (void)invalidateStaleBinding:(UICollectionView *)pager {
-    BOOL active = _lease || _phase == MixAcquiring;
-    SGRMixPage *map = _boundPage ?: _priorMap ?: (active ? _anchor : nil);
-    if (map && (!SGRPlayerMappingMatches(map) || (pager && map.pager != pager))) {
-        if (active || _requiredOccurrence == _occurrence) _unboundPager = map.pager;
-        _boundPage = _priorMap = nil;
-        _requiredItem = nil;
-        _requiredOccurrence = _boundOccurrence = 0;
-    }
-    if (_departedPage && (!SGRPlayerMappingMatches(_departedPage) || (pager && _departedPage.pager != pager)))
-        [self recordDepartedPage:nil occurrence:0];
-    if (!active && _anchor &&
-        (!SGRPlayerMappingMatches(_anchor) || (pager && _anchor.pager != pager))) {
-        _anchor = nil;
-        _nextItem = nil;
-        _renderCandidate = nil;
-        _renderBoundaries = 0;
-        [_link invalidate];
-        _link = nil;
-    }
-}
-
-- (void)updateBinding:(SPTPlayerState *)state {
-    UICollectionView *pager = (id)SGRPlayerCoverList();
-    [self invalidateStaleBinding:pager];
-    if (!pager || pager == _unboundPager || !sg_playURI) return;
-    if (!_boundPage) {
-        SGRMixPage *page = SGRPlayerObservePage(pager);
-        if (!page || (_requiredOccurrence == _occurrence && ![page.item isEqual:_requiredItem])) return;
-        if (_departedOccurrence == _occurrence && _departedPage && page.pager == _departedPage.pager &&
-            SGRPlayerMappingMatches(_departedPage) && [_departedItems containsObject:page.item]) return;
-        _boundPage = page;
-        _boundOccurrence = _occurrence;
-        [self recordDepartedPage:nil occurrence:0];
-        _priorMap = nil;
-        _requiredItem = nil;
-        _requiredOccurrence = 0;
-        _unboundPager = nil;
-    }
-    id future = [state respondsToSelector:@selector(future)] ? state.future : nil;
-    id first = [future isKindOfClass:NSArray.class] ? [future firstObject] : nil;
-    SPTPlayerTrack *next = [first isKindOfClass:objc_getClass("SPTPlayerTrack")] ? first : nil;
-    _boundNextURI = SGURIString(next.URI);
-    _boundNextUID = uidOf(next);
-}
-
 - (void)install:(uint64_t)token {
-    SGRMixPage *page = SGRPlayerObservePage(_anchor.pager);
+    SGRMixPage *page = SGRPlayerObservePage((id)SGRPlayerCoverList());
     SPTPlayerState *state = sg_acceptedState;
     BOOL eligible = _toImage && [self eligible:page state:state];
     if (_phase != MixAcquiring || token != _session) return;
-    if (eligible && (page.cover != _renderCandidate || !page.cover.layer.presentationLayer)) {
-        _renderCandidate = page.cover;
+    if (eligible && (page != _renderCandidate || !page.cover.layer.presentationLayer)) {
+        _renderCandidate = page;
         _renderBoundaries = 2;
         [self endInto:MixWatching];
         [self wake];
         return;
     }
+    eligible = eligible && page == SGRPlayerObservePage((id)SGRPlayerCoverList());
     UIView *outgoing = eligible ? [page.cover snapshotViewAfterScreenUpdates:NO] : nil;
     if (_phase != MixAcquiring || token != _session) return;
-    SGRMixPage *current = SGRPlayerObservePage(_anchor.pager);
-    if (!outgoing || current.cover != page.cover || ![self eligible:current state:sg_acceptedState]) {
-        BOOL missed = !SGRPlayerMappingMatches(_anchor) || (current && ![current.item isEqual:_anchor.item]);
+    SGRMixPage *current = SGRPlayerObservePage((id)SGRPlayerCoverList());
+    if (!outgoing || current != page || ![self eligible:current state:sg_acceptedState]) {
+        BOOL missed = (outgoing && current != page) || (current && !SGRPlayerPageMatches(current, sg_playURI, sg_playUID ?: _plan.fromUID));
         if (missed) _missed = YES;
         [self endInto:missed ? MixReleased : MixWatching];
         if (!missed) [self waitSeconds:kHeldRetry];
@@ -821,15 +791,18 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
     }
     SGRMixStageView *view = [[SGRMixStageView alloc] initWithOutgoing:outgoing incoming:_toImage];
     [view show:0];
+    if (_phase != MixAcquiring || token != _session) return;
     SGRArtworkLease *lease = SGRPlayerAcquireArtwork(current, view);
     if (_phase != MixAcquiring || token != _session || !lease || heldBack(view) || !seen(current.pager) ||
-        _occurrence != _watchOccurrence || !playing(_plan.fromURI, _plan.fromUID) || !sameTransitionFacts(_plan, sg_facts) || stateHolds(sg_acceptedState) || !SGRPlayerMappingMatches(_anchor)) {
+        _occurrence != _watchOccurrence || !playing(_plan.fromURI, _plan.fromUID) || !sameTransitionFacts(_plan, sg_facts) || stateHolds(sg_acceptedState) || SGRPlayerObservePage(current.pager) != current) {
         SGRPlayerReleaseArtwork(lease);
         if (lease) _renderBoundaries = 2;
         if (_phase == MixAcquiring && token == _session) [self endInto:MixReleased];
         return;
     }
     _lease = lease;
+    _anchor = current;
+    _interrupted = nil;
     _phase = MixOwningA;
     _view = view;
     _settleDeadline = 0;
@@ -852,7 +825,15 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
         [_link invalidate];
         _link = nil;
     }
+    SGRArtworkLease *lease = _lease;
+    SGRMixPage *previous = _handbackPage;
+    NSUInteger generation = _handbackGeneration;
     [self evaluate];
+    if (previous && _phase == MixHoldingB && _lease == lease && _handbackPage == previous &&
+        generation == _handbackGeneration && generation == SGRPlayerMutationGeneration(lease)) {
+        [self endInto:MixReleased];
+        [self wake];
+    }
 }
 
 - (void)advance:(SPTPlayerState *)state {
@@ -892,8 +873,9 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
             SGRMixPage *settled = SGRPlayerObservePage(pager);
             CFTimeInterval now = SG_MEDIA_CLOCK();
             if (!_settleDeadline) _settleDeadline = now + kArrivalWait;
-            BOOL mapped = SGRPlayerMappingMatches(_anchor);
-            if ((mapped && [settled.item isEqual:_nextItem]) || now >= _settleDeadline) {
+            _handbackPage = SGRPlayerPageMatches(settled, sg_playURI, sg_playUID ?: _plan.toUID) ? settled : nil;
+            _handbackGeneration = SGRPlayerMutationGeneration(_lease);
+            if (now >= _settleDeadline) {
                 [self endInto:MixReleased];
                 [self wake];
                 return;
@@ -908,7 +890,17 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
 - (void)evaluate {
     if (_installing && _phase != MixAcquiring) { [self wake]; return; }
     SPTPlayerState *state = sg_acceptedState;
-    [self updateBinding:state];
+    if (_interrupted && (_cancelledSerial || _occurrence != _watchOccurrence || !sameTransitionFacts(_interrupted, sg_facts) ||
+        positionOf(state) >= _interrupted.outEnd ||
+        (!SGRPlayerMorphHoldsCover() && !SGRPlayerClosePending() && !SGRPlayerIsVisible()))) {
+        [self endInto:MixReleased];
+        _missed = YES;
+    }
+    if (SGRPlayerMorphHoldsCover() || (_interrupted && SGRPlayerClosePending())) return;
+    if (_interrupted && _phase == MixReleased) {
+        if (_wakePending) return;
+        _phase = MixWatching;
+    }
     BOOL from = playing(_plan.fromURI, _plan.fromUID);
     BOOL to = playing(_plan.toURI, _plan.toUID);
     if (_lease || _phase == MixAcquiring) {
@@ -931,7 +923,7 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
             if (_phase == MixOwningA) {
                 _blendOccurrence = _occurrence;
                 _phase = MixBlendingB;
-                SGRPlayerUpdateArtwork(_lease, _nextItem, _toImage);
+                SGRPlayerUpdateArtwork(_lease, sg_playURI, sg_playUID ?: _plan.toUID, _toImage);
             }
             [self advance:state];
             return;
@@ -944,31 +936,31 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
     [_arm invalidate];
     _arm = nil;
     double position = positionOf(state), start = acquisitionStart(_plan);
-    if (!from || position >= _plan.outEnd || (_anchor && !SGRPlayerMappingMatches(_anchor))) {
+    if (!from || position >= _plan.outEnd) {
         _missed = YES;
         [self endInto:MixReleased];
         return;
     }
-    if (!_anchor && position < start && _boundOccurrence == _occurrence && SGRPlayerMappingMatches(_boundPage) &&
-        _boundPage.item.item + 1 < _boundPage.count) {
-        _anchor = _boundPage;
-        _renderCandidate = _anchor.cover;
-        _renderBoundaries = 2;
-        _nextItem = [NSIndexPath indexPathForItem:_anchor.item.item + 1 inSection:_anchor.item.section];
-    }
-    if (!_anchor && position >= start) {
-        _missed = YES;
-        [self endInto:MixReleased];
-        return;
-    }
-    if (_anchor && (position < start || !_toImage)) {
-        SGRMixPage *observed = SGRPlayerObservePage(_anchor.pager);
-        if (observed && ![observed.item isEqual:_anchor.item]) {
-            _missed = YES;
-            [self endInto:MixReleased];
-            return;
+    UICollectionView *pager = (id)SGRPlayerCoverList();
+    SGRMixPage *observed = SGRPlayerCandidatePage(pager);
+    BOOL verified = SGRPlayerPageMatches(observed, sg_playURI, sg_playUID ?: _plan.fromUID);
+    if (position < start || _interrupted) {
+        if (!verified) observed = nil;
+        if (observed != _anchor) {
+            [_link invalidate];
+            _link = nil;
+            _anchor = observed;
+            _renderCandidate = observed;
+            _renderBoundaries = observed ? 2 : 0;
         }
     }
+    if (!_interrupted && ((!_anchor && position >= start) ||
+        (position >= _plan.outStart && seen(pager) && !SGRPlayerPagerMoving(pager) && !verified))) {
+        _missed = YES;
+        [self endInto:MixReleased];
+        return;
+    }
+    if (_interrupted && !_anchor) return;
     if (_inactive || stateHolds(state) || !SGRPlayerIsVisible() || state.playbackSpeed <= 0) return;
     if (_renderBoundaries) {
         if (!_link) {
@@ -1012,23 +1004,6 @@ typedef NS_ENUM(NSUInteger, SGRMixPhase) {
 }
 
 - (void)occurrenceChanged:(uint64_t)epoch {
-    [self invalidateStaleBinding:(id)SGRPlayerCoverList()];
-    BOOL bound = _boundPage && _boundOccurrence == _occurrence;
-    BOOL successor = bound && _boundPage.item.item + 1 < _boundPage.count && (playing(_boundNextURI, _boundNextUID) ||
-        (_watchOccurrence == _occurrence && _anchor && playing(_plan.toURI, _plan.toUID)));
-    SGRMixPage *departing = bound ? _boundPage : (_priorMap ?: _departedPage);
-    if (!bound && _requiredOccurrence != _occurrence && _departedOccurrence == _occurrence && _departedPage) {
-        // The superseded track had no known item; its late page could be mistaken for the new track.
-        _unboundPager = _departedPage.pager;
-        departing = nil;
-    }
-    [self recordDepartedPage:successor ? nil : departing occurrence:epoch];
-    _requiredItem = successor ? [NSIndexPath indexPathForItem:_boundPage.item.item + 1 inSection:_boundPage.item.section] : nil;
-    _priorMap = successor ? _boundPage : nil;
-    _requiredOccurrence = successor ? epoch : 0;
-    _boundPage = nil;
-    _boundNextURI = _boundNextUID = nil;
-    _boundOccurrence = 0;
     _occurrence = epoch;
     _cancelledSerial = 0;
 }
@@ -1047,7 +1022,11 @@ static void stageFollows(void) {
 }
 
 void SGRPlayerMixStageLostCover(void) {
-    [sg_mixStage endInto:MixReleased];
+    [sg_mixStage lostCover];
+}
+
+void SGRPlayerMixMorphChanged(BOOL hidden) {
+    [sg_mixStage morphChanged:hidden];
 }
 
 void SGRPlayerMixCoverLaidOut(void) {

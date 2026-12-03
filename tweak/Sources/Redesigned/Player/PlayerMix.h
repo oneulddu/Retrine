@@ -17,6 +17,7 @@
 
 // Whether `track` is the facts' song `uri`: the same URI and, where both carry one, the same queue UID.
 BOOL SGRMixTrackIs(SPTPlayerTrack *track, NSString *uri, NSString *uid);
+NSString *SGRPlayerTrackUID(SPTPlayerTrack *track);
 // Transitions in the queue, as the AutoMix page last stored it.
 BOOL SGRMixShowsQueue(void);
 // A progress bar's slider laid out (PlayerControls.x): its own bands, put into it once, follow the facts and its
@@ -25,31 +26,31 @@ void SGRPlayerMixSliderLaidOut(UISlider *slider, BOOL fullPlayer);
 void SGRPlayerInsertRestingRail(UISlider *slider, UIView *rail);
 void SGRPlayerMixCoverLaidOut(void);
 void SGRPlayerMixStageLostCover(void);
+void SGRPlayerMixMorphChanged(BOOL hidden);
 
 // The chosen still for `albumURI`, else the Spotify cover from `track`'s metadata, decoded off main: the largest
 // for AutoMix's stage, a thumbnail's (Playing Next's rows, PlayerQueue.m) when `small`. `done` runs on main with the
 // image, nil when the metadata names none (then at once, and nothing is returned) or it did not come. Cancelling the
 // returned progress stops the download and the decoding where they are, and `done` is then never called.
 NSURL *SGRPlayerTrackCoverURL(SPTPlayerTrack *track, NSString *albumURI, BOOL small);
+NSArray<NSURL *> *SGRPlayerNativeCoverURLs(SPTPlayerTrack *track);
 NSProgress *SGRLoadTrackCover(NSURL *url, void (^done)(UIImage *image));
 
 #pragma mark - the cover's stage (PlayerArtwork.x)
 
 @interface SGRMixPage : NSObject
-@property(nonatomic, weak) UICollectionView *pager;
-@property(nonatomic, weak) id<UICollectionViewDataSource> source;
-@property(nonatomic, weak) UICollectionViewLayout *layout;
-@property(nonatomic, weak) UICollectionViewCell *cell;
-@property(nonatomic, weak) UIView *cover;
-@property(nonatomic, copy) NSIndexPath *item;
-@property(nonatomic) NSInteger count;
-@property(nonatomic) NSUInteger revision;
+@property(nonatomic, weak, readonly) UICollectionView *pager;
+@property(nonatomic, weak, readonly) UIView *cover;
+@property(nonatomic, readonly) NSIndexPath *item;
 @end
 
 @class SGRArtworkLease;
+NSUInteger SGRPlayerMutationGeneration(SGRArtworkLease *lease);
 SGRMixPage *SGRPlayerObservePage(UICollectionView *pager);
-BOOL SGRPlayerMappingMatches(SGRMixPage *anchor);
+SGRMixPage *SGRPlayerCandidatePage(UICollectionView *pager);
+BOOL SGRPlayerPagerMoving(UIScrollView *pager);
+BOOL SGRPlayerPageMatches(SGRMixPage *page, NSString *uri, NSString *uid);
 SGRArtworkLease *SGRPlayerAcquireArtwork(SGRMixPage *page, UIView *stage);
-void SGRPlayerUpdateArtwork(SGRArtworkLease *lease, NSIndexPath *item, UIImage *discPrint);
+void SGRPlayerUpdateArtwork(SGRArtworkLease *lease, NSString *uri, NSString *uid, UIImage *discPrint);
 void SGRPlayerReleaseArtwork(SGRArtworkLease *lease);
 BOOL SGRPlayerMorphHoldsCover(void);
