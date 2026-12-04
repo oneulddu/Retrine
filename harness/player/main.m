@@ -1072,6 +1072,12 @@ static void loadLyrics(void) {
         @"Now everybody wanna say they knew",
     ];
     NSMutableArray<SGKaraokeLine *> *lines = [NSMutableArray array];
+    if ([scenario() hasPrefix:@"lyrics-wake"]) {
+        // Leave verses below the viewport even after the forward flick and its seek.
+        NSMutableArray<NSString *> *verses = [NSMutableArray array];
+        for (NSUInteger i = 1; i <= 80; i++) [verses addObject:[NSString stringWithFormat:@"Verse %lu", (unsigned long)i]];
+        texts = verses;
+    }
     if ([scenario() hasPrefix:@"lyric-line"]) texts = @[@"한순간이였지"];
     if ([scenario() isEqual:@"lyric-line-ownership"])
         texts = @[@"Short", @"A longer phrase that cannot possibly fit onto one row of the available width"];
@@ -2352,6 +2358,7 @@ static void loadLyrics(void) {
     else if ([scenario() isEqualToString:@"badge"]) [self runBadgeChecks];
     else if ([scenario() isEqualToString:@"cover"]) [self runCoverChecks];
     else if ([scenario() isEqualToString:@"immersive"]) [self runImmersiveChecks];
+    else if ([scenario() hasPrefix:@"lyrics-wake"]) [self runLyricsWakeChecks];
     else if ([scenario() isEqualToString:@"settings"]) [self runSettingsChecks];
     else if ([scenario() hasPrefix:@"cold-"]) [self runColdBackground];
     else if ([scenario() isEqual:@"background-sheet"]) [self runBackgroundSheet];
@@ -5603,6 +5610,8 @@ static UIView *lyricsOverlay(UIView *host) {
     return nil;
 }
 
+#include "lyrics-wake.inc"
+
 // Whether the lines' own tap, the one that seeks, is on.
 static BOOL linesSeek(SGRKaraokeView *lyrics) {
     BOOL on = NO;
@@ -5665,7 +5674,7 @@ static BOOL linesSeek(SGRKaraokeView *lyrics) {
                (unsigned long)lower.count, lowerHidden() ? @"faded" : @"not all faded", duration.alpha, playback.alpha, footer.alpha, info.alpha, thumb.alpha]);
         CGRect alone = [host convertRect:stage().bounds fromView:stage()];
         CGRect safe = UIEdgeInsetsInsetRect(host.bounds, host.safeAreaInsets);
-        check(@"the lines grow down only", CGRectGetMinY(alone) == CGRectGetMinY(withControls) && CGRectGetMaxY(alone) > CGRectGetMaxY(withControls)
+        check(@"the lines grow below the kept title", CGRectGetMinY(alone) >= CGRectGetMaxY([host convertRect:thumb.bounds fromView:thumb]) && CGRectGetMaxY(alone) > CGRectGetMaxY(withControls)
               && CGRectGetMaxY(alone) <= CGRectGetMaxY(safe),
               [NSString stringWithFormat:@"%@ from %@, safe area to %.0f", NSStringFromCGRect(alone), NSStringFromCGRect(withControls), CGRectGetMaxY(safe)]);
         // Where the buttons were, the lines now take the touch: a drag scrolls them.
@@ -5676,21 +5685,16 @@ static BOOL linesSeek(SGRKaraokeView *lyrics) {
         CGPoint onThumb = [host convertPoint:CGPointMake(CGRectGetMidX(thumb.bounds), CGRectGetMidY(thumb.bounds)) fromView:thumb];
         UIView *thumbHit = [host hitTest:onThumb withEvent:nil];
         check(@"the thumbnail takes its touch", [thumbHit isDescendantOfView:thumb], NSStringFromClass(thumbHit.class));
-        check(@"a tap wakes, the lines do not seek", wake.enabled && !linesSeek(lines()),
-              [NSString stringWithFormat:@"wake %d, lines seek %d", wake.enabled, linesSeek(lines())]);
         NSLog(@"[harness] immersive: screenshot alone now");
     });
     after(8, ^{
         [wake sgr_woke];
-        // Off still for the rest of this turn of the run loop, which the tap that woke is part of.
-        check(@"the waking tap does not seek", lowerShown() && !linesSeek(lines()),
-              [NSString stringWithFormat:@"controls %.0f, lines seek %d", duration.alpha, linesSeek(lines())]);
     });
     after(8.5, ^{
         check(@"woken", lowerShown() && !wake.enabled && linesSeek(lines()),
               [NSString stringWithFormat:@"controls %.0f, wake %d, lines seek %d", duration.alpha, wake.enabled, linesSeek(lines())]);
         // A scroll through the lines leaves them alone at once.
-        lines().browsingBegan();
+        lines().browsingFlicked(1);
         check(@"a scroll hides the controls", lowerHidden() && wake.enabled, [NSString stringWithFormat:@"controls %.0f", duration.alpha]);
     });
     after(9, ^{ [wake sgr_woke]; });
@@ -5763,7 +5767,8 @@ static BOOL linesSeek(SGRKaraokeView *lyrics) {
         [prefs setObject:previousMic forKey:SGKeySingButton];
         SGPrefsChanged();
         NSLog(@"[harness] immersive checks: %lu of %lu right -- %@", (unsigned long)right, (unsigned long)checks, right == checks ? @"PASS" : @"FAIL");
-        if (right != checks) exit(1);
+        HARNESS_CHECK(right == checks);
+        exit(0);
     });
 }
 

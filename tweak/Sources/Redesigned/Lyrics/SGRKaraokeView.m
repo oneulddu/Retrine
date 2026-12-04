@@ -1882,11 +1882,12 @@ typedef struct {
 - (BOOL)accessibilityActivate { return self.activate ? self.activate() : NO; }
 @end
 
-@interface SGRKaraokeView () <UIScrollViewDelegate, SGPlayerStateObserver, UIEditMenuInteractionDelegate>
+@interface SGRKaraokeView () <UIScrollViewDelegate, SGPlayerStateObserver, UIEditMenuInteractionDelegate, UIGestureRecognizerDelegate>
 @end
 
 @implementation SGRKaraokeView {
     UIScrollView *_scroll;
+    UITapGestureRecognizer *_tap;
     BOOL _browsing;
     BOOL _inactive;
     // The anchor and the open break as they were when the page was taken by hand, which the stack keeps to
@@ -2047,7 +2048,9 @@ typedef struct {
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(wordTimingChanged) name:SGLyricsWordTimingDidChangeNotification object:nil];
     if (SGRedesignedUI() && SGLyricsPiPEnabled())
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(offerExtras) name:SGLyricsPiPDidChangeNotification object:nil];
-    [self addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped:)]];
+    _tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped:)];
+    _tap.delegate = self;
+    [self addGestureRecognizer:_tap];
     [self addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(held:)]];
     _editMenu = [[UIEditMenuInteraction alloc] initWithDelegate:self];
     [self addInteraction:_editMenu];
@@ -2235,15 +2238,9 @@ static BOOL cornerControlShown(UIView *view) {
 
 - (BOOL)untimed { return _plain; }
 
-- (BOOL)touchIsOnLine:(UITouch *)touch {
-    if (_plain || _browsing || !_scroll) return NO;
-    CGPoint inSelf = [touch locationInView:self];
-    if (cornerControlShown(_extrasBox) && CGRectContainsPoint(_extrasBox.frame, inSelf)) return NO;
-    if (cornerControlShown(_sing) && [_sing pointInside:[touch locationInView:_sing] withEvent:nil]) return NO;
-    CGPoint point = [touch locationInView:_scroll];
-    CALayer *shown = _scroll.layer.presentationLayer;
-    if (shown) point.y += shown.bounds.origin.y - _scroll.bounds.origin.y;
-    return [self lineUnder:point] != nil;
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
+    if (recognizer == _tap && self.tapYieldsToHost && self.tapYieldsToHost(touch)) return NO;
+    return YES;
 }
 
 // A tap on a line, or VoiceOver activating it.

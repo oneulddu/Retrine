@@ -2064,7 +2064,7 @@ Redesigned:
                   finger lifts, a flick on toward the lines to come sending the controls away at once (playing or not) and a
                   flick back bringing them back, a scroll that stops dead changing nothing, and after a flick on a tap brings
                   nothing back until timed lines follow the song again. On untimed text a tap brings the controls back
-                  without moving the text. A tap on a timed line seeks there, flashing the Music app's
+                  without moving the text. A tap on a timed line that isn't waking the controls seeks there, flashing the Music app's
                   plate behind it, white at 8 % with 16 pt corners, the line's own box grown 16 pt, and changes nothing
                   else (in a song for two voices every line is set in 85 % of the width against its voice's side,
                   so the plate stops short of the far edge as the Music app's does; the Lyrics settings preview alternates voices

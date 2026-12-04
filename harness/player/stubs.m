@@ -277,7 +277,7 @@ void SGKaraokeSeek(NSInteger ms) {
     // Lyric-line assertions move explicitly between verses and portion boundaries.
     // Leave continuous playback for the animated screenshot fixture.
     const char *scenario = getenv("HARNESS_SCENARIO");
-    sg_started = scenario && (!strncmp(scenario, "lyric-line", 10) || !strcmp(scenario, "seek")) ? 0 : CACurrentMediaTime();
+    sg_started = scenario && (!strncmp(scenario, "lyric-line", 10) || !strncmp(scenario, "lyrics-wake", 11) || !strcmp(scenario, "seek")) ? 0 : CACurrentMediaTime();
 }
 void SGRHarnessPlayFrom(NSInteger ms) { SGKaraokeSeek(ms); }
 
