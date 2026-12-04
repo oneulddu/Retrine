@@ -52,9 +52,6 @@ static BOOL sg_minimized, sg_keepApart;
 @property (nonatomic, weak) SGRSystemTabBar *partner;
 // The item last shown selected, so a tap on it can be told from a tap that changes the tab.
 @property (nonatomic, weak) UITabBarItem *shown;
-// Expanded, the glass platter UIKit drew on the bar, as its distances from the bar's left and right sides at the bar
-// width they were read at (see "the glass row"); a width of 0 before the first read.
-@property (nonatomic) CGFloat glassLeftPt, glassRightPt, glassBarWidthPt;
 @end
 
 static void syncBar(UIView *stockBar);
@@ -1638,25 +1635,12 @@ CGRect SGRTabBarInlineSlot(UIView *host, CGFloat height) {
 
 #pragma mark - the glass row
 
-// The expanded row's glass, whether the bar is expanded now or minimized: each bar at its SGRExpandedBarFrames frame,
-// its platter where UIKit drew it there. UIKit draws a platter SGRBarPlatterInsetPt in from the sides of a bar its
-// items fill, and a narrower one centered in it when they do not: with Search split the main bar's three tabs got a
-// 274 pt platter at x 27 in a 328 pt bar (harness/tabbar, iPhone 17 Pro). So each bar's platter is read while it is
-// expanded (noteGlassRow) and kept for its width; a bar not yet read at its width counts as filled. Only the x edges
-// are meant; a bar Spotify has slid away for a page keeps them.
-static CGRect glassIn(SGRSystemTabBar *bar, CGRect frame) {
-    if (!bar || fabs(bar.glassBarWidthPt - frame.size.width) >= 0.5) return CGRectInset(frame, SGRBarPlatterInsetPt, 0);
-    return CGRectMake(CGRectGetMinX(frame) + bar.glassLeftPt, CGRectGetMinY(frame), frame.size.width - bar.glassLeftPt - bar.glassRightPt, frame.size.height);
-}
-
 CGRect SGRTabBarGlassRow(UIView *view) {
     UIView *stockBar = sg_stockBar;
     UIView *host = stockBar ? objc_getAssociatedObject(stockBar, &kHostKey) : nil;
     if (!view || !host.window || stockBar.traitCollection.horizontalSizeClass != UIUserInterfaceSizeClassCompact) return CGRectNull;
-    CGRect main, apart;
-    SGRExpandedBarFrames(host.bounds, sg_rowApartCount, &main, &apart);
-    CGRect row = glassIn(objc_getAssociatedObject(stockBar, &kBarKey), main);
-    if (sg_rowApartCount) row = CGRectUnion(row, glassIn(objc_getAssociatedObject(stockBar, &kApartBarKey), apart));
+    CGRect row = CGRectInset(host.bounds, SGRBarPlatterInsetPt, 0);
+    if (CGRectIsNull(row) || CGRectIsEmpty(row)) return CGRectNull;
     return [host convertRect:row toView:view];
 }
 
@@ -1670,8 +1654,7 @@ static UIView *platterOf(UIView *bar) {
     return widest;
 }
 
-// Expanded, each bar's platter read again where the pass that laid it out has left it, and the now playing card told
-// when the row comes, goes or its sides move. Once per turn of the run loop however many passes ask.
+// Coalesce layout passes before telling the card about changed row or slot edges.
 static void noteGlassRow(void) {
     static BOOL pending;
     if (pending) return;
@@ -1681,23 +1664,6 @@ static void noteGlassRow(void) {
         UIView *stockBar = sg_stockBar;
         UIView *host = stockBar ? objc_getAssociatedObject(stockBar, &kHostKey) : nil;
         if (!host) return;
-        if (!sg_minimized) {
-            CGRect main, apart;
-            SGRExpandedBarFrames(host.bounds, sg_rowApartCount, &main, &apart);
-            NSArray *bars = @[objc_getAssociatedObject(stockBar, &kBarKey) ?: NSNull.null, objc_getAssociatedObject(stockBar, &kApartBarKey) ?: NSNull.null];
-            for (NSUInteger i = 0; i < bars.count; i++) {
-                SGRSystemTabBar *bar = bars[i];
-                // Read only at its expanded frame's width: the main bar still growing back under a split bar is not.
-                CGFloat width = (i ? apart : main).size.width;
-                if (![bar isKindOfClass:SGRSystemTabBar.class] || bar.hidden || !bar.window || fabs(bar.bounds.size.width - width) >= 0.5) continue;
-                UIView *platterView = platterOf(bar);
-                if (!platterView) continue;
-                CGRect platter = [platterView convertRect:platterView.bounds toView:bar];
-                bar.glassLeftPt = CGRectGetMinX(platter);
-                bar.glassRightPt = bar.bounds.size.width - CGRectGetMaxX(platter);
-                bar.glassBarWidthPt = bar.bounds.size.width;
-            }
-        }
         CGRect row = SGRTabBarGlassRow(stockBar.window);
         BOOL moved = CGRectIsNull(row) != CGRectIsNull(sg_glassRow)
             || (!CGRectIsNull(row) && (fabs(CGRectGetMinX(row) - CGRectGetMinX(sg_glassRow)) >= 0.5

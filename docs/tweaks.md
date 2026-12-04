@@ -1626,12 +1626,14 @@ Redesigned:
                   curve, so the cover keeps Spotify's 40 pt (the jadetheda fork shrank it for its fully round 56 pt
                   capsule). The views this file rounded are marked, so a change of shape rounds them again, and
                   SGRNowPlayingArtworkFrameIn hands the morph the radius shown (harness/now-playing-bar/). Above the
-                  tab bar the card is exactly as wide as the glass tab row, split tabs included, like the Music app's mini
+                  tab bar the card spans the full compact glass row even when fewer or split tabs narrow the platters, like the Music app's mini
                   player (SGRTabBarGlassRow in Navbar.h, posted at most once a run loop turn when the row's edges change);
                   outside the iPad capsule, a regular width or right-to-left layout keeps Spotify's edges, and a Jam never puts it inline. The card's text is the Music
                   app's, the title over the artists with no device line, drawn inside Spotify's own text on each swipe page
                   so it slides and fades with it; Spotify lays a page out as "title • artists" over the device line or as
-                  title over artists, and both are read. In the minimized row
+                  title over artists, and both are read. With Spotify's font selected, each line takes its marquee's family
+                  (both take the title's for a combined line); sizes and weights stay Subheadline Semibold and Footnote Regular,
+                  capped at Large. Other choices keep the app font, San Francisco by default. In the minimized row
                   the card drops its device and add buttons, faded out as it heads there and back in as it leaves. Only the title stays in the row. In a Jam the
                   glass stays on the track and Spotify's Jam strip gets a pane of its own above it (harness/tabbar/, jam)
     ContextMenu/  the ⋯ of the player and the ⋯ pinned over the playlist, album and artist pages open the system menu,
