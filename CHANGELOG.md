@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.1-beta.12](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.11...v1.0.1-beta.12) (2026-12-04)
+
+
+### Fixes
+
+* Fluid 배경의 visibleRect를 렌더 영역에 맞춰 잘림 수정 ([#106](https://github.com/oneulddu/Retrine/issues/106)) ([#110](https://github.com/oneulddu/Retrine/issues/110)) ([219308e](https://github.com/oneulddu/Retrine/commit/219308e1d52e52b53f51f1e09c5ffe2e7f89d0f6))
+* 가사 열기 전환 중 레이아웃 재진입으로 애니메이션이 건너뛰던 문제 수정 ([#104](https://github.com/oneulddu/Retrine/issues/104)) ([#109](https://github.com/oneulddu/Retrine/issues/109)) ([b3508fe](https://github.com/oneulddu/Retrine/commit/b3508fe26aee2481687f27f152c37a6f706add7d))
+* 가사 컨트롤 숨김 시 하단 탭이 탐색 대신 컨트롤을 복귀하도록 수정 ([#112](https://github.com/oneulddu/Retrine/issues/112)) ([#114](https://github.com/oneulddu/Retrine/issues/114)) ([a173722](https://github.com/oneulddu/Retrine/commit/a17372205ea1f7870e02e09ae474ff5ec2382e79))
+* 로드된 앨범 트랙 행에서 반복 아티스트 이름이 숨겨지지 않던 문제 수정 ([#108](https://github.com/oneulddu/Retrine/issues/108)) ([#113](https://github.com/oneulddu/Retrine/issues/113)) ([4713794](https://github.com/oneulddu/Retrine/commit/4713794bdfc8f8cf0b6ab51b46c3d2e2771d0f0e))
+* 미니 플레이어 축소와 Spotify Mix 글꼴 미적용 수정 ([#107](https://github.com/oneulddu/Retrine/issues/107)) ([#111](https://github.com/oneulddu/Retrine/issues/111)) ([fe8279f](https://github.com/oneulddu/Retrine/commit/fe8279f7819a9f4e8599b87e5957f8e8f597c3b0))
+
 ## [1.0.1-beta.11](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.10...v1.0.1-beta.11) (2026-12-04)
 
 
