@@ -1363,6 +1363,7 @@ static void setOpen(BOOL open, BOOL animated) {
     // Closing from a scrolled queue page, the thumbnail flies home from where the list carried it.
     CGFloat riding = pageShift();
     stopRiding();
+    sg_moving = YES;
     sg_open = open;
     SGRPlayerLyricsChanged();
 
@@ -1430,7 +1431,6 @@ static void setOpen(BOOL open, BOOL animated) {
         show();
         settled(YES);
     } else {
-        sg_moving = YES;
         // Settled once both the layout transition and the fade are done.
         __block NSInteger running = 2;
         void (^done)(BOOL) = ^(BOOL finished) {

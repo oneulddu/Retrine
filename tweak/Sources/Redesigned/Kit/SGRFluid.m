@@ -486,10 +486,18 @@ NSData *SGRFluidGradeTable(int side) {
     _shade.colors = colors;
 }
 
+- (CGRect)effectiveVisibleRect {
+    CGRect bounds = self.bounds;
+    if (CGRectIsEmpty(_visibleRect)) return bounds;
+    if (CGRectIsEmpty(bounds)) return _visibleRect;
+    CGRect visible = CGRectIntersection(_visibleRect, bounds);
+    return CGRectIsEmpty(visible) ? bounds : visible;
+}
+
 - (void)layoutSublayers {
     [super layoutSublayers];
     CGRect bounds = self.bounds;
-    CGRect visible = CGRectIsEmpty(_visibleRect) ? bounds : _visibleRect;
+    CGRect visible = [self effectiveVisibleRect];
     CGFloat total = MAX(1, bounds.size.height);
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -553,7 +561,7 @@ NSData *SGRFluidGradeTable(int side) {
     BOOL contrast = SGRIncreaseContrast();
     // The blur in points on screen, as the Music app's (kBackdropSigma at the standard Blur), as a radius on the large
     // copy's cover: it is kCopy[0].side units across, a unit half the visible rect's longer side.
-    CGRect visible = CGRectIsEmpty(_visibleRect) ? self.bounds : _visibleRect;
+    CGRect visible = [self effectiveVisibleRect];
     CGFloat longer = MAX(visible.size.width, visible.size.height);
     if (longer < 1) longer = MAX(UIScreen.mainScreen.bounds.size.width, UIScreen.mainScreen.bounds.size.height);
     CGFloat points = kBackdropSigma * SGRFluidValue(SGRFluidBlur) / SGRFluidLimitsOf(SGRFluidBlur).standard;

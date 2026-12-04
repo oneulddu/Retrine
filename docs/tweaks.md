@@ -2367,8 +2367,10 @@ Redesigned:
                   depth of 5. It needs Spotify's own spclient headers, so nothing is asked before Spotify has made a request
                   of its own, and an unknown count shows nothing, never 0. In menu serves either source, the track found by the
                   URI in the ⋯'s identifier for Spotify plays. A loaded 9.1.90 row has no Granular.Title or Granular.Subtitle:
-                  the count and the ⋯'s mark read its RetrievalRowKit TitleView and SubtitleView, and the artist line's change,
-                  which needs the Granular wrapper the explicit badge sits beside, leaves such a row alone. A podcast's episode page is the same template, so it is given the same field, and what it
+                  the count and the ⋯'s mark read its RetrievalRowKit TitleView and SubtitleView. A repeated artist credit
+                  is hidden at RetrievalRowElementUI.Subtitle.Label. If a download icon or other subtitle content (including
+                  a metadata strip) remains visible, the title and badges stay in place; otherwise the title is centered
+                  and the explicit or 19+ badge moves beside it. A podcast's episode page is the same template, so it is given the same field, and what it
                   paints over it is taken off. Laid out on the Mac against harness/album/
     Artist/       Hold Play on the redesigned artist header, or use its Shuffle accessibility action, to play
                   the displayed artist shuffled. A hold released outside the button does not act. The header's

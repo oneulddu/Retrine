@@ -789,7 +789,8 @@ static float easeInOut(float x) {
     }
 
     // Where the copies go: the unit is half the visible rect's longer side, about its middle, in the layer's clip space.
-    CGRect visible = CGRectIsEmpty(_visibleRect) ? bounds : _visibleRect;
+    CGRect visible = CGRectIsEmpty(_visibleRect) ? bounds : CGRectIntersection(_visibleRect, bounds);
+    if (CGRectIsEmpty(visible) || visible.size.width < 1 || visible.size.height < 1) visible = bounds;
     CGFloat unit = MAX(visible.size.width, visible.size.height) / 2;
     simd_float2 middle = simd_make_float2((float)((CGRectGetMidX(visible) - bounds.origin.x) / bounds.size.width * 2 - 1),
                                           (float)(1 - (CGRectGetMidY(visible) - bounds.origin.y) / bounds.size.height * 2));
@@ -870,8 +871,8 @@ static float easeInOut(float x) {
     ShowUniforms show = {
         .visible = simd_make_float4((float)((visible.origin.x - bounds.origin.x) / bounds.size.width),
                                     (float)((visible.origin.y - bounds.origin.y) / bounds.size.height),
-                                    (float)(MAX(1, visible.size.width) / bounds.size.width),
-                                    (float)(MAX(1, visible.size.height) / bounds.size.height)),
+                                    (float)(visible.size.width / bounds.size.width),
+                                    (float)(visible.size.height / bounds.size.height)),
         .playing = eased,
         .breath = (float)(0.5 + 0.5 * sin(_time / kBreathPeriod)),
         .warp = _warp,

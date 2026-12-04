@@ -412,7 +412,12 @@ NSString *SGRShownTitle(NSString *trackID, NSString *title, NSString *artist, NS
     return title;
 }
 void SGRShownTitleWatch(UIView *unit) {}
-void SGRShownTitleRestyle(void) {}
+dispatch_block_t SGRHarnessTitleRestyle;
+void SGRShownTitleRestyle(void) {
+    dispatch_block_t restyle = SGRHarnessTitleRestyle;
+    SGRHarnessTitleRestyle = nil;
+    if (restyle) restyle();
+}
 void SGRShownTitleSlide(CGFloat slide) {}
 
 // Speed and pitch: a number the harness keeps, with no audio behind it.

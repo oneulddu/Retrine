@@ -181,11 +181,12 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     CGFloat to = MAX(from + 1, height * kBlackTo + bleed.top);
     _black.frame = painted;
     _black.locations = @[@(MIN(1, from / total)), @(MIN(1, to / total))];
-    _backdrop.frame = CGRectMake(0, 0, bounds.size.width, [self backdropHeightNow]);
-    _flow.frame = CGRectMake(0, 0, bounds.size.width, [self backdropHeightNow]);
+    CGFloat backdropHeight = [self backdropHeightNow];
+    _backdrop.frame = CGRectMake(0, 0, bounds.size.width, backdropHeight);
+    _flow.frame = CGRectMake(0, 0, bounds.size.width, backdropHeight);
     _fluidLayer.frame = painted;
-    // The screen's part of it, so the copies turn about it and the shade ends at the screen's foot.
-    _fluidLayer.visibleRect = CGRectMake(bleed.left, bleed.top, bounds.size.width, height);
+    CGFloat visibleHeight = CGRectIsEmpty(painted) ? backdropHeight : MIN(backdropHeight, painted.size.height - bleed.top);
+    _fluidLayer.visibleRect = CGRectMake(bleed.left, bleed.top, bounds.size.width, visibleHeight);
     [CATransaction commit];
 }
 
