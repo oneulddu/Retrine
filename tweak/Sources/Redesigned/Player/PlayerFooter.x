@@ -674,7 +674,8 @@ static BOOL bluetoothPort(NSString *port) {
 static NSString *portSymbol(NSString *port) {
     if (bluetoothPort(port)) return @"hifispeaker.fill";
     if ([port isEqual:AVAudioSessionPortHeadphones]) return @"headphones";
-    if ([port isEqual:AVAudioSessionPortCarAudio]) return @"car.fill";
+    // CarPlay's own glyph, which the system's route lookup also gives: the quick answer matches it, so a tap shows no car.
+    if ([port isEqual:AVAudioSessionPortCarAudio]) return @"carplay";
     if ([port isEqual:AVAudioSessionPortHDMI] || [port isEqual:AVAudioSessionPortDisplayPort]) return @"tv";
     if ([port isEqual:AVAudioSessionPortUSBAudio] || [port isEqual:AVAudioSessionPortLineOut]) return @"cable.connector";
     return kConnectSymbol;
@@ -899,8 +900,13 @@ NSString *SGRPlayerLocalProductSymbol(void) {
     return sg_sheetSymbolEpoch == SGRAppleProductsEpoch() ? sg_sheetSymbol : nil;
 }
 
+// CarPlay's glyph goes to the sheet too: Spotify's card draws a car there.
+static BOOL carPlayPort(NSString *port) {
+    return [port isEqual:AVAudioSessionPortCarAudio];
+}
+
 static void publishSymbol(NSString *symbol, NSString *port, NSUInteger epoch) {
-    if ([symbol isEqual:portSymbol(port)] || [symbol isEqual:@"headphones"] || [symbol isEqual:kConnectSymbol] ||
+    if (([symbol isEqual:portSymbol(port)] && !carPlayPort(port)) || [symbol isEqual:@"headphones"] || [symbol isEqual:kConnectSymbol] ||
         [symbol isEqual:@"person.2.fill"]) symbol = nil;
     BOOL sameEpoch = sg_sheetSymbolEpoch == epoch;
     sg_sheetSymbolEpoch = epoch;
@@ -934,7 +940,7 @@ static void requestRoute(BOOL resolveProduct) {
         sg_portSymbol = specific ?: portSymbol(port);
     }
     sg_portID = [rememberedUID copy];
-    publishSymbol(!remote && sg_portIsProduct ? sg_portSymbol : nil, port, epoch);
+    publishSymbol(!remote && (sg_portIsProduct || carPlayPort(port)) ? sg_portSymbol : nil, port, epoch);
     SGRPlayerRefreshConnect();
     if (!resolveProduct || remote || !visible || local) return;
     Class controller = NSClassFromString(@"MPAVRoutingController");
@@ -949,6 +955,8 @@ static void requestRoute(BOOL resolveProduct) {
             BOOL product = NO;
             if (askFlag(route, @"isSplitRoute")) name = @"person.2.fill";
             else if (askFlag(route, @"isDeviceSpeakerRoute")) name = portSymbol(port);
+            // CarPlay's glyph is its port's: the route's devices sometimes name a Bluetooth speaker for a moment.
+            else if (carPlayPort(port)) name = portSymbol(port);
             else name = deviceSymbol(route, device, &source, &product);
             NSString *line = [NSString stringWithFormat:@"%@ %@ product %@ -> %@ from %@", NSStringFromClass([route class]),
                               port, sendTo(route, @"productIdentifier", nil), name, source];
@@ -958,7 +966,7 @@ static void requestRoute(BOOL resolveProduct) {
                 if (![logged isEqual:line]) SGLog(@"redesign player: route %@", logged = line);
                 sg_portSymbol = [name copy];
                 sg_portIsProduct = product;
-                publishSymbol(product ? name : nil, port, epoch);
+                publishSymbol(product || carPlayPort(port) ? name : nil, port, epoch);
                 SGRPlayerRefreshConnect();
             });
         });
