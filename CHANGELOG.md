@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.0.1-beta.13](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.12...v1.0.1-beta.13) (2026-12-06)
+
+
+### Fixes
+
+* DJ 이전 곡 복귀 후 원곡 건너뜀과 대기열 표시 누락 수정 ([#124](https://github.com/oneulddu/Retrine/issues/124)) ([0debd67](https://github.com/oneulddu/Retrine/commit/0debd676fdc754cc3f7a59ce65abaf504d9989bf))
+* DJ 큐 훅이 일반 Spotify 큐의 곡 재정렬을 막는 문제 수정 ([#125](https://github.com/oneulddu/Retrine/issues/125)) ([687e80e](https://github.com/oneulddu/Retrine/commit/687e80e2d75aa335d4a1f59339200d142b9886d2))
+* explicit·clean 쌍 앨범의 애니메이션 커버 누락 수정 ([#133](https://github.com/oneulddu/Retrine/issues/133)) ([5ad0c92](https://github.com/oneulddu/Retrine/commit/5ad0c9218a39eef061f8a81d5f918f541fe3188f))
+* NetEase·QQ Music 가사 검색·조회 오류 수정 ([#126](https://github.com/oneulddu/Retrine/issues/126)) ([0dabe8b](https://github.com/oneulddu/Retrine/commit/0dabe8ba454aa15af727999bf40bca5dc8912f83))
+* 애니메이션 커버 바 KVO 교착 및 페이드 깜빡임 수정 ([13d2c6b](https://github.com/oneulddu/Retrine/commit/13d2c6ba5355aca84a0bfebc5ff61a1c0c8f85e1))
+* 재설계 가사에 백킹 보컬 타이밍 표시 옵션 추가 ([#135](https://github.com/oneulddu/Retrine/issues/135)) ([2d0030f](https://github.com/oneulddu/Retrine/commit/2d0030f840f58cc612227f6254298f846aeaf8f5))
+* 재설계 앨범 페이지 애니메이션 커버 상단 정렬 ([#132](https://github.com/oneulddu/Retrine/issues/132)) ([dab90b7](https://github.com/oneulddu/Retrine/commit/dab90b70b2eda90fd8e5d70f229363628cfc06c1))
+* 재설계 저장 표시에 하트 모양 추가 ([#130](https://github.com/oneulddu/Retrine/issues/130)) ([358fe57](https://github.com/oneulddu/Retrine/commit/358fe57150e01880ae862660f5ba1685581aedf2))
+* 재설계 플레이어 기기 아이콘 깜빡임 및 일반 블루투스 고착 수정 ([#131](https://github.com/oneulddu/Retrine/issues/131)) ([ae3c962](https://github.com/oneulddu/Retrine/commit/ae3c962e0af9bc4510c4ac0027e87691db79cb36))
+* 재설계 플레이어 메뉴 구성 편집과 메뉴 아이콘 토글 추가 ([#127](https://github.com/oneulddu/Retrine/issues/127)) ([c7d4707](https://github.com/oneulddu/Retrine/commit/c7d47073300580a7d5199b334ce0e4f3286080d8))
+* 재설계 플레이어 추가 버튼 모양 선택(별·Spotify 체크·하트) 추가 ([#130](https://github.com/oneulddu/Retrine/issues/130)) ([174ce11](https://github.com/oneulddu/Retrine/commit/174ce1103bdfccb2b021aa30908070e548c82f2b))
+
 ## [1.0.1-beta.12](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.11...v1.0.1-beta.12) (2026-12-05)
 
 
