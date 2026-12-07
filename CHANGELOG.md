@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.0.1-beta.13](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.12...v1.0.1-beta.13) (2026-12-07)
+
+
+### Fixes
+
+* Connect 경로·음량 드래그·시트 가림 경계 조건 보강 ([#131](https://github.com/oneulddu/Retrine/issues/131)) ([bc70f76](https://github.com/oneulddu/Retrine/commit/bc70f763e43b34f8077cc4dd6d87a7ee6765e8aa))
+* Connect 화면에서 기기 연결이 끊길 때 Spotify의 이전 기기 그림이 잠깐 비치지 않게 함 ([5e60272](https://github.com/oneulddu/Retrine/commit/5e60272f58b9a85dd12491898c0dcce84df71c40))
+* Connect 화면에서 재생 표시를 겹친 뷰마다 따로 세어 기기 그림을 바꾸지 못하던 문제 수정 ([02383ca](https://github.com/oneulddu/Retrine/commit/02383ca9a62e24980cace7c98d4696ddb3b65e89))
+* Connect 화면에서 재생이 멈춰 재생 표시가 없을 때도 기기 그림을 바꾸게 함 ([2c2caf1](https://github.com/oneulddu/Retrine/commit/2c2caf12c8dce592a6b0298fd2b7d83ad6ef8eab))
+* DJ 이전 곡 복귀 후 원곡 건너뜀과 대기열 표시 누락 수정 ([#124](https://github.com/oneulddu/Retrine/issues/124)) ([0debd67](https://github.com/oneulddu/Retrine/commit/0debd676fdc754cc3f7a59ce65abaf504d9989bf))
+* DJ 큐 훅이 일반 Spotify 큐의 곡 재정렬을 막는 문제 수정 ([#125](https://github.com/oneulddu/Retrine/issues/125)) ([687e80e](https://github.com/oneulddu/Retrine/commit/687e80e2d75aa335d4a1f59339200d142b9886d2))
+* explicit·clean 쌍 앨범의 애니메이션 커버 누락 수정 ([#133](https://github.com/oneulddu/Retrine/issues/133)) ([5ad0c92](https://github.com/oneulddu/Retrine/commit/5ad0c9218a39eef061f8a81d5f918f541fe3188f))
+* iOS 26 미만 Home 피드 inset 계산에 UIKit 자동 조정 반영 ([3450ea1](https://github.com/oneulddu/Retrine/commit/3450ea14086b08f39107d9a9b92bc43f45ff1ac4))
+* iOS 26 미만 Legacy Glass 컨트롤·알림·시트·드롭다운 메뉴 추가 ([#136](https://github.com/oneulddu/Retrine/issues/136)) ([5dd971c](https://github.com/oneulddu/Retrine/commit/5dd971c39bf6bd879b1779c00517f25c3e57941c))
+* iOS 26 미만 Legacy Glass 탭바 2.0과 미니플레이어 모프 전환 추가 ([#136](https://github.com/oneulddu/Retrine/issues/136)) ([c3ed4bd](https://github.com/oneulddu/Retrine/commit/c3ed4bd5d72cca8bfb0e82232e921f1a8b31587d))
+* iOS 26 미만 Legacy Glass 헤더·보조 페이지 및 Home 레이아웃 안전성 개선 ([#136](https://github.com/oneulddu/Retrine/issues/136)) ([5cde946](https://github.com/oneulddu/Retrine/commit/5cde9469a7609bd41f6acc05a82ec0b424b8ed29))
+* iOS 26 미만 Legacy Liquid Glass 기반과 시작·백업 복구 추가 ([#136](https://github.com/oneulddu/Retrine/issues/136)) ([6f2dd18](https://github.com/oneulddu/Retrine/commit/6f2dd1861101f9f8c5459589b4572e6f2695c903))
+* NetEase·QQ Music 가사 검색·조회 오류 수정 ([#126](https://github.com/oneulddu/Retrine/issues/126)) ([0dabe8b](https://github.com/oneulddu/Retrine/commit/0dabe8ba454aa15af727999bf40bca5dc8912f83))
+* 애니메이션 커버 바 KVO 교착 및 페이드 깜빡임 수정 ([13d2c6b](https://github.com/oneulddu/Retrine/commit/13d2c6ba5355aca84a0bfebc5ff61a1c0c8f85e1))
+* 음악 앱이 모델로 그리는 Apple 기기(EarPods, 보청 모드 AirPods, iPhone·iPad·Mac·Studio Display)도 Connect 화면에 제품 그림으로 보이게 함 ([fab7be2](https://github.com/oneulddu/Retrine/commit/fab7be21fb3f8b5e73b89727d4e8aa61e40c23f1))
+* 이름을 바꾼 AirPods에서 하단 출력 그림이 일반 스피커로 비치던 문제 수정 ([#131](https://github.com/oneulddu/Retrine/issues/131)) ([76d3cfa](https://github.com/oneulddu/Retrine/commit/76d3cfab87831cb2b90a2823d0860a220e7f3962))
+* 재설계 가사에 백킹 보컬 타이밍 표시 옵션 추가 ([#135](https://github.com/oneulddu/Retrine/issues/135)) ([2d0030f](https://github.com/oneulddu/Retrine/commit/2d0030f840f58cc612227f6254298f846aeaf8f5))
+* 재설계 앨범 페이지 세로 애니메이션 커버 헤더 공간 확장 ([#132](https://github.com/oneulddu/Retrine/issues/132)) ([51ff511](https://github.com/oneulddu/Retrine/commit/51ff511fcd09cd0b68f830daa030affe2001f0ec))
+* 재설계 앨범 페이지 애니메이션 커버 상단 정렬 ([#132](https://github.com/oneulddu/Retrine/issues/132)) ([dab90b7](https://github.com/oneulddu/Retrine/commit/dab90b70b2eda90fd8e5d70f229363628cfc06c1))
+* 재설계 저장 표시에 하트 모양 추가 ([#130](https://github.com/oneulddu/Retrine/issues/130)) ([358fe57](https://github.com/oneulddu/Retrine/commit/358fe57150e01880ae862660f5ba1685581aedf2))
+* 재설계 플레이어 기기 아이콘 깜빡임 및 일반 블루투스 고착 수정 ([#131](https://github.com/oneulddu/Retrine/issues/131)) ([ae3c962](https://github.com/oneulddu/Retrine/commit/ae3c962e0af9bc4510c4ac0027e87691db79cb36))
+* 재설계 플레이어 메뉴 구성 편집과 메뉴 아이콘 토글 추가 ([#127](https://github.com/oneulddu/Retrine/issues/127)) ([c7d4707](https://github.com/oneulddu/Retrine/commit/c7d47073300580a7d5199b334ce0e4f3286080d8))
+* 재설계 플레이어 추가 버튼 모양 선택(별·Spotify 체크·하트) 추가 ([#130](https://github.com/oneulddu/Retrine/issues/130)) ([174ce11](https://github.com/oneulddu/Retrine/commit/174ce1103bdfccb2b021aa30908070e548c82f2b))
+* 카플레이 음량 바 잠김 표시와 가사만 남을 때 제목 위치 고정 ([ea393c4](https://github.com/oneulddu/Retrine/commit/ea393c4f52e0c6c4eda565e49032022309561eb2))
+* 카플레이 출력일 때 하단 출력 버튼과 Connect 화면에 자동차 대신 카플레이 그림을 쓰고 누를 때 자동차가 비치지 않게 함 ([b78190a](https://github.com/oneulddu/Retrine/commit/b78190a80a7dfa64988761128888bb53a77cde08))
+* 카플레이처럼 기기 음량을 쓸 수 없는 경로에서 플레이어 음량 바가 사라지지 않고 잠긴 채 보이게 함 ([33ec9ae](https://github.com/oneulddu/Retrine/commit/33ec9ae876fc857f03bf38473d8b9781219afe57))
+* 컨트롤 숨기기(제목 유지)로 가사만 남을 때 제목·커버가 위로 밀려나지 않게 고정 ([5af7b30](https://github.com/oneulddu/Retrine/commit/5af7b3087679344ee2b4cf64b88efd7260a1c988))
+
 ## [1.0.1-beta.12](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.11...v1.0.1-beta.12) (2026-12-05)
 
 
