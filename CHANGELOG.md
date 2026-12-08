@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.0.1-beta.14](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.13...v1.0.1-beta.14) (2026-12-08)
+
+
+### Fixes
+
+* iOS 26 미만 레거시 글래스 제목 가림과 뒤로 버튼 타원 깨짐 수정 ([#142](https://github.com/oneulddu/Retrine/issues/142)) ([6c27f91](https://github.com/oneulddu/Retrine/commit/6c27f91e62dff332c34ea1e35f13eec81c5614b4))
+* QQ·NetEase 가사, 플레이어 메뉴 아이콘, 설정 지연 수정 ([#145](https://github.com/oneulddu/Retrine/issues/145)) ([33b48dc](https://github.com/oneulddu/Retrine/commit/33b48dc3abe56f3dc4f9694b320da0c0eaf8815f))
+* 가사 화면 꺼짐 방지 재고정 및 설정 검색 진입 시 New 배지 해제 ([25dfe23](https://github.com/oneulddu/Retrine/commit/25dfe23b5c71dedf0aac8f16c3b22ec8013da589))
+* 글꼴 가져오기 선택 창을 복사 모드로 전환해 파일 전달 호환성 개선 ([#142](https://github.com/oneulddu/Retrine/issues/142)) ([3c35bef](https://github.com/oneulddu/Retrine/commit/3c35bef4d8da5ec465db8c21b17a33d539e9f9bb))
+* 글꼴 가져오기에서 선택 창 닫힘과 알림 표시 순서 수정 ([#142](https://github.com/oneulddu/Retrine/issues/142)) ([e7819ee](https://github.com/oneulddu/Retrine/commit/e7819ee93213297730e6580ee53d8c3d08f02217))
+* 백그라운드 재생 시 가사·방향 센서·재생 횟수·리포트 유휴 작업 축소 ([#144](https://github.com/oneulddu/Retrine/issues/144)) ([64adb3d](https://github.com/oneulddu/Retrine/commit/64adb3ddf582aa88016f57917d6e0e23e13d7d09))
+* 아티스트 로고 읽기 격리 회귀 및 CI 하네스 5건 수정 ([396f05c](https://github.com/oneulddu/Retrine/commit/396f05c439db00b52d4d7ee704a4548c321ecc0a))
+* 아티스트·플레이리스트 하단 페이드, 이모지 틴트, 재생 표시 정렬 수정 ([#143](https://github.com/oneulddu/Retrine/issues/143)) ([a6bf4db](https://github.com/oneulddu/Retrine/commit/a6bf4dbc5729016de41f3fc694bed7b0c9f24bd3))
+* 앨범 스크롤 흐림·콜드 스타트 배치·재생 바 끝단·플루이드 전환 개선 ([#143](https://github.com/oneulddu/Retrine/issues/143)) ([141bbe0](https://github.com/oneulddu/Retrine/commit/141bbe0753904ef87e2a4a0bd74a0449915fb654))
+* 앨범 트랙 번호 재생 표시 겹침 수정 및 보조 투명도 적용 ([#140](https://github.com/oneulddu/Retrine/issues/140)) ([7066965](https://github.com/oneulddu/Retrine/commit/706696533eeddac1329f0d0378cf860b75642829))
+* 재설계 라이브러리 생성 시트에서 이름 입력 화면이 1초 뒤 닫히는 문제 수정 ([#137](https://github.com/oneulddu/Retrine/issues/137)) ([7b1f479](https://github.com/oneulddu/Retrine/commit/7b1f4792431cf3d82c6e1192881eeca29f8af3ff))
+* 재설계 쇼 컨트롤·필터 배경·앨범 자막·재생 행 틴트·iPad ⋯ 위치 보강 ([9718676](https://github.com/oneulddu/Retrine/commit/9718676b350ffdf40ca1024d0d3151aaf3b3735b))
+* 재설계 플레이리스트 스크롤 나란히 배치 이탈·상단 클리핑 수정 ([09664dc](https://github.com/oneulddu/Retrine/commit/09664dc048b8d49a96637404b46e5f16e2aa777f))
+* 재설계 플레이리스트 저장 표시에도 화면 모양 저장 표시 설정 적용 ([#139](https://github.com/oneulddu/Retrine/issues/139)) ([a9a192c](https://github.com/oneulddu/Retrine/commit/a9a192c340a66089b1fcdf28229b8e4495af3685))
+* 재설계 홈 팔로잉·커버 틴트·대본 버튼·강조색 글래스·로고 배경 제거·출력별 내장 프리셋 추가 ([cacf5c4](https://github.com/oneulddu/Retrine/commit/cacf5c4f3f70f6c2a24029b5d9f7d12c7faf98d1))
+* 중국어 가사 한자 매칭 보강 및 오프라인 가사 캐시 신선도·선택 서명 추가 ([e517d0d](https://github.com/oneulddu/Retrine/commit/e517d0d38e812a5a5e28a10061fa12845787cf11))
+
 ## [1.0.1-beta.13](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.12...v1.0.1-beta.13) (2026-12-07)
 
 
