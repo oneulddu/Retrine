@@ -22,6 +22,28 @@
 * 재설계 홈 팔로잉·커버 틴트·대본 버튼·강조색 글래스·로고 배경 제거·출력별 내장 프리셋 추가 ([cacf5c4](https://github.com/oneulddu/Retrine/commit/cacf5c4f3f70f6c2a24029b5d9f7d12c7faf98d1))
 * 중국어 가사 한자 매칭 보강 및 오프라인 가사 캐시 신선도·선택 서명 추가 ([e517d0d](https://github.com/oneulddu/Retrine/commit/e517d0d38e812a5a5e28a10061fa12845787cf11))
 
+<!-- en -->
+**English**
+
+### Fixes
+
+* Fixed legacy glass title occlusion and back button oval clipping on iOS versions below 26 ([#142](https://github.com/oneulddu/Retrine/issues/142)) ([6c27f91](https://github.com/oneulddu/Retrine/commit/6c27f91e62dff332c34ea1e35f13eec81c5614b4))
+* Fixed QQ·NetEase lyrics, player menu icons, and settings delay ([#145](https://github.com/oneulddu/Retrine/issues/145)) ([33b48dc](https://github.com/oneulddu/Retrine/commit/33b48dc3abe56f3dc4f9694b320da0c0eaf8815f))
+* Restored lyrics screen sleep prevention and cleared the New badge upon entering Settings Search ([25dfe23](https://github.com/oneulddu/Retrine/commit/25dfe23b5c71dedf0aac8f16c3b22ec8013da589))
+* Switched the font import picker to copy mode to improve file transfer compatibility ([#142](https://github.com/oneulddu/Retrine/issues/142)) ([3c35bef](https://github.com/oneulddu/Retrine/commit/3c35bef4d8da5ec465db8c21b17a33d539e9f9bb))
+* Fixed the order of picker dismissal and alert display during font import ([#142](https://github.com/oneulddu/Retrine/issues/142)) ([e7819ee](https://github.com/oneulddu/Retrine/commit/e7819ee93213297730e6580ee53d8c3d08f02217))
+* Reduced idle tasks for lyrics, orientation sensor, play count, and reports during background playback. ([#144](https://github.com/oneulddu/Retrine/issues/144)) ([64adb3d](https://github.com/oneulddu/Retrine/commit/64adb3ddf582aa88016f57917d6e0e23e13d7d09))
+* Fixed artist logo read isolation regression and 5 CI harness issues ([396f05c](https://github.com/oneulddu/Retrine/commit/396f05c439db00b52d4d7ee704a4548c321ecc0a))
+* Fixed artist and playlist bottom fade, emoji tint, and playback indicator alignment. ([#143](https://github.com/oneulddu/Retrine/issues/143)) ([a6bf4db](https://github.com/oneulddu/Retrine/commit/a6bf4dbc5729016de41f3fc694bed7b0c9f24bd3))
+* Improved album scroll blur, cold start layout, playback bar ends, and fluid transitions. ([#143](https://github.com/oneulddu/Retrine/issues/143)) ([141bbe0](https://github.com/oneulddu/Retrine/commit/141bbe0753904ef87e2a4a0bd74a0449915fb654))
+* Fixed playback indicator overlapping album track numbers and applied secondary opacity ([#140](https://github.com/oneulddu/Retrine/issues/140)) ([7066965](https://github.com/oneulddu/Retrine/commit/706696533eeddac1329f0d0378cf860b75642829))
+* Fixed an issue in the redesigned library creation sheet where the name input screen closed after 1 second ([#137](https://github.com/oneulddu/Retrine/issues/137)) ([7b1f479](https://github.com/oneulddu/Retrine/commit/7b1f4792431cf3d82c6e1192881eeca29f8af3ff))
+* Polished redesigned show controls, filter backgrounds, album subtitles, playback row tint, and iPad ⋯ positioning ([9718676](https://github.com/oneulddu/Retrine/commit/9718676b350ffdf40ca1024d0d3151aaf3b3735b))
+* Fixed side-by-side scroll misalignment and top clipping in the redesigned playlist. ([09664dc](https://github.com/oneulddu/Retrine/commit/09664dc048b8d49a96637404b46e5f16e2aa777f))
+* Applied the saved indicator display setting to redesigned playlist saved indicators ([#139](https://github.com/oneulddu/Retrine/issues/139)) ([a9a192c](https://github.com/oneulddu/Retrine/commit/a9a192c340a66089b1fcdf28229b8e4495af3685))
+* Added redesigned Home Following, cover tint, script button, accent glass, logo background removal, and per-output built-in presets ([cacf5c4](https://github.com/oneulddu/Retrine/commit/cacf5c4f3f70f6c2a24029b5d9f7d12c7faf98d1))
+* Improved Chinese Hanzi lyric matching, and added offline lyric cache freshness and selection signatures ([e517d0d](https://github.com/oneulddu/Retrine/commit/e517d0d38e812a5a5e28a10061fa12845787cf11))
+
 ## [1.0.1-beta.13](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.12...v1.0.1-beta.13) (2026-12-07)
 
 
