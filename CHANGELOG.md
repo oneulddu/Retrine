@@ -55,6 +55,60 @@
 * 설정 화면·검색·WireGuard 설정 UI 핫패스 최적화 ([c89999e](https://github.com/oneulddu/Retrine/commit/c89999e9008bc1fbfc089c3777dcc349b02d49f2))
 * 저장소·파서·캐시맵·AppGroups·LiveActivity 병목 최적화 ([7f301dd](https://github.com/oneulddu/Retrine/commit/7f301dd2f4746c470b196e50433b5aeef01a4e30))
 
+<!-- en -->
+**English**
+
+### Fixes
+
+* Restore 5 CI harnesses following changes in [#151](https://github.com/oneulddu/Retrine/issues/151) ([f59c9fc](https://github.com/oneulddu/Retrine/commit/f59c9fcd92b533d5c8c01ff8b4e7e1bcee05edb8))
+* Adjusted mixer token bucket limits to prevent stuttering when playing above 1.2x speed ([cfe62ee](https://github.com/oneulddu/Retrine/commit/cfe62ee9e53f67472a8250a236b10d6642032907))
+* Resolved infinite layout loops when opening the AI DJ player ([8e399fc](https://github.com/oneulddu/Retrine/commit/8e399fc924c5a344eab7464fcca3326044410a88))
+* Fix temporary binary directory leak in extract-flags ([3053c90](https://github.com/oneulddu/Retrine/commit/3053c9048185364a3f3c3bcb2f64205664402e87))
+* Unified all binaries in field-check.sh into .app bundles ([04cc237](https://github.com/oneulddu/Retrine/commit/04cc23760ea6ef2df36d1d8e904d75af814210ba))
+* Restore harness plan audit by removing triple quotes from floating-pills-check.sh ([4b78388](https://github.com/oneulddu/Retrine/commit/4b78388162a5dc4135b3049a6a84724e9c4fc554))
+* Fixed iOS 18 navigation bar class, back button, and artist like clipping. ([#142](https://github.com/oneulddu/Retrine/issues/142)) ([8d04ba4](https://github.com/oneulddu/Retrine/commit/8d04ba41572cf29b0c736fd59ab52794521b28bb))
+* Used Spotify integration option requests for repeated Live Activity transitions ([e214674](https://github.com/oneulddu/Retrine/commit/e21467414045ae577c0dd8b3b166e3a821b6b056))
+* Prevented Live Activity idle re-ticks and improved queue display metadata comparisons ([5ec9ef8](https://github.com/oneulddu/Retrine/commit/5ec9ef80fd6b7dbf9f355dfe817e822452ff14c8))
+* Filtered Live Activities to prevent re-triggering on unchanged player reports ([011538b](https://github.com/oneulddu/Retrine/commit/011538b6237c061fd4c686e0990bfa040be7346c))
+* Extract occlusion state declaration from the lyric preview margin harness ([c39f295](https://github.com/oneulddu/Retrine/commit/c39f2953f3cec4439ef5842dd3b683d0b1faf75c))
+* Added offline lyrics saving for downloaded Pixie songs ([bed5796](https://github.com/oneulddu/Retrine/commit/bed5796142255907034c66e3cbcc53a21a4877bb))
+* Removed collection-level aborts during Pixie offline lyrics deletion validation ([62be844](https://github.com/oneulddu/Retrine/commit/62be8448fa42f84c1228d90639a7323ce8a1001e))
+* Pinned the Pixie offline lyrics deletion generation to the time of request ([b8a7630](https://github.com/oneulddu/Retrine/commit/b8a76309542237ae08758e9c6c546628a570ba1c))
+* Enhanced deletion validation, generation invalidation, and lock resumption for Pixie offline lyrics ([ef2e651](https://github.com/oneulddu/Retrine/commit/ef2e6515d747c0ac718f5eca4171e669e049b41c))
+* Released the controller and capped download spinner refresh rates when exiting landscape lyrics ([ca0d452](https://github.com/oneulddu/Retrine/commit/ca0d4524cd3c4f8de8f1c4c7176e08264862b42d))
+* Improved offline transitions and cover art spacing in landscape and wide lyrics views ([f2f9609](https://github.com/oneulddu/Retrine/commit/f2f96091c2d40db94bead2b87c4bf29d896205d8))
+* Cleaned up 50ms lyric jitter, marquee phase, and App Group failure handling ([#151](https://github.com/oneulddu/Retrine/issues/151)) ([d6ca572](https://github.com/oneulddu/Retrine/commit/d6ca572d7d2185f86d5f59fdecf2b30ade7f1659))
+* Restored full cover art size when one-line lyrics is disabled ([22e1844](https://github.com/oneulddu/Retrine/commit/22e1844082fb6204383503b1d40eb4f3d15252f1))
+* Prevented temporary lyrics occlusion from altering cover layout positioning ([f97748c](https://github.com/oneulddu/Retrine/commit/f97748c9b998491ff3cfe33cf73cfb6352606f7e))
+* Ensured cover art returns to its original size upon closing lyrics ([f03f361](https://github.com/oneulddu/Retrine/commit/f03f361a1a085e1e4508b0cf57243ca9f9ef0afe))
+* Apply top result color even when search suggestions are visible ([#153](https://github.com/oneulddu/Retrine/issues/153)) ([1da0dcb](https://github.com/oneulddu/Retrine/commit/1da0dcb89af151ea9423584c8b5dbed43e9fc763))
+* Cleaned up inactive audio routes, duplicate output monitoring, and lossless silence transitions ([#151](https://github.com/oneulddu/Retrine/issues/151)) ([7cadf89](https://github.com/oneulddu/Retrine/commit/7cadf89fae687911c482660ec9a35fac47c110a3))
+* Enhanced floating fade and occlusion state synchronization during mode transitions and lyrics opening ([4b8daaf](https://github.com/oneulddu/Retrine/commit/4b8daaf5f36fc238d24f6bdbbdc98c975b304f70))
+* Re-fetch background lyric word sync and block settings preview activation ([#147](https://github.com/oneulddu/Retrine/issues/147)) ([cb3cac0](https://github.com/oneulddu/Retrine/commit/cb3cac0076b542b17f094bf57d14e2b01620c07f))
+* Cleaned up background lyric lookup, disconnect retries, cancellation, and 429 isolation ([#151](https://github.com/oneulddu/Retrine/issues/151)) ([cc9f49e](https://github.com/oneulddu/Retrine/commit/cc9f49e0938525f0025e7d3b38b944b1435b601b))
+* Reduced background audio, network, and inactive player UI operations. ([#146](https://github.com/oneulddu/Retrine/issues/146)) ([6bc1150](https://github.com/oneulddu/Retrine/commit/6bc1150bbb6dc266c44386d9014cea92b32a4e98))
+* Paused Spotify lyric clock and lyric layout during inactivity ([#151](https://github.com/oneulddu/Retrine/issues/151)) ([f7432bc](https://github.com/oneulddu/Retrine/commit/f7432bcb58d40b814f13fa5547778b410ea730d3))
+* Added a driver gain command to mute simulator tests ([24bdf0a](https://github.com/oneulddu/Retrine/commit/24bdf0a9b9f6ccaec5e7b915b1501082ad2ec9a1))
+* Improved stability for artwork and animated cover lookup, matching, and recovery. ([94f93b8](https://github.com/oneulddu/Retrine/commit/94f93b87052b599aa493a035862302a03c564f0d))
+* Updated thumbnails and background colors when switching tracks with offline lyrics open ([e5738de](https://github.com/oneulddu/Retrine/commit/e5738de4ef82b857fa6358338f0675a0a8558a8f))
+* Allowed the lyrics button to open lyrics while offline ([5424fe3](https://github.com/oneulddu/Retrine/commit/5424fe390889e2c61ede85e167efde480dbd761f))
+* Deferred redrawing hidden queue buttons upon completing DJ set transitions while locked ([93496d8](https://github.com/oneulddu/Retrine/commit/93496d84a957e1ebcbe31cace417bbb21d5fe863))
+* Redesigned player with a unified layout for AI DJ, music videos, and podcasts. ([#149](https://github.com/oneulddu/Retrine/issues/149)) ([398c0aa](https://github.com/oneulddu/Retrine/commit/398c0aa4e378cbb098549c2a947fc24e0fca91ec))
+* Restored buttons and icons when switching between audio and music video in the redesigned player ([458a054](https://github.com/oneulddu/Retrine/commit/458a0544021acc51c71de53b0019e0062af9f82e))
+* Cover seat reservation re-entrancy and CI harness stub restoration ([4b4d8e0](https://github.com/oneulddu/Retrine/commit/4b4d8e050d2202d628be289454e6df0387a86c94))
+* Reduce background tasks while the screen is off ([#151](https://github.com/oneulddu/Retrine/issues/151)) ([2ed8d66](https://github.com/oneulddu/Retrine/commit/2ed8d6630077531221180f49f092f7629a3da26e))
+
+### Performance
+
+* Generation-based dyld image lookup caching for OfflineCompanion ([e62a4c9](https://github.com/oneulddu/Retrine/commit/e62a4c90bea4415399928c58160943ba1971a494))
+* Hot-path lookup caching for SGPrefs, SGLocalize, and SGGlass ([379eddc](https://github.com/oneulddu/Retrine/commit/379eddcf5bc1319a1c0cf58a6543fc8407b63895))
+* Per-image Mach-O batch rebinding and caching in SGRebind ([794ea33](https://github.com/oneulddu/Retrine/commit/794ea33781baee761f2696a74236a397569d8386))
+* Optimized lyrics rendering, animated covers, artist blur, and UI scrolling ([0fd525e](https://github.com/oneulddu/Retrine/commit/0fd525edda1049597f4890d623c7f23f2e2d0a76))
+* Optimized build, repository check, and test harness execution speeds ([ceb4a75](https://github.com/oneulddu/Retrine/commit/ceb4a75a2e855cec77fec8365fe842ea0a060483))
+* Fixed main thread hang in objc_getClassList when entering Settings. ([0aee76e](https://github.com/oneulddu/Retrine/commit/0aee76e6046ff774d51dc989dce492c996d19205))
+* Hot-path optimizations for Settings, Search, and WireGuard configuration UI ([c89999e](https://github.com/oneulddu/Retrine/commit/c89999e9008bc1fbfc089c3777dcc349b02d49f2))
+* Bottleneck optimizations for storage, parsers, cache maps, App Groups, and Live Activities ([7f301dd](https://github.com/oneulddu/Retrine/commit/7f301dd2f4746c470b196e50433b5aeef01a4e30))
+
 ## [1.0.1-beta.14](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.13...v1.0.1-beta.14) (2026-12-08)
 
 
