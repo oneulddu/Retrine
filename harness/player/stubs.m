@@ -378,9 +378,10 @@ SGModRow *SGSpicyLyricsKeyRow(void) { return nil; }
 void SGLrcLibSearch(NSString *title, NSString *artist, NSInteger seconds, void (^done)(NSArray<NSDictionary *> *records)) {
     if (done) done(nil);
 }
-void SGAlsongSearch(NSString *title, NSString *artist, void (^done)(NSArray<NSDictionary *> *records)) {
+void SGAlsongSearch(NSString *title, NSString *artist, NSInteger seconds, void (^done)(NSArray<NSDictionary *> *records)) {
     if (done) done(nil);
 }
+NSString *SGAlsongSearchTitle(NSString *title) { return title; }
 void SGLyricsPickAlsong(NSString *trackID, NSString *identifier, BOOL (^current)(void), void (^done)(BOOL pinned)) {
     if (done) done(NO);
 }

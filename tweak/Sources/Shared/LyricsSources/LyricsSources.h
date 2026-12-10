@@ -360,7 +360,10 @@ extern SGLyricsAsk SGAlsongAsk;
 SGLyricsResult *SGAlsongResult(NSString *lrc);
 // The manual search: matches as records best first, each id, title, artist, album (NSString, maybe
 // empty); at most 30, title alone when title and artist find none. Main queue; empty on failure.
-void SGAlsongSearch(NSString *title, NSString *artist, void (^done)(NSArray<NSDictionary *> *records));
+void SGAlsongSearch(NSString *title, NSString *artist, NSInteger seconds, void (^done)(NSArray<NSDictionary *> *records));
+// A track title as ALSong is asked it, and the search field starts from: guests ("(feat. X)", "feat.X",
+// full-width brackets) and a Latin gloss after an original-script title (" - Mikansei Time") left off.
+NSString *SGAlsongSearchTitle(NSString *title);
 // One sheet by its ALSong id (decimal string), nil when it holds no timed line. Main queue.
 void SGAlsongGetID(NSString *identifier, void (^done)(SGLyricsResult *result));
 void SGAlsongSheetIn(SGLyricsRequestContext *context, NSString *identifier, void (^done)(SGLyricsResult *result));

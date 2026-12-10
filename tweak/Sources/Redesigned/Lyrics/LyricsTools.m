@@ -312,6 +312,10 @@ typedef NS_ENUM(NSInteger, SGRSearchState) {
 @interface SGRLyricsSearchController : UITableViewController <UITextFieldDelegate>
 @end
 
+// What was last typed into the search for each track this launch, @[title, artist]: closing the
+// search after picking lyrics no longer throws the corrected names away.
+static NSMutableDictionary<NSString *, NSArray<NSString *> *> *sgr_typedSearches;
+
 @implementation SGRLyricsSearchController {
     NSString *_track;
     NSInteger _seconds;
@@ -331,8 +335,11 @@ typedef NS_ENUM(NSInteger, SGRSearchState) {
     _track = [track copy];
     NSDictionary *song = songOf(track);
     _seconds = [song[@"seconds"] integerValue];
-    _title = [self field:SGL(@"settings.lyricstools.search.field.title", @"Title") text:song[@"title"]];
-    _artist = [self field:SGL(@"settings.lyricstools.search.field.artist", @"Artist") text:song[@"artist"]];
+    NSArray<NSString *> *typed = _track ? sgr_typedSearches[_track] : nil;
+    NSString *title = typed ? typed[0] : SGAlsongSearchTitle([song[@"title"] isKindOfClass:NSString.class] ? song[@"title"] : @"");
+    NSString *artist = typed ? typed[1] : song[@"artist"];
+    _title = [self field:SGL(@"settings.lyricstools.search.field.title", @"Title") text:title];
+    _artist = [self field:SGL(@"settings.lyricstools.search.field.artist", @"Artist") text:artist];
     _artist.returnKeyType = UIReturnKeySearch;
     _title.returnKeyType = UIReturnKeyNext;
     _catalog = [[UISegmentedControl alloc] initWithItems:@[SGL(@"settings.lyricstools.search.source.lrclib", @"LRCLIB"),
@@ -387,6 +394,11 @@ typedef NS_ENUM(NSInteger, SGRSearchState) {
     [self.view endEditing:YES];
     NSString *title = [_title.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     NSString *artist = [_artist.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (_track && title.length) {
+        if (!sgr_typedSearches) sgr_typedSearches = [NSMutableDictionary dictionary];
+        if (sgr_typedSearches.count >= 200 && !sgr_typedSearches[_track]) [sgr_typedSearches removeAllObjects];
+        sgr_typedSearches[_track] = @[title, artist ?: @""];
+    }
     // Every search, an empty one too, retires the answer still on its way to an earlier one.
     NSUInteger asked = ++_asked;
     if (!title.length) {
@@ -409,7 +421,7 @@ typedef NS_ENUM(NSInteger, SGRSearchState) {
             me->_records.count ? [NSString stringWithFormat:SGL(@"settings.lyricstools.search.found.format", @"%lu results"), (unsigned long)me->_records.count]
                                : SGL(@"settings.lyricstools.search.empty", @"No lyrics found"));
     };
-    if (self.alsong) SGAlsongSearch(title, artist, answered);
+    if (self.alsong) SGAlsongSearch(title, artist, _seconds, answered);
     else SGLrcLibSearch(title, artist, _seconds, answered);
 }
 

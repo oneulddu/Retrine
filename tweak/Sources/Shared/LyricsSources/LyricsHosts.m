@@ -47,6 +47,7 @@ NSSet<NSString *> *SGLyricsProviderHosts(void) {
             @"www.genie.co.kr", @"dn.genie.co.kr",
             @"krcs.kugou.com", @"lyrics.kugou.com",
             @"lrclib.net",
+            @"itunes.apple.com", // ALSong's catalogue spelling of a track (Alsong.m)
             @"lyricsplus.binimum.org", @"lyricsplus.prjktla.my.id",
             @"apic-appmobile.musixmatch.com",
             @"music.163.com", // NetEase

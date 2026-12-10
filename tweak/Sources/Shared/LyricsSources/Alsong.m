@@ -158,6 +158,92 @@ SGLyricsResult *SGAlsongResult(NSString *lrc) {
     return SGLyricsResultWithLines(lines, @"ALSong");
 }
 
+#pragma mark - what ALSong is asked
+
+NSString *SGAlsongSearchTitle(NSString *title) {
+    static NSRegularExpression *bracketed, *trailing, *gloss, *otherScript;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        // (feat. X), [ft. X], (with X), (prod. X), and the full-width and lenticular brackets.
+        bracketed = [NSRegularExpression regularExpressionWithPattern:
+            @"(?i)\\s*[\\(\\[（【〔]\\s*(?:feat|ft|featuring|with|prod)\\b[^\\)\\]）】〕]*[\\)\\]）】〕]" options:0 error:nil];
+        // "feat. X" or "feat.X" running to the end, not the "ft" inside a word.
+        trailing = [NSRegularExpression regularExpressionWithPattern:
+            @"(?i)\\s*(?<![\\p{L}\\p{N}])(?:feat|ft|featuring)(?:\\.\\s*|\\s+).*$" options:0 error:nil];
+        // "未完成タイムリミッター - Mikansei Time": a wholly Latin name after one in another script.
+        gloss = [NSRegularExpression regularExpressionWithPattern:
+            @"\\s+[-–—~/|]\\s+[\\p{Script=Latin}\\p{N}\\s'’!?.,:&()\\[\\]-]+$" options:0 error:nil];
+        otherScript = [NSRegularExpression regularExpressionWithPattern:
+            @"[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}]" options:0 error:nil];
+    });
+    NSString *name = title ?: @"";
+    for (NSRegularExpression *credit in @[bracketed, trailing])
+        name = [credit stringByReplacingMatchesInString:name options:0 range:NSMakeRange(0, name.length) withTemplate:@""];
+    NSTextCheckingResult *tail = [gloss firstMatchInString:name options:0 range:NSMakeRange(0, name.length)];
+    if (tail) {
+        NSString *head = [name substringToIndex:tail.range.location];
+        if ([otherScript numberOfMatchesInString:head options:0 range:NSMakeRange(0, head.length)]) name = head;
+    }
+    name = [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    // A title that was only packaging is asked as it was given.
+    return name.length ? name : [title ?: @"" stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+}
+
+// A hit by title alone is only the track when its length is this close.
+static const NSInteger kCatalogSlackMs = 5000;
+
+// Apple's catalogue spelling of the track (the lyrs-eggsong plugin's Shazam step, through the
+// public iTunes Search API): Spotify shows a Korean listener "나나오 아카리" where ALSong files
+// "ナナヲアカリ". Title and artist first, trusting the top hit; then the title alone, only
+// believed when its length matches. done(nil, nil) when nothing is found. Main queue.
+static void alsongCatalogName(SGLyricsRequestContext *context, NSString *title, NSString *artist, NSInteger trackMs,
+                              void (^done)(NSString *, NSString *)) {
+    static NSRegularExpression *kana;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ kana = [NSRegularExpression regularExpressionWithPattern:@"[\\p{Script=Hiragana}\\p{Script=Katakana}]" options:0 error:nil]; });
+    NSString *both = [NSString stringWithFormat:@"%@ %@", title, artist ?: @""];
+    BOOL japanese = [kana numberOfMatchesInString:both options:0 range:NSMakeRange(0, both.length)] > 0;
+    NSArray *countries = japanese ? @[@"JP", @"KR"] : @[@"KR", @"JP", @"US"];
+    NSMutableArray<NSArray *> *asks = [NSMutableArray array];   // @[term, titleOnly, country]
+    if (artist.length) for (NSString *country in countries) [asks addObject:@[both, @NO, country]];
+    if (trackMs > 0) for (NSString *country in countries) [asks addObject:@[title, @YES, country]];
+    __block void (^next)(NSUInteger);
+    __block __weak void (^weakNext)(NSUInteger);
+    weakNext = next = ^(NSUInteger index) {
+        if (index >= asks.count || context.cancelled) { done(nil, nil); return; }
+        NSArray *ask = asks[index];
+        NSURLComponents *url = [NSURLComponents componentsWithString:@"https://itunes.apple.com/search"];
+        url.queryItems = @[[NSURLQueryItem queryItemWithName:@"term" value:ask[0]],
+                           [NSURLQueryItem queryItemWithName:@"media" value:@"music"],
+                           [NSURLQueryItem queryItemWithName:@"entity" value:@"song"],
+                           [NSURLQueryItem queryItemWithName:@"limit" value:@"10"],
+                           [NSURLQueryItem queryItemWithName:@"country" value:ask[2]]];
+        void (^again)(NSUInteger) = weakNext;
+        SGLyricsSourceRequestIn(context, url.URL, @{@"Accept": @"application/json"}, nil, ^(NSData *data, NSInteger status) {
+            NSDictionary *reply = status == 200 && data.length < 2000000 ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+            NSArray *songs = [reply isKindOfClass:NSDictionary.class] && [reply[@"results"] isKindOfClass:NSArray.class] ? reply[@"results"] : @[];
+            NSDictionary *pick = nil;
+            for (NSDictionary *song in songs) {
+                if (![song isKindOfClass:NSDictionary.class] || ![song[@"trackName"] isKindOfClass:NSString.class]) continue;
+                NSInteger length = [song[@"trackTimeMillis"] respondsToSelector:@selector(integerValue)] ? [song[@"trackTimeMillis"] integerValue] : 0;
+                if (trackMs <= 0 || labs(length - trackMs) <= kCatalogSlackMs) { pick = song; break; }
+            }
+            if (!pick && ![ask[1] boolValue]) {
+                for (NSDictionary *song in songs)
+                    if ([song isKindOfClass:NSDictionary.class] && [song[@"trackName"] isKindOfClass:NSString.class]) { pick = song; break; }
+            }
+            if (pick) {
+                NSString *name = SGAlsongSearchTitle(pick[@"trackName"]);
+                NSString *by = [pick[@"artistName"] isKindOfClass:NSString.class] ? pick[@"artistName"] : @"";
+                done(name, by);
+                return;
+            }
+            if (again) again(index + 1);
+        });
+    };
+    next(0);
+}
+
 static NSInteger lastStampMs(SGLyricsResult *result) {
     return result.karaokeLines.count ? result.karaokeLines.lastObject.start : 0;
 }
@@ -199,13 +285,28 @@ static void alsongSearchIn(SGLyricsRequestContext *context, NSString *title, NSS
 
 // The title and artist first; when they find nothing, the title alone, as the ALSong client does: a
 // channel name is very often not how ALSong spells the artist.
-static void alsongMatches(SGLyricsRequestContext *context, NSString *title, NSString *artist, void (^done)(NSArray<NSDictionary *> *)) {
+static void alsongSpelled(SGLyricsRequestContext *context, NSString *title, NSString *artist, void (^done)(NSArray<NSDictionary *> *)) {
     alsongSearchIn(context, title, artist, ^(NSArray *records) {
         if (records.count || !artist.length || context.cancelled) { done(records); return; }
         alsongSearchIn(context, title, @"", ^(NSArray *alone) {
             NSMutableArray *named = [NSMutableArray array];
             for (NSDictionary *record in alone) if (alsongScore(record, title, @"") > 0) [named addObject:record];
             done(named);
+        });
+    });
+}
+
+// That waterfall with the catalogue's spelling first, then the one given, credits and glosses off.
+static void alsongMatches(SGLyricsRequestContext *context, NSString *title, NSString *artist, NSInteger trackMs,
+                          void (^done)(NSArray<NSDictionary *> *)) {
+    NSString *asked = SGAlsongSearchTitle(title);
+    alsongCatalogName(context, asked, artist, trackMs, ^(NSString *catalogTitle, NSString *catalogArtist) {
+        void (^given)(void) = ^{ alsongSpelled(context, asked, artist, done); };
+        if (!catalogTitle.length || context.cancelled
+            || ([catalogTitle isEqualToString:asked] && [catalogArtist isEqualToString:artist ?: @""])) { given(); return; }
+        alsongSpelled(context, catalogTitle, catalogArtist, ^(NSArray *records) {
+            if (records.count || context.cancelled) done(records);
+            else given();
         });
     });
 }
@@ -221,9 +322,9 @@ void SGAlsongSheetIn(SGLyricsRequestContext *context, NSString *identifier, void
     });
 }
 
-void SGAlsongSearch(NSString *title, NSString *artist, void (^done)(NSArray<NSDictionary *> *records)) {
+void SGAlsongSearch(NSString *title, NSString *artist, NSInteger seconds, void (^done)(NSArray<NSDictionary *> *records)) {
     if (!title.length) { dispatch_async(dispatch_get_main_queue(), ^{ done(@[]); }); return; }
-    alsongMatches([SGLyricsRequestContext new], title, artist ?: @"", ^(NSArray *records) {
+    alsongMatches([SGLyricsRequestContext new], title, artist ?: @"", seconds * 1000, ^(NSArray *records) {
         done(records.count > 30 ? [records subarrayWithRange:NSMakeRange(0, 30)] : records);
     });
 }
@@ -236,10 +337,17 @@ void SGAlsongGetID(NSString *identifier, void (^done)(SGLyricsResult *result)) {
 static void alsongFetch(SGLyricsRequestContext *context, NSArray<NSDictionary *> *candidates, NSUInteger index, NSInteger trackMs,
                         NSMutableArray<SGLyricsResult *> *sheets, void (^done)(SGLyricsResult *)) {
     if (index >= MIN(candidates.count, kAlsongCandidates) || context.cancelled) {
-        SGLyricsResult *best = nil;
+        // Of the sheets that fit, one with the stacked pronunciation and translation first:
+        // that is what anyone turns ALSong on for.
+        SGLyricsResult *best = nil, *bare = nil;
         for (SGLyricsResult *sheet in sheets) {
-            if (trackMs <= 0 || lastStampMs(sheet) <= trackMs + kAlsongOverrunMs) { best = sheet; break; }
+            if (trackMs > 0 && lastStampMs(sheet) > trackMs + kAlsongOverrunMs) continue;
+            BOOL stacked = NO;
+            for (SGKaraokeLine *line in sheet.karaokeLines) if (line.translation.length || line.pronunciation) { stacked = YES; break; }
+            if (stacked) { best = sheet; break; }
+            if (!bare) bare = sheet;
         }
+        if (!best) best = bare;
         if (!best && sheets.count) {
             best = sheets.firstObject;
             for (SGLyricsResult *sheet in sheets)
@@ -258,7 +366,7 @@ SGLyricsAsk SGAlsongAsk = ^(SGLyricsQuery *query, void (^done)(SGLyricsResult *)
     if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ SGAlsongAsk(query, done); }); return; }
     if (!query.title.length) { done(nil); return; }
     SGLyricsRequestContext *context = query.requestContext;
-    alsongMatches(context, query.title, query.artist ?: @"", ^(NSArray *records) {
+    alsongMatches(context, query.title, query.artist ?: @"", query.seconds * 1000, ^(NSArray *records) {
         if (!records.count) {
             if (!context.failed) context.emptyNameSearch = SGAlsongAsk;
             done(nil);
