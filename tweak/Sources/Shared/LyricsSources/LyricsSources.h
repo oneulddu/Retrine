@@ -62,6 +62,8 @@ typedef void (^SGLyricsAsk)(SGLyricsQuery *query, void (^done)(SGLyricsResult *r
 
 // A manual LRCLIB choice, kept by track id across launches. At most 500 pins.
 #define SGKeyLyricsPins @"spotifyglass.lyrics.pins"
+// The tracks among those pins whose id is an ALSong sheet's rather than an LRCLIB record's.
+#define SGKeyLyricsAlsongPins @"spotifyglass.lyrics.alsongPins"
 // Main queue, object the track id, after the pinned lines are kept or the pin is removed.
 extern NSNotificationName const SGLyricsPinDidChangeNotification;
 // Each record has id (NSNumber), title, artist, album (NSString, maybe empty), seconds (NSNumber),
@@ -78,6 +80,11 @@ void SGLyricsInvalidateDelivery(NSString *trackID);
 // remain current. A newer pick supersedes this one. done(NO) also covers an unusable/cancelled pick.
 // current and done run on main; current may be nil for a choice without a presenting controller.
 void SGLyricsPickRecord(NSString *trackID, NSDictionary *record, BOOL (^current)(void), void (^done)(BOOL pinned));
+// The same for an ALSong result (its decimal id): the sheet is fetched, then pinned like an LRCLIB
+// record, so the track plays it again on later launches. done(NO) when it has no lines. Main queue.
+void SGLyricsPickAlsong(NSString *trackID, NSString *identifier, BOOL (^current)(void), void (^done)(BOOL pinned));
+// Whether the track's pin (SGLyricsPinnedID) names an ALSong sheet rather than an LRCLIB record.
+BOOL SGLyricsPinIsAlsong(NSString *trackID);
 // Drops the pin, the walk's answer and missing mark, and KaraokeSource's lines, requests and losses;
 // announces it and asks for the track again. Main queue.
 void SGLyricsUnpin(NSString *trackID);
@@ -553,9 +560,6 @@ extern NSNotificationName const SGLyricsOffersDidChangeNotification;
 // Makes the offer of `key` the track's lyrics now, everywhere they show, and posts
 // SGLyricsSourceChosenNotification (object the track's id) once its lines are kept.
 void SGLyricsChooseSource(NSString *trackID, NSString *key);
-// The same with a sheet fetched by hand for the source `key` (one ALSong result picked from the search),
-// rather than the one its walk answered with. Nothing when the sheet has no lines.
-void SGLyricsChooseResult(NSString *trackID, NSString *key, SGLyricsResult *lyrics);
 // Drops the track's pick and puts back what the order had chosen, shown before the first pick, the same way.
 void SGLyricsChooseAutomatic(NSString *trackID);
 // A walk under way at the track's first pick has ended with `lyrics`: that is what Automatic puts back.

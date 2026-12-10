@@ -312,9 +312,6 @@ typedef NS_ENUM(NSInteger, SGRSearchState) {
 @interface SGRLyricsSearchController : UITableViewController <UITextFieldDelegate>
 @end
 
-// The ALSong sheet picked by hand for a track this launch, by its ALSong id, for the ✓ in the list.
-static NSMutableDictionary<NSString *, NSString *> *sgr_alsongPicks;
-
 @implementation SGRLyricsSearchController {
     NSString *_track;
     NSInteger _seconds;
@@ -340,7 +337,7 @@ static NSMutableDictionary<NSString *, NSString *> *sgr_alsongPicks;
     _title.returnKeyType = UIReturnKeyNext;
     _catalog = [[UISegmentedControl alloc] initWithItems:@[SGL(@"settings.lyricstools.search.source.lrclib", @"LRCLIB"),
                                                           SGL(@"settings.lyricstools.search.source.alsong", @"ALSong")]];
-    _catalog.selectedSegmentIndex = 0;
+    _catalog.selectedSegmentIndex = SGLyricsPinIsAlsong(_track) ? 1 : 0;
     [_catalog addTarget:self action:@selector(catalogChanged) forControlEvents:UIControlEventValueChanged];
     self.navigationItem.titleView = _catalog;
     self.title = SGL(@"settings.lyricstools.search.title", @"Search LRCLIB");
@@ -434,7 +431,7 @@ enum { kFieldsSection, kPinSection, kResultsSection };
 
 - (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section {
     if (section == kFieldsSection && self.alsong)
-        return SGL(@"settings.lyricstools.search.footer.alsong", @"ALSong's lyrics carry a pronunciation and a Korean translation under each line. The lyrics you pick show for this song until Spotify quits.");
+        return SGL(@"settings.lyricstools.search.footer.alsong", @"ALSong's lyrics carry a pronunciation and a Korean translation under each line. The lyrics you pick stay with this song until you choose Automatic.");
     if (section == kFieldsSection) return SGL(@"settings.lyricstools.search.footer", @"LRCLIB is an open library of lyrics. The lyrics you pick stay with this song until you choose Automatic.");
     if (section == kPinSection && SGLyricsPinnedID(_track)) return SGL(@"settings.lyricstools.search.automatic.footer", @"The sources on the Lyrics page choose again.");
     return nil;
@@ -511,7 +508,8 @@ static NSString *lengthText(NSInteger seconds) {
         content.secondaryText = [detail componentsJoinedByString:@" · "];
         content.textProperties.numberOfLines = 2;
         cell.contentConfiguration = content;
-        BOOL picked = [record[@"id"] isEqual:sgr_alsongPicks[_track]];
+        BOOL picked = SGLyricsPinIsAlsong(_track)
+            && [[record[@"id"] description] isEqualToString:SGLyricsPinnedID(_track).stringValue];
         cell.accessoryType = picked ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
         cell.tintColor = SGRAccent();
         if (picked) cell.accessibilityTraits |= UIAccessibilityTraitSelected;
@@ -528,7 +526,7 @@ static NSString *lengthText(NSInteger seconds) {
     content.secondaryText = [detail componentsJoinedByString:@" · "];
     content.textProperties.numberOfLines = 2;
     cell.contentConfiguration = content;
-    BOOL pinned = [record[@"id"] isEqual:SGLyricsPinnedID(_track)];
+    BOOL pinned = !SGLyricsPinIsAlsong(_track) && [record[@"id"] isEqual:SGLyricsPinnedID(_track)];
     cell.accessoryType = pinned ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
     cell.tintColor = SGRAccent();
     if (pinned) cell.accessibilityTraits |= UIAccessibilityTraitSelected;
@@ -561,16 +559,10 @@ static NSString *lengthText(NSInteger seconds) {
         return me && me->_asked == asked && me.view.window && !me.isBeingDismissed && !me.navigationController.isBeingDismissed;
     };
     if (self.alsong) {
-        NSString *identifier = _records[path.row][@"id"];
-        NSString *track = _track;
-        SGAlsongGetID(identifier, ^(SGLyricsResult *result) {
+        SGLyricsPickAlsong(_track, [_records[path.row][@"id"] description], current, ^(BOOL pinned) {
             SGRLyricsSearchController *me = weakSelf;
             if (!current()) return;
-            if (!result.karaokeLines.count) { [me showUnusable]; return; }
-            if (!sgr_alsongPicks) sgr_alsongPicks = [NSMutableDictionary dictionary];
-            if (sgr_alsongPicks.count >= 200) [sgr_alsongPicks removeAllObjects];
-            sgr_alsongPicks[track] = identifier;
-            SGLyricsChooseResult(track, @"alsong", result);
+            if (!pinned) { [me showUnusable]; return; }
             [[UINotificationFeedbackGenerator new] notificationOccurred:UINotificationFeedbackTypeSuccess];
             [me close];
         });

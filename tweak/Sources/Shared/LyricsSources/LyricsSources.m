@@ -136,8 +136,10 @@ SGLyricsRequestContext *SGLyricsAskDownloaded(NSString *key, SGLyricsQuery *quer
 static SGLyricsRequestContext *invokePin(NSNumber *pin, SGLyricsQuery *query, BOOL (^current)(void),
                       void (^done)(SGLyricsResult *, BOOL)) {
     SGLyricsProvider *provider = [SGLyricsProvider new];
+    BOOL alsong = SGLyricsPinIsAlsong(query.trackID);
     provider.ask = ^(SGLyricsQuery *invocation, void (^answer)(SGLyricsResult *)) {
-        SGLrcLibGetIDIn(invocation.requestContext, pin, answer);
+        if (alsong) SGAlsongSheetIn(invocation.requestContext, pin.stringValue, answer);
+        else SGLrcLibGetIDIn(invocation.requestContext, pin, answer);
     };
     return SGLyricsInvoke(provider, query, current, done);
 }
@@ -430,6 +432,7 @@ static NSArray<NSString *> *sourcesBeforeCatalogTracking(void) {
 static NSArray<NSString *> *defaultOrder(void) {
     NSMutableArray *order = [sourcesBeforeCatalogTracking() mutableCopy];
     [order insertObject:@"petitlyrics" atIndex:[order indexOfObject:@"lrclib"]];
+    [order insertObject:@"alsong" atIndex:[order indexOfObject:@"genie"] + 1];
     return order;
 }
 
@@ -641,6 +644,8 @@ static NSMutableDictionary<NSString *, id> *sg_missing;
 static NSMutableSet<NSString *> *sg_failed;
 static NSMutableSet<NSString *> *sg_spotifyFailed;
 static NSMutableDictionary<NSString *, NSNumber *> *sg_pins;
+// The pinned tracks whose id is an ALSong sheet's; always a subset of sg_pins' keys, under its lock.
+static NSMutableSet<NSString *> *sg_alsongPins;
 // A request, walk or pending callback owns its stamp and the stamp owns the
 // canonical track key. With no reader there is no generation to remember.
 static NSMapTable<NSString *, SGLyricsPinStamp *> *sg_pinGenerations;
@@ -697,7 +702,26 @@ static void setUp(void) {
                     && SGLyricsDecimalID(identifier).length && [identifier longLongValue] > 0) sg_pins[track] = identifier;
             }
         }
+        sg_alsongPins = [NSMutableSet set];
+        id alsong = [NSUserDefaults.standardUserDefaults objectForKey:SGKeyLyricsAlsongPins];
+        if ([alsong isKindOfClass:NSArray.class]) {
+            for (id track in alsong)
+                if ([track isKindOfClass:NSString.class] && sg_pins[track]) [sg_alsongPins addObject:track];
+        }
     });
+}
+
+// Under sg_pins' lock: both pin stores as they stand.
+static void savePins(void) {
+    [sg_alsongPins intersectSet:[NSSet setWithArray:sg_pins.allKeys]];
+    [NSUserDefaults.standardUserDefaults setObject:[sg_pins copy] forKey:SGKeyLyricsPins];
+    [NSUserDefaults.standardUserDefaults setObject:sg_alsongPins.allObjects forKey:SGKeyLyricsAlsongPins];
+}
+
+BOOL SGLyricsPinIsAlsong(NSString *trackID) {
+    if (!trackID) return NO;
+    setUp();
+    @synchronized (sg_pins) { return sg_pins[trackID] && [sg_alsongPins containsObject:trackID]; }
 }
 
 NSNumber *SGLyricsPinnedID(NSString *trackID) {
@@ -730,7 +754,7 @@ void SGLyricsInvalidateDelivery(NSString *trackID) {
 
 static void whenNamed(NSString *trackID, NSTimeInterval waited, NSMutableArray *waiting);
 
-static BOOL pinResult(NSString *trackID, NSDictionary *record, SGLyricsResult *result) {
+static BOOL pinResult(NSString *trackID, NSDictionary *record, SGLyricsResult *result, BOOL alsong) {
     if (!trackID.length || ![record isKindOfClass:NSDictionary.class]) return NO;
     // The menu may hand back its shaped entry or the raw record it carries.
     if ([record[@"record"] isKindOfClass:NSDictionary.class]) record = record[@"record"];
@@ -742,11 +766,13 @@ static BOOL pinResult(NSString *trackID, NSDictionary *record, SGLyricsResult *r
     SGLyricsDropChoice(trackID, SGLyricsChosenSource(trackID));
     @synchronized (sg_pins) {
         sg_pins[trackID] = identifier;
+        if (alsong) [sg_alsongPins addObject:trackID];
+        else [sg_alsongPins removeObject:trackID];
         for (NSString *other in sg_pins.allKeys) {
             if (sg_pins.count <= 500) break;
             if (![other isEqualToString:trackID]) [sg_pins removeObjectForKey:other];
         }
-        [NSUserDefaults.standardUserDefaults setObject:[sg_pins copy] forKey:SGKeyLyricsPins];
+        savePins();
     }
     NSArray *waiting = takeWaiters(trackID);
     SGKaraokeForgetLyrics(trackID);
@@ -773,7 +799,23 @@ void SGLyricsPickRecord(NSString *trackID, NSDictionary *record, BOOL (^current)
         BOOL latest = sg_pinSelections[trackID] == selection;
         if (latest) [sg_pinSelections removeObjectForKey:trackID];
         BOOL valid = latest && [generation isEqual:SGLyricsPinGeneration(trackID)] && (!current || current());
-        done(valid && pinResult(trackID, record, result));
+        done(valid && pinResult(trackID, record, result, NO));
+    });
+}
+
+void SGLyricsPickAlsong(NSString *trackID, NSString *identifier, BOOL (^current)(void), void (^done)(BOOL)) {
+    NSString *decimal = SGLyricsDecimalID(identifier);
+    if (!trackID.length || !decimal || decimal.longLongValue <= 0) { done(NO); return; }
+    setUp();
+    trackID = [trackID copy];
+    NSObject *selection = [NSObject new];
+    sg_pinSelections[trackID] = selection;
+    SGLyricsPinStamp *generation = SGLyricsPinGeneration(trackID);
+    SGAlsongGetID(decimal, ^(SGLyricsResult *result) {
+        BOOL latest = sg_pinSelections[trackID] == selection;
+        if (latest) [sg_pinSelections removeObjectForKey:trackID];
+        BOOL valid = latest && [generation isEqual:SGLyricsPinGeneration(trackID)] && (!current || current());
+        done(valid && pinResult(trackID, @{@"id": @(decimal.longLongValue)}, result, YES));
     });
 }
 
@@ -784,7 +826,7 @@ static void reloadTrack(NSString *trackID, BOOL unpin) {
     @synchronized (sg_pins) {
         if (unpin) {
             [sg_pins removeObjectForKey:trackID];
-            [NSUserDefaults.standardUserDefaults setObject:[sg_pins copy] forKey:SGKeyLyricsPins];
+            savePins();
         }
     }
     [sg_kept removeObjectForKey:trackID];

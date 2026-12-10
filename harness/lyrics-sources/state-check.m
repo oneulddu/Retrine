@@ -208,7 +208,9 @@ static SGLyricsRequestContext *sg_providerContext;
 SGLyricsAsk SGMusixmatchAsk = ^(SGLyricsQuery *q, void (^done)(SGLyricsResult *)) { sg_providerReply = done; sg_providerTrack = q.trackID; sg_providerContext = q.requestContext; };
 SGLyricsAsk SGBiniLyricsAsk, SGUnisonAsk, SGNetEaseAsk, SGQQMusicAsk, SGKuGouAsk;
 SGLyricsAsk SGBugsAsk, SGGenieAsk, SGLyricsPlusAsk, SGImportedLRCAsk, SGGeniusAsk;
-SGLyricsAsk SGPetitLyricsAsk;
+SGLyricsAsk SGPetitLyricsAsk, SGAlsongAsk;
+void SGAlsongSheetIn(SGLyricsRequestContext *context, NSString *identifier, void (^done)(SGLyricsResult *)) { done(nil); }
+void SGAlsongGetID(NSString *identifier, void (^done)(SGLyricsResult *)) { done(nil); }
 NSString *const SGImportedLRCKey = @"importedlrc";
 @implementation SGSource
 + (instancetype)sourceWithKey:(NSString *)key name:(NSString *)name detail:(NSString *)detail { return [self new]; }
@@ -2256,12 +2258,12 @@ static void checkUntimedFailureSuppliesPage(void) {
 static void checkAskModeMigration(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSArray *expected = @[SGImportedLRCKey, SGSpicyLyricsKey, @"binilyrics", @"lyricsplus",
-        @"musixmatch", @"unison", @"deezer", @"netease", @"petitlyrics", @"lrclib", @"bugs", @"genie", @"qqmusic", @"kugou", @"genius"];
+        @"musixmatch", @"unison", @"deezer", @"netease", @"petitlyrics", @"lrclib", @"bugs", @"genie", @"alsong", @"qqmusic", @"kugou", @"genius"];
     CHECK([SGLyricsOrder() isEqual:expected]);
     // Simulate a saved order from before catalog tracking, without restoring disabled sources.
     [defaults setObject:@[@"musixmatch", @"lrclib", @"genius"] forKey:SGKeyLyricsProviders];
     [defaults removeObjectForKey:SGKeyLyricsKnownProviders];
-    NSArray *migrated = @[@"musixmatch", @"petitlyrics", @"lrclib", @"genius"];
+    NSArray *migrated = @[@"musixmatch", @"petitlyrics", @"lrclib", @"alsong", @"genius"];
     CHECK([SGLyricsOrder() isEqual:migrated]);
     CHECK([[defaults arrayForKey:SGKeyLyricsProviders] isEqual:migrated]);
     CHECK([SGLyricsOrder() isEqual:migrated]);

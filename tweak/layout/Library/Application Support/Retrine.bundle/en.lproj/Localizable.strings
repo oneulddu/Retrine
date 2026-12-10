@@ -1767,7 +1767,7 @@
 "settings.lyricstools.search.field.artist" = "Artist";
 "settings.lyricstools.search.field.title" = "Title";
 "settings.lyricstools.search.footer" = "LRCLIB is an open library of lyrics. The lyrics you pick stay with this song until you choose Automatic.";
-"settings.lyricstools.search.footer.alsong" = "ALSong's lyrics carry a pronunciation and a Korean translation under each line. The lyrics you pick show for this song until Spotify quits.";
+"settings.lyricstools.search.footer.alsong" = "ALSong's lyrics carry a pronunciation and a Korean translation under each line. The lyrics you pick stay with this song until you choose Automatic.";
 "settings.lyricstools.search.found.format" = "%lu results";
 "settings.lyricstools.search.id.format" = "ID: %@";
 "settings.lyricstools.search.kind.instrumental" = "Instrumental";

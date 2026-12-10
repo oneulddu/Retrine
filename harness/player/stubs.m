@@ -378,6 +378,13 @@ SGModRow *SGSpicyLyricsKeyRow(void) { return nil; }
 void SGLrcLibSearch(NSString *title, NSString *artist, NSInteger seconds, void (^done)(NSArray<NSDictionary *> *records)) {
     if (done) done(nil);
 }
+void SGAlsongSearch(NSString *title, NSString *artist, void (^done)(NSArray<NSDictionary *> *records)) {
+    if (done) done(nil);
+}
+void SGLyricsPickAlsong(NSString *trackID, NSString *identifier, BOOL (^current)(void), void (^done)(BOOL pinned)) {
+    if (done) done(NO);
+}
+BOOL SGLyricsPinIsAlsong(NSString *trackID) { return NO; }
 
 // Imported LRC files (LocalLyrics.m): none in the harness.
 #import "Shared/LocalFiles/LocalLyrics.h"

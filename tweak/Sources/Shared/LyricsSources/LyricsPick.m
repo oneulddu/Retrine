@@ -133,7 +133,10 @@ static void show(NSString *trackID, NSString *credit, NSArray<SGKaraokeLine *> *
     });
 }
 
-static void choose(NSString *trackID, NSString *key, SGLyricsResult *lyrics) {
+void SGLyricsChooseSource(NSString *trackID, NSString *key) {
+    id result = sg_asks[trackID].answers[key];
+    if (![result isKindOfClass:SGLyricsResult.class]) return;
+    SGLyricsResult *lyrics = result;
     if (!sg_automatic) sg_automatic = [NSMutableDictionary dictionary];
     if (sg_automatic.count >= kAutomaticTracks && !sg_automatic[trackID]) [sg_automatic removeAllObjects];
     if (!sg_chosen[trackID]) {
@@ -148,20 +151,6 @@ static void choose(NSString *trackID, NSString *key, SGLyricsResult *lyrics) {
     SGLog(@"lyrics: %@ picked for %@, %lu lines", key, trackID, (unsigned long)lyrics.karaokeLines.count);
     SGLyricsKeepChosen(trackID, lyrics);
     show(trackID, lyrics.provider, lyrics.karaokeLines);
-}
-
-void SGLyricsChooseSource(NSString *trackID, NSString *key) {
-    id result = sg_asks[trackID].answers[key];
-    if (![result isKindOfClass:SGLyricsResult.class]) return;
-    choose(trackID, key, result);
-}
-
-void SGLyricsChooseResult(NSString *trackID, NSString *key, SGLyricsResult *lyrics) {
-    if (!trackID.length || !key.length || !lyrics.karaokeLines.count) return;
-    // The ⋯ menu's offer for the source becomes this sheet too, so the two never disagree.
-    SGLyricsOfferAsk *ask = sg_asks[trackID];
-    if (ask) ask.answers[key] = lyrics;
-    choose(trackID, key, lyrics);
 }
 
 void SGLyricsNoteOrderChoice(NSString *trackID, SGLyricsResult *lyrics) {
