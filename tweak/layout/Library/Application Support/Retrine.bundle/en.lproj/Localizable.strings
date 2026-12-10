@@ -1630,6 +1630,7 @@
 "settings.lyricslook.title" = "Tune look";
 "settings.lyricslook.wave.title" = "Wave";
 
+"settings.lyricssources.alsong.subtitle" = "Line timing with pronunciation and Korean translation";
 "settings.lyricssources.binilyrics.subtitle" = "Apple Music word timing";
 "settings.lyricssources.bugs.subtitle" = "Line timing, Korean catalog";
 "settings.lyricssources.deezer.action.cancel" = "Cancel";
@@ -1766,13 +1767,18 @@
 "settings.lyricstools.search.field.artist" = "Artist";
 "settings.lyricstools.search.field.title" = "Title";
 "settings.lyricstools.search.footer" = "LRCLIB is an open library of lyrics. The lyrics you pick stay with this song until you choose Automatic.";
+"settings.lyricstools.search.footer.alsong" = "ALSong's lyrics carry a pronunciation and a Korean translation under each line. The lyrics you pick show for this song until Spotify quits.";
 "settings.lyricstools.search.found.format" = "%lu results";
+"settings.lyricstools.search.id.format" = "ID: %@";
 "settings.lyricstools.search.kind.instrumental" = "Instrumental";
 "settings.lyricstools.search.kind.plain" = "Plain";
 "settings.lyricstools.search.kind.synced" = "Synced";
 "settings.lyricstools.search.results.header" = "Results";
 "settings.lyricstools.search.searching" = "Searching";
+"settings.lyricstools.search.source.alsong" = "ALSong";
+"settings.lyricstools.search.source.lrclib" = "LRCLIB";
 "settings.lyricstools.search.title" = "Search LRCLIB";
+"settings.lyricstools.search.title.alsong" = "Search ALSong";
 "settings.lyricstools.search.unusable.message" = "These lyrics are empty. Pick another result.";
 "settings.lyricstools.search.unusable.title" = "No lines to show";
 "settings.lyricstools.status.count" = " · %lu/%lu";

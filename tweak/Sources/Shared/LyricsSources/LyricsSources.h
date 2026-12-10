@@ -347,6 +347,16 @@ extern SGLyricsAsk SGQQMusicAsk;
 extern SGLyricsAsk SGKuGouAsk;
 extern SGLyricsAsk SGBugsAsk;
 extern SGLyricsAsk SGGenieAsk;
+// Alsong.m. ALSong's catalog, over plain HTTP. Its LRC stacks the original, a pronunciation and a
+// Korean translation on a stamp; the sheet's lines carry the other two. nil when nothing is sung.
+extern SGLyricsAsk SGAlsongAsk;
+SGLyricsResult *SGAlsongResult(NSString *lrc);
+// The manual search: matches as records best first, each id, title, artist, album (NSString, maybe
+// empty); at most 30, title alone when title and artist find none. Main queue; empty on failure.
+void SGAlsongSearch(NSString *title, NSString *artist, void (^done)(NSArray<NSDictionary *> *records));
+// One sheet by its ALSong id (decimal string), nil when it holds no timed line. Main queue.
+void SGAlsongGetID(NSString *identifier, void (^done)(SGLyricsResult *result));
+void SGAlsongSheetIn(SGLyricsRequestContext *context, NSString *identifier, void (^done)(SGLyricsResult *result));
 extern SGLyricsAsk SGPetitLyricsAsk;
 extern SGLyricsAsk SGLyricsPlusAsk;
 extern SGLyricsAsk SGDeezerAsk;
@@ -543,6 +553,9 @@ extern NSNotificationName const SGLyricsOffersDidChangeNotification;
 // Makes the offer of `key` the track's lyrics now, everywhere they show, and posts
 // SGLyricsSourceChosenNotification (object the track's id) once its lines are kept.
 void SGLyricsChooseSource(NSString *trackID, NSString *key);
+// The same with a sheet fetched by hand for the source `key` (one ALSong result picked from the search),
+// rather than the one its walk answered with. Nothing when the sheet has no lines.
+void SGLyricsChooseResult(NSString *trackID, NSString *key, SGLyricsResult *lyrics);
 // Drops the track's pick and puts back what the order had chosen, shown before the first pick, the same way.
 void SGLyricsChooseAutomatic(NSString *trackID);
 // A walk under way at the track's first pick has ended with `lyrics`: that is what Automatic puts back.

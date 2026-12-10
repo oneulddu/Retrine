@@ -321,7 +321,8 @@ void SGLyricsSourceRequest(NSURL *url, NSDictionary<NSString *, NSString *> *hea
 void SGLyricsSourceRequestIn(SGLyricsRequestContext *context, NSURL *url, NSDictionary *headers, NSData *body,
                             void (^done)(NSData *, NSInteger)) {
     NSMutableURLRequest *request = requestFor(url, headers);
-    if (!request || ![url.scheme isEqualToString:@"https"]) {
+    // HTTPS, or the one plain HTTP host the allowlist names (ALSong).
+    if (!request || !([url.scheme isEqualToString:@"https"] || SGLyricsProviderURLAllowed(url))) {
         [context noteFailure:YES];
         dispatch_async(dispatch_get_main_queue(), ^{ done(nil, 0); });
         return;
@@ -388,6 +389,7 @@ NSArray<SGLyricsProvider *> *SGLyricsAllProviders(void) {
             make(@"lrclib", @"LRCLIB", SGL(@"settings.lyricssources.lrclib.subtitle", @"Line timing, open fallback"), SGLrcLibAsk),
             make(@"bugs", @"Bugs", SGL(@"settings.lyricssources.bugs.subtitle", @"Line timing, Korean catalog"), SGBugsAsk),
             make(@"genie", @"Genie", SGL(@"settings.lyricssources.genie.subtitle", @"Line timing, Korean catalog"), SGGenieAsk),
+            make(@"alsong", @"ALSong", SGL(@"settings.lyricssources.alsong.subtitle", @"Line timing with pronunciation and Korean translation"), SGAlsongAsk),
             make(@"petitlyrics", @"PetitLyrics", SGL(@"settings.lyricssources.petitlyrics.subtitle", @"Word and line timing, Japanese catalog"), SGPetitLyricsAsk),
             make(SGSpicyLyricsKey, @"Spicy Lyrics", SGL(@"settings.lyricssources.spicylyrics.subtitle", @"Community word syncs, your own key"), SGSpicyLyricsAsk),
             make(@"qqmusic", @"QQ Music", SGL(@"settings.lyricssources.qqmusic.subtitle", @"Line timing, Chinese catalog"), SGQQMusicAsk),

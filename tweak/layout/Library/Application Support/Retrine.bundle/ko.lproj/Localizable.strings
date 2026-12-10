@@ -22,6 +22,12 @@
 "settings.lyrics.retry" = "다시 시도";
 "settings.lyrics.pip.open_retry" = "Spotify를 열어 다시 시도";
 
+"settings.lyricssources.alsong.subtitle" = "줄 단위 싱크, 발음·한국어 번역 포함";
+"settings.lyricstools.search.footer.alsong" = "알송 가사는 줄마다 발음과 한국어 번역이 함께 있어요. 고른 가사는 Spotify를 끌 때까지 이 곡에 표시돼요.";
+"settings.lyricstools.search.id.format" = "ID: %@";
+"settings.lyricstools.search.source.alsong" = "알송";
+"settings.lyricstools.search.source.lrclib" = "LRCLIB";
+"settings.lyricstools.search.title.alsong" = "알송 검색";
 "settings.player.model.forget" = "지정 안 함";
 "settings.player.model.title" = "%@ 모델";
 "settings.player.queue.autoplay" = "자동 재생";
