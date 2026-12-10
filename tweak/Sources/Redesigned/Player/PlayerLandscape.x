@@ -65,7 +65,7 @@ static __weak UIViewController *sg_player;
     UITapGestureRecognizer *_hide;   // only while the controls are up
     UIView *_shield;                 // only while they are not: the touch that brings them back
     BOOL _bare;                      // the track playing has no lines: the cover takes the screen
-    BOOL _inactive;
+    BOOL _inactive, _sceneBackgrounded;
     NSString *_track;
 }
 
@@ -159,7 +159,8 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
     _lyrics.browsingBegan = ^{ [weakSelf rest]; };
 
     _hide = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(rest)];
-    for (NSString *event in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification, UIApplicationDidBecomeActiveNotification])
+    for (NSString *event in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification, UIApplicationDidBecomeActiveNotification,
+                              UISceneDidEnterBackgroundNotification, UISceneWillEnterForegroundNotification, UISceneDidActivateNotification])
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(restActivity:) name:event object:nil];
     [self.view addGestureRecognizer:_hide];
     _shield = [[UIView alloc] initWithFrame:self.view.bounds];
@@ -421,23 +422,40 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
     if (shown) [self restartRest];
 }
 
+- (BOOL)restHostActive {
+    if (_inactive || _sceneBackgrounded || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return NO;
+    UIWindow *window = self.viewIfLoaded.window;
+    id scene = [window respondsToSelector:@selector(windowScene)] ? window.windowScene : nil;
+    return !([scene respondsToSelector:@selector(activationState)] &&
+             [(UIWindowScene *)scene activationState] == UISceneActivationStateBackground);
+}
+
 - (void)restartRest {
     [_rest invalidate];
     _rest = nil;
-    if (_inactive || UIApplication.sharedApplication.applicationState != UIApplicationStateActive || _shield.superview ||
+    if (![self restHostActive] || _shield.superview ||
         _bare || SGRLyricsHideMode() == SGRLyricsHideOff || SGPlayerState().isPaused || UIAccessibilityIsVoiceOverRunning()) return;
     __weak SGRLandscapeLyricsController *weakSelf = self;
     _rest = [NSTimer scheduledTimerWithTimeInterval:kLandscapeRest repeats:NO block:^(NSTimer *timer) {
         // A sheet over the lines (a line's meanings) keeps them up, and the clock runs again behind it.
         SGRLandscapeLyricsController *strongSelf = weakSelf;
-        if (!strongSelf || strongSelf->_inactive || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+        if (!strongSelf || ![strongSelf restHostActive]) return;
         if (strongSelf.presentedViewController) [strongSelf restartRest];
         else [strongSelf rest];
     }];
 }
 
 - (void)restActivity:(NSNotification *)note {
-    _inactive = ![note.name isEqual:UIApplicationDidBecomeActiveNotification];
+    NSString *name = note.name;
+    if ([name isEqual:UISceneDidEnterBackgroundNotification] || [name isEqual:UISceneWillEnterForegroundNotification] ||
+        [name isEqual:UISceneDidActivateNotification]) {
+        UIWindow *window = self.viewIfLoaded.window;
+        id scene = [window respondsToSelector:@selector(windowScene)] ? window.windowScene : nil;
+        if (!scene || note.object != scene) return;
+        _sceneBackgrounded = [name isEqual:UISceneDidEnterBackgroundNotification];
+    } else {
+        _inactive = ![name isEqual:UIApplicationDidBecomeActiveNotification];
+    }
     [self restartRest];
 }
 

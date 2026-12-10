@@ -284,8 +284,15 @@ static void expect(NSString *what, double wantA, double wantB) {
         [self runTwo];
         return YES;
     }
-    marked = [NSProcessInfo.processInfo.arguments containsObject:@"marked"];
+    marked = [NSProcessInfo.processInfo.arguments containsObject:@"marked"]
+        || [NSProcessInfo.processInfo.arguments containsObject:@"a1a2"];
     [self startChain];
+    if ([NSProcessInfo.processInfo.arguments containsObject:@"a1a2"]) {
+        [self playerReports];
+        extern void HarnessA1A2(void);
+        [self after:0 do:^{ HarnessA1A2(); }];
+        return YES;
+    }
     if (marked) {
         [self playerReports];
         extern void HarnessMarked(void);

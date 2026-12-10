@@ -10,8 +10,8 @@ public final class SGLiveActivityBridge: NSObject {
     private static let log = Logger(subsystem: "spotifyglass", category: "live activity")
     // Under ActivityKit's 4096, with room for its own wrapping.
     private static let maxStateBytes = 3800
-    // Each state is stale this long after it is sent: three times LiveActivity.x's kRefresh, which sends
-    // even an unchanged card again, so only a card Spotify can no longer feed goes stale.
+    // Default stale window when the caller does not pass a longer quiet-background window: three times
+    // LiveActivity.x's kRefresh, so an active card goes stale promptly once Spotify is gone.
     private static let staleAfter: TimeInterval = 60
 
     private typealias State = SGLyricsAttributes.ContentState
@@ -52,7 +52,7 @@ public final class SGLiveActivityBridge: NSObject {
     // Updates and ends go out one at a time in the order asked for, since ActivityKit applies
     // concurrent ones in whatever order they finish. An update still waiting gives way to a newer one.
     private enum Change: Sendable {
-        case update(String, ActivityContent<State>, background: Bool)
+        case update(String, ActivityContent<State>, background: Bool, quiet: Bool)
         case end([String], background: Bool)
     }
 
@@ -111,7 +111,7 @@ public final class SGLiveActivityBridge: NSObject {
         pending.withLock { pending in
             pending.resend?.cancel()
             pending.resend = nil
-            if case .update(let id, _, _) = change, case .update(let waiting, _, _)? = pending.changes.last, waiting == id {
+            if case .update(let id, _, _, _) = change, case .update(let waiting, _, _, _)? = pending.changes.last, waiting == id {
                 pending.changes.removeLast()
             }
             pending.changes.append(change)
@@ -180,19 +180,22 @@ public final class SGLiveActivityBridge: NSObject {
         }
     }
 
-    // The last state sent, to tell which updates are worth the second copy.
-    private static let lastSent = OSAllocatedUnfairLock<State?>(initialState: nil)
+    // The last state and stale policy sent, to tell which updates need the bounded second copy.
+    private static let lastSent = OSAllocatedUnfairLock<(state: State, quiet: Bool)?>(initialState: nil)
 
-    // A dropped line is replaced by the next line or kRefresh's resend within seconds, and an unchanged state
-    // was already sent, so only a change to the track, controls or timer gets the second copy.
-    private static func onlyLinesChanged(_ state: State) -> Bool {
+    // A dropped active lyric line is replaced by the next line or kRefresh's resend within seconds.
+    // Track/control/timer changes and any update adopting a quiet stale policy (which has no 20 s
+    // heartbeat behind it) keep the bounded 1-second reliability copy in background.
+    private static func needsSecondCopy(_ state: State, quiet: Bool) -> Bool {
         lastSent.withLock { last in
-            defer { last = state }
-            guard var before = last else { return false }
+            defer { last = (state, quiet) }
+            guard var before = last?.state else { return true }
+            if quiet && last?.quiet != true { return true }
             before.line = state.line
             before.nextLine = state.nextLine
             before.translation = state.translation
-            return before == state
+            if before != state { return true }
+            return quiet && last?.state != state
         }
     }
 
@@ -240,11 +243,13 @@ public final class SGLiveActivityBridge: NSObject {
             return (change, pending.taken)
         }) {
             switch change {
-            case .update(let id, let content, let background):
-                let again = !onlyLinesChanged(content.state) && background
+            case .update(let id, let content, let background, let quiet):
+                let retry = needsSecondCopy(content.state, quiet: quiet)
+                let again = background && retry
                 await update(id, content)
                 if again, !Task.isCancelled, await quietForASecond(since: taken), !Task.isCancelled { await update(id, content) }
             case .end(let ids, let background):
+                lastSent.withLock { $0 = nil }
                 await end(ids)
                 // Rare, and ending one already ended does nothing: a second later it goes again whatever came since.
                 if background && !Task.isCancelled {
@@ -310,7 +315,8 @@ public final class SGLiveActivityBridge: NSObject {
                                   timerEnd: Date?, timerEndOfTrack: Bool, timerEndOfAlbum: Bool,
                                   tint: String?, trackStart: Date?, trackEnd: Date?, pausedAt: NSNumber?, translation: String?,
                                   cover: Data?, textSize: Int, alignment: Int, noLyrics: Bool, withoutLyrics: Int,
-                                  colors: Int, accent: String?, progressBar: Bool, explicitBadge: Bool) -> Bool {
+                                  colors: Int, accent: String?, progressBar: Bool, explicitBadge: Bool,
+                                  staleAfter: TimeInterval) -> Bool {
         let tracks = titles.indices.map {
             SGLyricsAttributes.Track(title: titles[$0], artist: artists[$0], uri: uris[$0])
         }
@@ -324,9 +330,10 @@ public final class SGLiveActivityBridge: NSObject {
             alignment: alignment, noLyrics: noLyrics, withoutLyrics: withoutLyrics, colors: colors, accent: accent,
             progressBar: progressBar, explicitBadge: explicitBadge ? true : nil)
         guard let state = MainActor.assumeIsolated({ fittedState(initialState) }) else { return false }
-        let content = ActivityContent(state: state, staleDate: Date(timeIntervalSinceNow: staleAfter))
+        let effectiveStaleAfter = staleAfter > 0 ? staleAfter : Self.staleAfter
+        let content = ActivityContent(state: state, staleDate: Date(timeIntervalSinceNow: effectiveStaleAfter))
         if let id = showing.first {
-            queue(.update(id, content, background: inBackground))
+            queue(.update(id, content, background: inBackground, quiet: effectiveStaleAfter > Self.staleAfter))
             return true
         }
         guard canStart else {
@@ -340,6 +347,7 @@ public final class SGLiveActivityBridge: NSObject {
             } else {
                 id = try Activity.request(attributes: SGLyricsAttributes(), content: content, pushType: nil).id
             }
+            lastSent.withLock { $0 = (state, effectiveStaleAfter > Self.staleAfter) }
             UserDefaults.standard.set(["id": id, "at": Date()], forKey: startedKey)
             log.notice("[spotifyglass] live activity: started \(id, privacy: .public)")
             return true

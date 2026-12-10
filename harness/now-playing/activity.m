@@ -1,6 +1,8 @@
 // The real LiveActivity.x timer and reader, with only ActivityKit/player services replaced.
 #import <UIKit/UIKit.h>
+#import <MediaPlayer/MediaPlayer.h>
 #import <objc/runtime.h>
+#import <stdatomic.h>
 #import "artwork.h"
 #import "Shared/LiveActivity/LiveActivity.h"
 #import "Shared/Lyrics/Lyrics.h"
@@ -56,11 +58,29 @@ void HarnessActivitySetTimer(dispatch_source_t timer, dispatch_time_t start, uin
     dispatch_source_set_timer(timer, start, interval, leeway);
 }
 
-static NSString *sentTranslation, *sentLine;
+static NSString *sentTranslation, *sentLine, *sentArtist, *sentTint, *sentAccent;
+static NSData *sentCover;
 static NSArray *sentTitles, *sentArtists, *upcoming;
 static NSInteger sentTab, sentRepeatMode;
 static BOOL sentExplicitBadge;
+static NSTimeInterval sentStaleAfter;
 static NSUInteger probes;
+static atomic_uint jpegEncodes;
+static atomic_bool jpegHeld, jpegFinished;
+static BOOL holdJPEG;
+static dispatch_semaphore_t jpegRelease;
+NSData *HarnessActivityJPEGRepresentation(UIImage *image, CGFloat quality) {
+    atomic_fetch_add(&jpegEncodes, 1);
+    BOOL held = holdJPEG;
+    if (held) {
+        holdJPEG = NO;
+        atomic_store(&jpegHeld, true);
+        if (jpegRelease) dispatch_semaphore_wait(jpegRelease, DISPATCH_TIME_FOREVER);
+    }
+    NSData *data = UIImageJPEGRepresentation(image, quality);
+    if (held) atomic_store(&jpegFinished, true);
+    return data;
+}
 @interface SGLiveActivityBridge : NSObject
 @end
 @implementation SGLiveActivityBridge
@@ -76,10 +96,16 @@ static NSUInteger probes;
                 tint:(NSString *)tint trackStart:(NSDate *)trackStart trackEnd:(NSDate *)trackEnd pausedAt:(NSNumber *)pausedAt
          translation:(NSString *)translation cover:(NSData *)cover textSize:(NSInteger)textSize
            alignment:(NSInteger)alignment noLyrics:(BOOL)noLyrics withoutLyrics:(NSInteger)withoutLyrics
-             colors:(NSInteger)colors accent:(NSString *)accent progressBar:(BOOL)progressBar explicitBadge:(BOOL)explicitBadge {
+             colors:(NSInteger)colors accent:(NSString *)accent progressBar:(BOOL)progressBar explicitBadge:(BOOL)explicitBadge
+          staleAfter:(NSTimeInterval)staleAfter {
     sentExplicitBadge = explicitBadge;
+    sentStaleAfter = staleAfter;
     sentLine = line;
+    sentArtist = artist;
     sentTranslation = translation;
+    sentTint = tint;
+    sentAccent = accent;
+    sentCover = cover;
     sentTitles = titles;
     sentArtists = artists;
     sentTab = tab;
@@ -267,7 +293,89 @@ static void cardDeadlines(void) {
     advance(19);
     check(fires == at && sends == sent, @"stable playing panel has no idle fires or sends");
     advance(1);
-    check(fires == at + 1 && sends == sent + 1, @"visible unchanged panel refreshes at 20 seconds");
+    check(fires == at + 1 && sends == sent + 1 && sentStaleAfter == 60, @"visible unchanged panel refreshes at 20 seconds");
+    // Foreground external dismissal recovers at the 20-second check.
+    showing = NO;
+    sent = sends;
+    advance(20);
+    check(showing && sends == sent + 1 && sentStaleAfter == 60, @"foreground quiet card recovers from external dismissal at 20 seconds");
+    // Quiet background panel stops the 20-second unchanged resend and adopts the longer stale date.
+    started = [NSDate.activityDate dateByAddingTimeInterval:-60];
+    app.applicationState = UIApplicationStateBackground;
+    sent = sends;
+    [center postNotificationName:UIApplicationDidEnterBackgroundNotification object:nil];
+    check(sends == sent + 1 && sentStaleAfter > 60, @"entering quiet background adopts longer staleDate once");
+    at = fires; sent = sends;
+    NSUInteger quietProbes = probes;
+    advance(300);
+    check(fires == at && sends == sent && probes == quietProbes,
+          @"quiet background panel stops 20-second resends and probes");
+    // Sleep-timer expiry still wakes a quiet background card at its real deadline, then disarms again.
+    sleepEnd = [NSDate.activityDate dateByAddingTimeInterval:90];
+    [center postNotificationName:@"SGLiveActivityAction" object:@"tab:2"];
+    HARNESS_AWAIT([sentSleepEnd isEqual:sleepEnd]);
+    at = fires; sent = sends;
+    advance(65);
+    check(fires == at && sends == sent, @"quiet background card with sleep timer does not wake at 20 s");
+    advance(25);
+    check(!sentSleepEnd && fires == at + 1 && sends == sent + 1,
+          @"quiet background card wakes at real sleep-expiry deadline");
+    sleepEnd = nil;
+    at = fires; sent = sends;
+    advance(120);
+    check(fires == at && sends == sent, @"quiet background card returns to zero resends after sleep expiry");
+    // External dismissal in quiet background does not start a card on a later background event, and recovers in foreground.
+    showing = NO;
+    harnessReport(@"panel-bg-dismissed", @"Dismissed In BG");
+    drainMain();
+    check(!showing, @"quiet background never starts a dismissed card");
+    at = fires; sent = sends; quietProbes = probes;
+    advance(65);
+    check(fires == at && sends == sent && probes == quietProbes, @"dismissed background card stays disarmed");
+    app.applicationState = UIApplicationStateActive;
+    sent = sends;
+    [center postNotificationName:UIApplicationDidBecomeActiveNotification object:nil];
+    check(showing && sends == sent + 1 && sentStaleAfter == 60,
+          @"returning to foreground restores card with active 60 s staleDate");
+    started = nil;
+    harnessReport(@"panel", @"Panel");
+    drainMain();
+    // Long-rest lyrics in background stop 20-second resends until the real lyric deadline, then resume 60 s staleDate.
+    [NSUserDefaults.standardUserDefaults setVolatileDomain:@{SGKeyLiveActivityView:@(SGLiveActivityLyrics)} forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:nil];
+    drainMain();
+    harnessPosition(0);
+    harnessReport(@"long-rest", @"Long Rest");
+    harnessLines(@[lineOf(@"After rest", 90000, 95000), lineOf(@"Next line", 95000, 100000)]);
+    drainMain();
+    app.applicationState = UIApplicationStateBackground;
+    [center postNotificationName:UIApplicationDidEnterBackgroundNotification object:nil];
+    check(sentStaleAfter > 60, @"background long-rest lyrics adopt longer quiet staleDate");
+    at = fires; sent = sends;
+    advance(65);
+    check(fires == at && sends == sent, @"background long-rest lyrics do not resend at 20 s");
+    harnessPosition(90000);
+    advance(25);
+    check([sentLine isEqual:@"After rest"] && sentStaleAfter == 60,
+          @"real lyric deadline wakes background long rest and restores 60 s active staleDate");
+    // Paused in background with unknown card age (started = nil) leaves timer disarmed (no immediate wake loop).
+    harnessPlaying = NO;
+    harnessReport(@"long-rest", @"Long Rest");
+    drainMain();
+    check(sentStaleAfter > 60, @"paused background card adopts longer quiet staleDate");
+    at = fires; sent = sends;
+    advance(120);
+    check(fires == at && sends == sent, @"paused background card with no age deadline has zero wake loop or resends");
+    // Restore Panel view and playing foreground state for subsequent checks.
+    harnessPlaying = YES;
+    app.applicationState = UIApplicationStateActive;
+    [NSUserDefaults.standardUserDefaults setVolatileDomain:@{SGKeyLiveActivityView:@(SGLiveActivityPanel)} forName:NSArgumentDomain];
+    [center postNotificationName:UIApplicationDidBecomeActiveNotification object:nil];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:nil];
+    harnessLines(nil);
+    harnessPosition(0);
+    harnessReport(@"panel", @"Panel");
+    drainMain();
     upcoming = @[harnessState(@"next", @"Queued").track];
     harnessReport(@"panel", @"Panel");
     HARNESS_AWAIT([sentTitles isEqual:@[@"Queued"]]);
@@ -278,6 +386,28 @@ static void cardDeadlines(void) {
     harnessReport(@"panel", @"Panel");
     drainMain();
     check(arms == armedBefore, @"unchanged periodic player report does not re-tick");
+    // Unrelated defaults must not re-tick Live Activity; a relevant setting still updates a paused card.
+    NSUInteger sendsBeforeDefaults = sends;
+    [NSUserDefaults.standardUserDefaults setObject:@"unrelated" forKey:@"spotify.unrelated.pref"];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:nil];
+    drainMain();
+    check(arms == armedBefore && sends == sendsBeforeDefaults, @"unrelated defaults write does not re-tick Live Activity");
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:@"spotify.unrelated.pref"];
+    harnessPlaying = NO;
+    harnessReport(@"panel", @"Panel");
+    drainMain();
+    sendsBeforeDefaults = sends;
+    [NSUserDefaults.standardUserDefaults setBool:YES forKey:SGKeyLiveActivityExplicitBadge];
+    harnessMetadata(@{@"is_explicit": @"true"});
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:nil];
+    HARNESS_AWAIT(sends == sendsBeforeDefaults + 1);
+    check(sentExplicitBadge && sends == sendsBeforeDefaults + 1, @"relevant defaults change updates a paused Live Activity");
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:SGKeyLiveActivityExplicitBadge];
+    harnessMetadata(@{});
+    harnessPlaying = YES;
+    harnessReport(@"panel", @"Panel");
+    drainMain();
+    armedBefore = arms;
     extern BOOL harnessBuffering, harnessRepeatContext;
     harnessBuffering = YES;
     now += 2; // position stays at 1000 while buffering
@@ -464,6 +594,268 @@ static void panelRepeatAction(void) {
     [defaults setVolatileDomain:@{} forName:NSArgumentDomain];
 }
 
+static UIImage *solidActivityCover(UIColor *color) {
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+    format.scale = 1;
+    format.opaque = YES;
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(64, 64) format:format] imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+        [color setFill];
+        [ctx fillRect:CGRectMake(0, 0, 64, 64)];
+    }];
+}
+
+static MPMediaItemArtwork *activityArtworkForColor(UIColor *color) {
+    UIImage *image = solidActivityCover(color);
+    return [[MPMediaItemArtwork alloc] initWithBoundsSize:image.size requestHandler:^UIImage *(CGSize size) { return image; }];
+}
+
+static void artworkJPEGGating(void) {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    extern BOOL harnessActivityOn;
+    BOOL savedOn = harnessActivityOn;
+    harnessActivityOn = YES;
+    app = [HarnessActivityApp new];
+    app.applicationState = UIApplicationStateActive;
+    showing = YES;
+    allowStart = YES;
+
+    // 1. Artwork off: 1x1 tint/accent still computed, zero JPEG encodes, no cover published.
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @NO,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    sentTint = nil;
+    sentAccent = nil;
+    sentCover = nil;
+    atomic_store(&jpegEncodes, 0);
+    MPMediaItemArtwork *artA = activityArtworkForColor(UIColor.systemRedColor);
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
+        MPMediaItemPropertyTitle: @"Artwork Song A",
+        MPMediaItemPropertyArtwork: artA,
+    };
+    harnessReport(@"activity-art-a", @"Artwork Song A");
+    SGSetLiveActivityEnabled(YES);
+    HARNESS_AWAIT(sentTint.length > 0 && sentAccent.length > 0);
+    check(sentTint.length > 0 && sentAccent.length > 0, @"artwork-off still reads 1x1 cover tint and accent");
+    check(sentCover == nil && atomic_load(&jpegEncodes) == 0, @"artwork-off skips coverJPEG encoding and publishes no cover");
+
+    // 2. Enabling artwork mid-track with unchanged artwork object produces and publishes a JPEG.
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @YES,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    HARNESS_AWAIT(sentCover.length > 0);
+    check(sentCover.length > 0 && atomic_load(&jpegEncodes) > 0,
+          @"enabling artwork mid-track with unchanged source encodes and publishes JPEG");
+    unsigned int encodesAfterOn = atomic_load(&jpegEncodes);
+    refresh();
+    drainMain();
+    check(atomic_load(&jpegEncodes) == encodesAfterOn,
+          @"subsequent ticks on unchanged source do not re-encode JPEG");
+
+    // 3. Held encode on a new track: disabling artwork mid-encode prevents publishing the pending JPEG,
+    // while still preserving the 1x1 tint, and re-enabling later on the unchanged source produces the JPEG.
+    sentTint = nil;
+    sentCover = nil;
+    atomic_store(&jpegHeld, false);
+    atomic_store(&jpegFinished, false);
+    jpegRelease = dispatch_semaphore_create(0);
+    holdJPEG = YES;
+    MPMediaItemArtwork *artB = activityArtworkForColor(UIColor.systemBlueColor);
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
+        MPMediaItemPropertyTitle: @"Artwork Song B",
+        MPMediaItemPropertyArtwork: artB,
+    };
+    harnessReport(@"activity-art-b", @"Artwork Song B");
+    HARNESS_AWAIT(atomic_load(&jpegHeld));
+    check(atomic_load(&jpegHeld), @"new track enters held coverJPEG encode");
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @NO,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    drainMain();
+    dispatch_semaphore_signal(jpegRelease);
+    HARNESS_AWAIT(atomic_load(&jpegFinished) && sentTint.length > 0);
+    drainMain();
+    check(sentCover == nil && sentTint.length > 0,
+          @"disabling artwork during a held encode preserves tint and cannot publish the pending JPEG");
+
+    // Re-enabling artwork on the unchanged source (artB) now encodes and publishes the JPEG.
+    unsigned int encodesBeforeReenable = atomic_load(&jpegEncodes);
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @YES,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    HARNESS_AWAIT(sentCover.length > 0);
+    check(sentCover.length > 0 && atomic_load(&jpegEncodes) > encodesBeforeReenable,
+          @"re-enabling artwork after a discarded held encode produces JPEG for unchanged source");
+
+    // 4. Held encode started from an already-tinted unchanged source (off -> on -> off while held):
+    // disabling cancels the pending cover request so releasing it cannot publish a JPEG.
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @NO,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    drainMain();
+    sentTint = nil;
+    sentCover = nil;
+    MPMediaItemArtwork *artC = activityArtworkForColor(UIColor.systemGreenColor);
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
+        MPMediaItemPropertyTitle: @"Artwork Song C",
+        MPMediaItemPropertyArtwork: artC,
+    };
+    harnessReport(@"activity-art-c", @"Artwork Song C");
+    HARNESS_AWAIT(sentTint.length > 0);
+    check(sentCover == nil, @"track C starts tinted without cover while artwork is off");
+    atomic_store(&jpegHeld, false);
+    atomic_store(&jpegFinished, false);
+    jpegRelease = dispatch_semaphore_create(0);
+    holdJPEG = YES;
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @YES,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    HARNESS_AWAIT(atomic_load(&jpegHeld));
+    check(atomic_load(&jpegHeld), @"toggling artwork on for already-tinted track C enters held coverJPEG encode");
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @NO,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    drainMain();
+    NSUInteger sendsBeforeRelease = sends;
+    dispatch_semaphore_signal(jpegRelease);
+    HARNESS_AWAIT(atomic_load(&jpegFinished));
+    check(atomic_load(&jpegFinished), @"held coverJPEG encode finishes after release");
+    drainMain();
+    check(sentCover == nil && sends == sendsBeforeRelease,
+          @"disabling artwork cancels held cover-only encode on already-tinted track without publishing");
+
+    // 5. B4: placeholder cover published with artwork on -> real cover arrives on same track while
+    // held -> disabling artwork mid-encode updates tint to the real cover and discards the pending JPEG
+    // without reusing the placeholder JPEG when artwork is re-enabled.
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @YES,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    sentTint = nil;
+    sentCover = nil;
+    MPMediaItemArtwork *artPlaceholder = activityArtworkForColor(UIColor.systemRedColor);
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
+        MPMediaItemPropertyTitle: @"Artwork Song D",
+        MPMediaItemPropertyArtwork: artPlaceholder,
+    };
+    harnessReport(@"activity-art-d", @"Artwork Song D");
+    HARNESS_AWAIT(sentTint.length > 0 && sentCover.length > 0);
+    NSString *placeholderTint = [sentTint copy];
+    NSData *placeholderCover = [sentCover copy];
+    atomic_store(&jpegHeld, false);
+    atomic_store(&jpegFinished, false);
+    jpegRelease = dispatch_semaphore_create(0);
+    holdJPEG = YES;
+    MPMediaItemArtwork *artReal = activityArtworkForColor(UIColor.systemBlueColor);
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = @{
+        MPMediaItemPropertyTitle: @"Artwork Song D",
+        MPMediaItemPropertyArtwork: artReal,
+    };
+    HARNESS_AWAIT(atomic_load(&jpegHeld));
+    check(atomic_load(&jpegHeld), @"replacement cover on same track enters held coverJPEG encode");
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @NO,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    drainMain();
+    dispatch_semaphore_signal(jpegRelease);
+    HARNESS_AWAIT(atomic_load(&jpegFinished) && sentTint.length > 0 && ![sentTint isEqual:placeholderTint]);
+    drainMain();
+    check(sentCover == nil && ![sentTint isEqual:placeholderTint],
+          @"B4: disabling artwork during replacement-cover encode updates tint and omits pending JPEG");
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityArtwork: @YES,
+        SGKeyLiveActivityColors: @(SGLiveActivityColorsArtwork),
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    HARNESS_AWAIT(sentCover.length > 0);
+    check(sentCover.length > 0 && ![sentCover isEqual:placeholderCover],
+          @"B4: re-enabling artwork encodes the replacement cover instead of reusing placeholder JPEG");
+
+    SGSetLiveActivityEnabled(NO);
+    MPNowPlayingInfoCenter.defaultCenter.nowPlayingInfo = nil;
+    holdJPEG = NO;
+    jpegRelease = nil;
+    harnessActivityOn = savedOn;
+    app = nil;
+    [defaults setVolatileDomain:@{} forName:NSArgumentDomain];
+}
+
+static void metadataAndOffsetChecks(void) {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    extern BOOL harnessActivityOn, harnessPlaying;
+    BOOL savedOn = harnessActivityOn;
+    harnessActivityOn = YES;
+    harnessPlaying = YES;
+    app = [HarnessActivityApp new];
+    app.applicationState = UIApplicationStateBackground;
+    showing = YES;
+    allowStart = YES;
+
+    // B3: quiet background card updates when artist or explicit metadata arrives on a same-URI report.
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityView: @(SGLiveActivityPanel),
+        SGKeyLiveActivityExplicitBadge: @YES,
+    } forName:NSArgumentDomain];
+    sentArtist = nil;
+    sentExplicitBadge = NO;
+    harnessReport(@"quiet-meta-track", @"Same Title");
+    SGSetLiveActivityEnabled(YES);
+    refresh();
+    check([sentArtist isEqual:@"Artist"] && !sentExplicitBadge,
+          @"B3: quiet background panel starts with initial artist and clean metadata");
+    SPTPlayerState *corrected = harnessState(@"quiet-meta-track", @"Same Title");
+    harnessMetadata(@{@"artist_name": @"Corrected Artist", @"is_explicit": @"true"});
+    harnessReportState(SGPlayerInstance(), corrected);
+    drainMain();
+    check([sentArtist isEqual:@"Corrected Artist"] && sentExplicitBadge,
+          @"B3: same-URI report with updated artist and explicit flag updates quiet background card");
+
+    // B6: switching to a track with a different per-track offset refreshes the stored preference
+    // snapshot so a subsequent unrelated defaults write does not re-tick.
+    [defaults setVolatileDomain:@{SGKeyLiveActivityView: @(SGLiveActivityLyrics)} forName:NSArgumentDomain];
+    harnessTrackOffset = 0;
+    harnessLines(@[lineOf(@"First", 0, 10000), lineOf(@"Second", 10000, 20000)]);
+    harnessPosition(1000);
+    harnessReport(@"offset-track-a", @"Offset A");
+    drainMain();
+    harnessTrackOffset = 500;
+    harnessReport(@"offset-track-b", @"Offset B");
+    drainMain();
+    NSUInteger armsBefore = arms, sendsBefore = sends;
+    [defaults setVolatileDomain:@{
+        SGKeyLiveActivityView: @(SGLiveActivityLyrics),
+        @"unrelated.liveactivity.test": @1,
+    } forName:NSArgumentDomain];
+    [center postNotificationName:NSUserDefaultsDidChangeNotification object:defaults];
+    drainMain();
+    check(arms == armsBefore && sends == sendsBefore,
+          @"B6: unrelated defaults write after per-track offset switch causes zero extra ticks or resends");
+
+    SGSetLiveActivityEnabled(NO);
+    harnessTrackOffset = 0;
+    harnessPlaying = NO;
+    harnessActivityOn = savedOn;
+    app = nil;
+    [defaults setVolatileDomain:@{} forName:NSArgumentDomain];
+}
+
 void activityChecks(void) {
     [NSUserDefaults.standardUserDefaults setVolatileDomain:@{SGKeyLiveActivityTranslation: @YES} forName:NSArgumentDomain];
     harnessLanguage = @"en";
@@ -521,4 +913,6 @@ void activityChecks(void) {
     cardDeadlines();
     explicitBadgeUpdates();
     panelRepeatAction();
+    artworkJPEGGating();
+    metadataAndOffsetChecks();
 }

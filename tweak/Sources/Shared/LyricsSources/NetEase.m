@@ -11,21 +11,33 @@ static const NSUInteger kTriedSongs = 3;
 
 static void get(SGLyricsRequestContext *context, NSString *path, NSDictionary<NSString *, NSString *> *query,
                 void (^done)(NSDictionary *root, NSURLResponse *response, NSError *error)) {
+    if (context.cancelled) return;
     NSURL *url = SGLyricsURL([@"https://music.163.com/api/" stringByAppendingString:path], query);
+    if (SGLyricsRemotePathBlocked()) {
+        [context noteFailure:YES];
+        dispatch_async(dispatch_get_main_queue(), ^{ if (!context.cancelled) done(nil, nil, nil); });
+        return;
+    }
+    if (SGLyricsSkipRateLimitedHost(context, url)) {
+        dispatch_async(dispatch_get_main_queue(), ^{ if (!context.cancelled) done(nil, nil, nil); });
+        return;
+    }
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:kTimeout];
     SGLyricsMarkRequest(request);
     [request setValue:@"https://music.163.com" forHTTPHeaderField:@"Referer"];
     NSURLSessionDataTask *task = SGBoundedRequestTask(request, 0, ^(NSData *data, NSURLResponse *response, NSError *error) {
+        if (context.cancelled) return;
         SGLyricsNoteReply(response, error);
         NSInteger status = [(NSHTTPURLResponse *)response statusCode];
         id root = data && !error && status >= 200 && status < 300 ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
         id code = SGLyricsField(root, @"code");
         if (code && ![code isEqual:@200]) root = nil;
         if (error || !root) SGLog(@"netease: %@ failed: status %ld, error %ld", path, (long)[(NSHTTPURLResponse *)response statusCode], (long)error.code);
-        dispatch_async(dispatch_get_main_queue(), ^{ done([root isKindOfClass:NSDictionary.class] ? root : nil, response, error); });
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (!context.cancelled) done([root isKindOfClass:NSDictionary.class] ? root : nil, response, error);
+        });
     });
-    [context trackTask:task];
-    [task resume];
+    if (!context || [context trackTask:task]) [task resume];
 }
 
 // [43060,3600](43060,120,0)To (43180,330,0)seize (43510,420,0)everything …
@@ -79,13 +91,16 @@ NSArray<SGKaraokeLine *> *SGLyricsPieceLines(NSString *body, BOOL krc) {
 
 static void tryLyrics(SGLyricsRequestContext *context, NSArray<NSDictionary *> *songs, NSUInteger index,
                       SGLyricsResult *fallback, void (^done)(SGLyricsResult *)) {
+    if (context.cancelled) return;
     if (index >= songs.count || (fallback && [songs[index][@"fallback"] boolValue] && ![songs[index - 1][@"fallback"] boolValue])) {
+        if (!fallback && !context.failed && !context.emptyNameSearch) context.definiteMiss = YES;
         done(fallback);
         return;
     }
     get(context, @"song/lyric/v1", @{@"id": songs[index][@"id"], @"lv": @"1", @"yv": @"1", @"tv": @"-1"}, ^(NSDictionary *root, NSURLResponse *response, NSError *error) {
         if ([(NSHTTPURLResponse *)response statusCode] == 429) {
             SGLyricsRequestContext *attempt = fallback ? [SGLyricsRequestContext new] : context;
+            attempt.bulk = context.bulk;
             [attempt noteResponse:response error:error];
             context.rateLimitUntil = attempt.rateLimitUntil;
             done(fallback);

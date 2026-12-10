@@ -1,5 +1,6 @@
 #import "Core/SGCore.h"
 #import <objc/message.h>
+#include <stdatomic.h>
 #import "SGRField.h"
 #import "SGRMotionBudget.h"
 #import "SGRFlow.h"
@@ -294,8 +295,7 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     CALayer *_backdrop;
     SGRFlowLayer *_flow;
     SGRFluidLayer *_fluidLayer;
-    BOOL _watching, _deferredPalette;
-    id _activeObserver;
+    BOOL _watching, _deferredPalette, _sceneBackgrounded;
     UIColor *_color;          // the color asked for
     UIColor *_shownColor;     // and the one _solid paints for it (-fieldColor)
     UIColor *_paletteColor;   // the last palette's field color, shown again when the override goes
@@ -304,6 +304,63 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     NSString *_identity;
     NSUInteger _generation;
     BOOL _read, _clipCovered;
+}
+
+static _Atomic BOOL sg_fieldAppResigned;
+static NSHashTable<SGRArtworkField *> *sg_liveFields;
+static NSHashTable *sg_backgroundedScenes;
+
+static void runOnMainSyncOrAsync(dispatch_block_t work) {
+    if (NSThread.isMainThread) work();
+    else dispatch_async(dispatch_get_main_queue(), work);
+}
+
+static id fieldWindowScene(UIWindow *window) {
+    return [window respondsToSelector:@selector(windowScene)] ? window.windowScene : nil;
+}
+
+static BOOL sceneIsBackgrounded(id scene) {
+    if (!scene) return NO;
+    if ([sg_backgroundedScenes containsObject:scene]) return YES;
+    return [scene respondsToSelector:@selector(activationState)] &&
+        [(UIWindowScene *)scene activationState] == UISceneActivationStateBackground;
+}
+
++ (void)load {
+    sg_liveFields = [NSHashTable weakObjectsHashTable];
+    sg_backgroundedScenes = [NSHashTable weakObjectsHashTable];
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    for (NSNotificationName name in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification]) {
+        [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
+            atomic_store(&sg_fieldAppResigned, YES);
+            runOnMainSyncOrAsync(^{
+                for (SGRArtworkField *live in sg_liveFields.allObjects) [live updateMotion];
+            });
+        }];
+    }
+    [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        atomic_store(&sg_fieldAppResigned, NO);
+        runOnMainSyncOrAsync(^{
+            for (SGRArtworkField *live in sg_liveFields.allObjects) [live becameActive];
+        });
+    }];
+    for (NSNotificationName name in @[UISceneDidEnterBackgroundNotification, UISceneWillEnterForegroundNotification, UISceneDidActivateNotification]) {
+        [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
+            id scene = note.object;
+            if (!scene) return;
+            BOOL backgrounded = [note.name isEqualToString:UISceneDidEnterBackgroundNotification];
+            runOnMainSyncOrAsync(^{
+                if (backgrounded) [sg_backgroundedScenes addObject:scene];
+                else [sg_backgroundedScenes removeObject:scene];
+                for (SGRArtworkField *live in sg_liveFields.allObjects) {
+                    if (fieldWindowScene(live.window) != scene) continue;
+                    live->_sceneBackgrounded = backgrounded;
+                    if (backgrounded) [live updateMotion];
+                    else [live becameActive];
+                }
+            });
+        }];
+    }
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -326,11 +383,7 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     _backdrop.contentsGravity = kCAGravityResize;
     _backdrop.hidden = YES;
     [self.layer addSublayer:_backdrop];
-    __weak SGRArtworkField *weakSelf = self;
-    _activeObserver = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
-        object:nil queue:nil usingBlock:^(NSNotification *note) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf becameActive]; });
-        }];
+    [sg_liveFields addObject:self];
     return self;
 }
 
@@ -376,7 +429,7 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     CGFloat visibleHeight = CGRectIsEmpty(painted) ? backdropHeight : MIN(backdropHeight, painted.size.height - bleed.top);
     _fluidLayer.visibleRect = CGRectMake(bleed.left, bleed.top, bounds.size.width, visibleHeight);
     [CATransaction commit];
-    if (changed && _backdropChanged) _backdropChanged(0);
+    if (changed && _backdropChanged && [self isFrontActive]) _backdropChanged(0);
 }
 
 #pragma mark - the moving field
@@ -385,6 +438,7 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     if (_fluid && !_fluidLayer) {
         _fluidLayer = [SGRFluidLayer layer];
         _fluidLayer.backdropChanged = _backdropChanged;
+        _fluidLayer.inactive = ![self isFrontActive];
         _fluidLayer.hidden = YES;
         [self.layer insertSublayer:_fluidLayer above:_solid];
         [self setNeedsLayout];
@@ -401,15 +455,13 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     _fluid = fluid;
     [self prepareRenderer];
     // Turning off Colours also updates motion, which may uncover a retained Fluid layer.
-    if (fluid) {
-        if (_image) [_fluidLayer setArtwork:_image animated:NO];
-        self.flows = NO;
-    }
+    if (fluid) self.flows = NO;
     _black.hidden = fluid || _flows;
     if (fluid) _backdrop.hidden = YES;
     if (!fluid && !_flows) [self readPaletteAnimated:NO];
     [self watch];
     [self updateMotion];
+    if (fluid && _image) [_fluidLayer setArtwork:_image animated:NO];
     [self setNeedsLayout];
 }
 
@@ -467,21 +519,24 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     if (_watching || (!_flows && !_fluid)) return;
     _watching = YES;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-    for (NSNotificationName name in @[UIApplicationWillResignActiveNotification,
-                                      NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification,
+    for (NSNotificationName name in @[NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification,
                                       UIAccessibilityReduceMotionStatusDidChangeNotification]) {
         [center addObserver:self selector:@selector(updateMotionSoon) name:name object:nil];
     }
     SGRObservePlayerTransition(self, ^(id owner) { [owner updateMotion]; });
 }
 
+- (BOOL)isFrontActive {
+    if (atomic_load(&sg_fieldAppResigned) || !SGRArtworkAppIsActive() || _sceneBackgrounded) return NO;
+    return !sceneIsBackgrounded(fieldWindowScene(self.window));
+}
+
 - (void)becameActive {
-    if (_deferredPalette && SGRArtworkAppIsActive()) [self readPaletteAnimated:NO];
+    if (_deferredPalette && [self isFrontActive]) [self readPaletteAnimated:NO];
     [self updateMotion];
 }
 
 - (void)dealloc {
-    if (_activeObserver) [NSNotificationCenter.defaultCenter removeObserver:_activeObserver];
     [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
@@ -507,13 +562,20 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     if (!_flow && !_fluidLayer) return;
     BOOL wasMoving = self.artworkMoving;
     // Keep the last frame for the switcher snapshot.
-    BOOL front = SGRArtworkAppIsActive();
+    BOOL front = [self isFrontActive];
     BOOL visible = self.isFieldOnscreen;
     BOOL covered = self.covered;
-    _fluidLayer.hidden = !_fluid || covered || !visible;
     BOOL may = visible && front && !SGRPlayerIsTransitioning() && !SGRReduceMotion()
             && !SGRMotionHeldForPowerOrHeat() && !_motionHeld;
-    _fluidLayer.moving = may && _fluid && !covered;
+    if (front) {
+        _fluidLayer.hidden = !_fluid || covered || !visible;
+        _fluidLayer.moving = may && _fluid && !covered;
+        _fluidLayer.inactive = NO;
+    } else {
+        _fluidLayer.inactive = YES;
+        _fluidLayer.moving = NO;
+        _fluidLayer.hidden = !_fluid || covered || !visible;
+    }
     BOOL moving = may && _flows && !covered && !_flow.hidden;
     if (_flow.moving != moving) _flow.moving = moving;
     if (wasMoving != self.artworkMoving && _backdropChanged) _backdropChanged(0);
@@ -521,7 +583,9 @@ UIColor *SGRFieldShownColor(UIColor *color) {
 
 - (void)didMoveToWindow {
     [super didMoveToWindow];
-    [self updateMotion];
+    _sceneBackgrounded = sceneIsBackgrounded(fieldWindowScene(self.window));
+    if (self.window && [self isFrontActive]) [self becameActive];
+    else [self updateMotion];
 }
 
 - (void)setHidden:(BOOL)hidden {
@@ -534,13 +598,15 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     __weak SGRArtworkField *weakSelf = self;
     return ^{
         SGRArtworkField *field = weakSelf;
-        if (field.isFieldOnscreen && field.alpha > 0.01 && !field.covered && SGRArtworkAppIsActive() &&
+        if (field.isFieldOnscreen && field.alpha > 0.01 && !field.covered && [field isFrontActive] &&
             field->_backdropChanged) field->_backdropChanged(0);
     };
 }
 
 - (void)applyColor:(UIColor *)color animated:(BOOL)animated {
     if (color == _color || [color isEqual:_color]) return;
+    BOOL front = [self isFrontActive];
+    animated = animated && front;
     CALayer *shown = _solid.presentationLayer ?: _solid;
     id from = (__bridge id)shown.backgroundColor;
     _color = color;
@@ -559,7 +625,7 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     }
     [CATransaction commit];
     [NSNotificationCenter.defaultCenter postNotificationName:SGRFieldColorDidChangeNotification object:self userInfo:@{@"color": color}];
-    if (_backdropChanged) _backdropChanged(animated ? SGRCrossfade : 0);
+    if (_backdropChanged && front) _backdropChanged(animated ? SGRCrossfade : 0);
 }
 
 - (void)setProvisionalColor:(UIColor *)color {
@@ -574,7 +640,7 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     _paletteCurrent = NO;
     [self prepareRenderer];
     [self updateMotion];
-    if (_fluid) [_fluidLayer setArtwork:image animated:animated && !_fluidLayer.hidden];
+    if (_fluid) [_fluidLayer setArtwork:image animated:animated && !_fluidLayer.hidden && [self isFrontActive]];
     [self readPaletteAnimated:animated];
 }
 
@@ -602,7 +668,7 @@ UIColor *SGRFieldShownColor(UIColor *color) {
 - (void)readPaletteAnimated:(BOOL)animated {
     NSUInteger generation = ++_generation;
     if (!_image) return;
-    _deferredPalette = !SGRArtworkAppIsActive();
+    _deferredPalette = ![self isFrontActive];
     if (_deferredPalette) return;
     SGRPaletteRequest request = {.flow = _flows, .mainColor = _mainColor};
     if (_showsBackdrop && !_flows && !_fluid) request.backdropSize = CGSizeMake(self.bounds.size.width > 0 ? self.bounds.size.width : 402, [self backdropHeightNow]);
@@ -610,6 +676,10 @@ UIColor *SGRFieldShownColor(UIColor *color) {
     [SGRPalette paletteForImage:_image request:request completion:^(SGRPalette *palette) {
         SGRArtworkField *field = weakSelf;
         if (!field || !palette || generation != field->_generation) return;
+        if (![field isFrontActive]) {
+            field->_deferredPalette = YES;
+            return;
+        }
         [field applyPalette:palette animated:animated && field.window != nil];
     }];
 }

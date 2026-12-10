@@ -26,22 +26,58 @@ static char kState, kRow;
 }
 @end
 
+static BOOL autocomplete(UICollectionView *list) {
+    return [list.superview.accessibilityIdentifier isEqual:@"AutocompleteSERPViewController"];
+}
+
 static BOOL hasResults(UICollectionView *list) {
-    NSString *page = list.superview.accessibilityIdentifier;
-    return ![page isEqual:@"AutocompleteSERPViewController"] &&
-        ([list.accessibilityIdentifier isEqual:@"search.results"] || [page isEqual:@"FilterSERPViewController"]) &&
+    return ([list.accessibilityIdentifier isEqual:@"search.results"] ||
+            [list.superview.accessibilityIdentifier isEqual:@"FilterSERPViewController"] || autocomplete(list)) &&
         list.numberOfSections && [list numberOfItemsInSection:0];
 }
 
-static UICollectionViewCell *top(UICollectionView *list) {
-    return [list cellForItemAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:0]];
+static BOOL suggestion(UICollectionViewCell *cell) {
+    __block BOOL found = NO;
+    SGForEachView(cell.contentView, ^(UIView *view) {
+        if ([view.accessibilityIdentifier isEqual:@"Components.UI.AutocompleteRowSearch"]) found = YES;
+    });
+    return found;
 }
 
-static BOOL firstItem(NSIndexPath *path) { return path.section == 0 && path.item == 0; }
+// While typing, Spotify lists the query suggestions above the results; nil until the first result is on screen.
+static NSIndexPath *topPath(UICollectionView *list) {
+    if (!autocomplete(list)) return [NSIndexPath indexPathForItem:0 inSection:0];
+    for (NSInteger section = 0, sections = list.numberOfSections; section < sections; section++) {
+        for (NSInteger item = 0, items = [list numberOfItemsInSection:section]; item < items; item++) {
+            NSIndexPath *path = [NSIndexPath indexPathForItem:item inSection:section];
+            UICollectionViewCell *cell = [list cellForItemAtIndexPath:path];
+            if (!cell) {
+                // Scrolled past the suggestions: the result found while they showed keeps its place.
+                SGRSearchWash *wash = objc_getAssociatedObject(list, &kState);
+                return wash.row ? [list indexPathForCell:wash.row] : nil;
+            }
+            if (!suggestion(cell)) return path;
+        }
+    }
+    return nil;
+}
 
-static BOOL affectsFirst(NSArray<NSIndexPath *> *paths) {
-    for (NSIndexPath *path in paths) if (firstItem(path)) return YES;
+static UICollectionViewCell *top(UICollectionView *list) {
+    NSIndexPath *path = topPath(list);
+    return path ? [list cellForItemAtIndexPath:path] : nil;
+}
+
+static BOOL samePath(NSIndexPath *a, NSIndexPath *b) { return a && b && a.section == b.section && a.item == b.item; }
+
+static BOOL affectsTop(UICollectionView *list, NSArray<NSIndexPath *> *paths) {
+    NSIndexPath *first = topPath(list);
+    for (NSIndexPath *path in paths) if (samePath(path, first)) return YES;
     return NO;
+}
+
+static BOOL affectsTopSection(UICollectionView *list, NSIndexSet *sections) {
+    NSIndexPath *first = topPath(list);
+    return first && [sections containsIndex:first.section];
 }
 
 static void clear(UICollectionView *list) {
@@ -87,7 +123,13 @@ static void sample(SGRSearchWash *wash, UIImage *image) {
     }];
 }
 
-static void inspect(SGRSearchWash *wash, UICollectionViewCell *row, UIImageView *preferred) {
+static void forget(SGRSearchWash *wash) {
+    if (wash.list.backgroundView == wash) wash.list.backgroundView = nil;
+    wash.image = wash.displayedImage = nil;
+    ++wash.generation;
+}
+
+static BOOL inspect(SGRSearchWash *wash, UICollectionViewCell *row, UIImageView *preferred) {
     __block UIImageView *cover = nil;
     __weak SGRSearchWash *weak = wash;
     SGForEachView(row.contentView, ^(UIView *view) {
@@ -105,6 +147,7 @@ static void inspect(SGRSearchWash *wash, UICollectionViewCell *row, UIImageView 
         if (!cover || art == preferred || (cover != preferred && image == wash.image)) cover = art;
     });
     sample(wash, cover.image);
+    return cover != nil;
 }
 
 %group ResultLists
@@ -117,6 +160,8 @@ static void inspect(SGRSearchWash *wash, UICollectionViewCell *row, UIImageView 
     if (!row) return; // Offscreen is not a change of results.
     SGRSearchWash *wash = objc_getAssociatedObject(list, &kState);
     if (wash.row == row || (list.backgroundView && list.backgroundView != wash)) return;
+    // While typing, another result can take the top without a reload; a reused row has already left wash.row.
+    BOOL replaced = wash.row && autocomplete(list);
     if (!wash) {
         wash = [SGRSearchWash new];
         wash.userInteractionEnabled = NO;
@@ -127,46 +172,48 @@ static void inspect(SGRSearchWash *wash, UICollectionViewCell *row, UIImageView 
     objc_setAssociatedObject(wash.row, &kRow, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     wash.row = row;
     objc_setAssociatedObject(row, &kRow, wash, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    inspect(wash, row, nil);
+    if (!inspect(wash, row, nil) && replaced) forget(wash);
 }
 - (void)reloadData {
     clear((UICollectionView *)self);
     %orig;
 }
 - (void)reloadItemsAtIndexPaths:(NSArray *)paths {
-    if (affectsFirst(paths)) clear((UICollectionView *)self);
+    if (affectsTop((UICollectionView *)self, paths)) clear((UICollectionView *)self);
     %orig;
 }
 - (void)reconfigureItemsAtIndexPaths:(NSArray *)paths {
-    if (affectsFirst(paths)) clear((UICollectionView *)self);
+    if (affectsTop((UICollectionView *)self, paths)) clear((UICollectionView *)self);
     %orig;
 }
 - (void)insertItemsAtIndexPaths:(NSArray *)paths {
-    if (affectsFirst(paths)) clear((UICollectionView *)self);
+    if (affectsTop((UICollectionView *)self, paths)) clear((UICollectionView *)self);
     %orig;
 }
 - (void)deleteItemsAtIndexPaths:(NSArray *)paths {
-    if (affectsFirst(paths)) clear((UICollectionView *)self);
+    if (affectsTop((UICollectionView *)self, paths)) clear((UICollectionView *)self);
     %orig;
 }
 - (void)moveItemAtIndexPath:(NSIndexPath *)from toIndexPath:(NSIndexPath *)to {
-    if (firstItem(from) || firstItem(to)) clear((UICollectionView *)self);
+    if (affectsTop((UICollectionView *)self, @[from, to])) clear((UICollectionView *)self);
     %orig;
 }
 - (void)reloadSections:(NSIndexSet *)sections {
-    if ([sections containsIndex:0]) clear((UICollectionView *)self);
+    if (affectsTopSection((UICollectionView *)self, sections)) clear((UICollectionView *)self);
     %orig;
 }
 - (void)insertSections:(NSIndexSet *)sections {
-    if ([sections containsIndex:0]) clear((UICollectionView *)self);
+    if (affectsTopSection((UICollectionView *)self, sections)) clear((UICollectionView *)self);
     %orig;
 }
 - (void)deleteSections:(NSIndexSet *)sections {
-    if ([sections containsIndex:0]) clear((UICollectionView *)self);
+    if (affectsTopSection((UICollectionView *)self, sections)) clear((UICollectionView *)self);
     %orig;
 }
 - (void)moveSection:(NSInteger)from toSection:(NSInteger)to {
-    if (!from || !to) clear((UICollectionView *)self);
+    NSMutableIndexSet *moved = [NSMutableIndexSet indexSetWithIndex:from];
+    [moved addIndex:to];
+    if (affectsTopSection((UICollectionView *)self, moved)) clear((UICollectionView *)self);
     %orig;
 }
 %end

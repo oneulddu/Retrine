@@ -580,11 +580,13 @@ SGRGlyphButton *SGRPlayerLyricsGlyphIn(UIView *host) {
 // Spotify drew is given back: Connect's last image, the queue's two colors. Each is kept on its view while a stand-in
 // covers it. Switched on again, the next pass of the footer puts the stand-ins back over whatever Spotify draws then.
 static char kStandInKey, kClearKey, kSpotifyImageKey, kQueueRestColorKey, kQueueActiveColorKey;
-static char kConnectLitKey, kConnectInkKey, kConnectNameKey;
+static char kConnectLitKey, kConnectInkKey, kConnectNameKey, kConnectImageDeferredKey;
 static NSHashTable<UIImageView *> *sg_connectViews;
 static __weak UIView *sg_routeOwner;
 static NSString *sg_portID;
-static NSUInteger sg_routeGeneration;
+static NSString *sg_lastBluetoothUID;
+static NSUInteger sg_routeGeneration, sg_holdTicket;
+static BOOL sg_connectDrawDeferred;
 static NSString *sg_portSymbol, *sg_remoteSymbol;
 static NSString *sg_portType;
 static NSString *portSymbol(NSString *port);
@@ -597,9 +599,17 @@ static ProductSource sg_portSource;
 static NSString *sg_sheetSymbol;
 static NSUInteger sg_sheetSymbolEpoch;
 static _Atomic BOOL sg_backgrounded;
+static _Atomic BOOL sg_routeActive;
 
 static BOOL routeActive(void) {
-    return !atomic_load(&sg_backgrounded) && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+    BOOL active = !atomic_load(&sg_backgrounded) && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+    atomic_store(&sg_routeActive, active);
+    return active;
+}
+
+static BOOL routeNotificationActive(void) {
+    if (atomic_load(&sg_backgrounded)) return NO;
+    return NSThread.isMainThread ? routeActive() : atomic_load(&sg_routeActive);
 }
 static __weak UIViewController *sg_sheet;
 NSNotificationName const SGRLocalProductChanged = @"SGRLocalProductChanged";
@@ -654,11 +664,18 @@ static void setStandInInk(SGRGlyphView *glyph, UIImage *symbol, UIColor *lit) {
 static BOOL bluetoothPort(NSString *port);
 static NSString *restingSymbol(void) {
     if (!bluetoothPort(sg_portType) || !SGEnabled(SGRKeyPlayerMusicIcons)) return portSymbol(sg_portType);
+    if (!routeActive() || (!sg_routeOwner.window && !sg_sheet))
+        return (sg_lastBluetoothUID ? SGRAppleKnownProductSymbol(sg_lastBluetoothUID) : nil) ?: kConnectSymbol;
     AVAudioSessionPortDescription *device = AVAudioSession.sharedInstance.currentRoute.outputs.firstObject;
     return (bluetoothPort(device.portType) ? SGRAppleKnownProductSymbol(device.UID) : nil) ?: kConnectSymbol;
 }
 
 static void drawConnect(UIImageView *drawn) {
+    if (!routeActive()) {
+        sg_connectDrawDeferred = YES;
+        return;
+    }
+    sg_connectDrawDeferred = NO;
     SGRGlyphView *glyph = shownStandIn(drawn);
     NSNumber *lit = objc_getAssociatedObject(drawn, &kConnectLitKey);
     if (!glyph || !lit) return;
@@ -679,8 +696,18 @@ static void drawConnect(UIImageView *drawn) {
     }
 }
 
+static void takeConnectImage(UIImageView *drawn);
+
 void SGRPlayerRefreshConnect(void) {
-    for (UIImageView *drawn in sg_connectViews.allObjects) drawConnect(drawn);
+    if (!routeActive()) {
+        sg_connectDrawDeferred = YES;
+        return;
+    }
+    sg_connectDrawDeferred = NO;
+    for (UIImageView *drawn in sg_connectViews.allObjects) {
+        if (objc_getAssociatedObject(drawn, &kConnectImageDeferredKey)) takeConnectImage(drawn);
+        else drawConnect(drawn);
+    }
 }
 
 static void setConnectInk(UIImageView *drawn, UIColor *ink) {
@@ -982,12 +1009,11 @@ static void requestRoute(BOOL resolveProduct);
 // An output read for the first time draws the neutral glyph, not the generic speaker, until the read answers or the hold
 // (SGRAppleProductHold) runs out: then the route is asked again and the speaker drawn if nothing named the device.
 static BOOL holdFirstSight(AVAudioSessionPortDescription *device) {
-    static NSUInteger scheduled;
     NSTimeInterval hold = bluetoothPort(device.portType) ? SGRAppleProductHold(device.UID) : 0;
     if (hold <= 0) return NO;
-    NSUInteger ticket = ++scheduled;
+    NSUInteger ticket = ++sg_holdTicket;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(hold * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (ticket == scheduled) requestRoute(YES);
+        if (ticket == sg_holdTicket) requestRoute(YES);
     });
     return YES;
 }
@@ -1003,6 +1029,7 @@ static void requestRoute(BOOL resolveProduct) {
     if (!SGEnabled(SGRKeyPlayerMusicIcons)) {
         SGRAppleProductsStop();
         sg_portType = nil;
+        sg_lastBluetoothUID = nil;
         clearPort(epoch);
         return;
     }
@@ -1010,6 +1037,7 @@ static void requestRoute(BOOL resolveProduct) {
     NSString *port = device.portType;
     sg_portType = port;
     BOOL bluetooth = bluetoothPort(port);
+    sg_lastBluetoothUID = bluetooth ? [device.UID copy] : nil;
     NSString *currentUID = bluetooth ? (device.UID.length ? device.UID : nil) : (device.UID ?: port);
     BOOL visible = sg_routeOwner.window || sg_sheet;
     if (bluetooth && !visible) { stopHiddenProducts(epoch); return; }
@@ -1125,6 +1153,12 @@ static void takeConnectImage(UIImageView *drawn) {
     // Music app's glyphs are switched off. The clear placeholder must never replace that record.
     if (!glyph || (clear && image == clear)) return;
     objc_setAssociatedObject(drawn, &kSpotifyImageKey, image, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!routeActive()) {
+        objc_setAssociatedObject(drawn, &kConnectImageDeferredKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        sg_connectDrawDeferred = YES;
+        return;
+    }
+    objc_setAssociatedObject(drawn, &kConnectImageDeferredKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     UIColor *token = SGRAccentImageSource(image).color;
     if (!image || (!image.isSymbolImage && !image.CGImage && !token) || CGRectIsEmpty((CGRect){.size = image.size})) {
         // Leave an unsupported image to Spotify. An empty assignment clears both glyphs.
@@ -1164,6 +1198,7 @@ static void standInForConnect(UIImageView *drawn) {
         SGRGlyphView *glyph = shownStandIn(drawn);
         if (!glyph) return;
         [glyph removeFromSuperview];
+        objc_setAssociatedObject(drawn, &kConnectImageDeferredKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         // Recorded on every image Spotify set since the stand-in went in, the first included (takeConnectImage below).
         UIImage *spotify = objc_getAssociatedObject(drawn, &kSpotifyImageKey);
         // The stored image was outside the view tree during any intervening accent changes.
@@ -1300,7 +1335,7 @@ static const struct { NSUInteger product; const char *name; } kModelChoices[] = 
 };
 
 static AVAudioSessionPortDescription *eligibleModelOutput(void) {
-    if (!SGEnabled(SGRKeyPlayerMusicIcons) || SGRConnectIsPlayingRemotely()) return nil;
+    if (!routeActive() || !SGEnabled(SGRKeyPlayerMusicIcons) || SGRConnectIsPlayingRemotely()) return nil;
     AVAudioSessionPortDescription *device = AVAudioSession.sharedInstance.currentRoute.outputs.firstObject;
     NSString *uid = device.UID;
     if (!bluetoothPort(device.portType) || !uid.length || SGRAppleProductSymbolForUID(uid) || ![sg_portID isEqual:uid] ||
@@ -1371,9 +1406,9 @@ UIView *SGRPlayerConnectGlyphIn(UIView *host, UIView *connect) {
     UIView *glyph = connectGlyphIn(connect);
     static NSUInteger lookedAgain;   // a Connect with no glyph at all is left alone after this many
     if (glyph) lookedAgain = 0;
-    if (connect && !glyph && lookedAgain++ < 20) {
+    if (connect && !glyph && routeActive() && lookedAgain++ < 20) {
         __weak UIView *weakHost = host;
-        dispatch_async(dispatch_get_main_queue(), ^{ [weakHost setNeedsLayout]; });
+        dispatch_async(dispatch_get_main_queue(), ^{ if (routeActive()) [weakHost setNeedsLayout]; });
     }
     SGForEachView(connect, ^(UIView *view) {
         if ([view isKindOfClass:UILabel.class] || [NSStringFromClass(view.class) containsString:@"MarqueeLabel"]) {
@@ -2223,29 +2258,41 @@ static void placeQueueGlyph(UIView *host, UIView *spotifyQueue, CGPoint center) 
     Class surfaceClass = NSClassFromString(@"SPTVideoSurfaceImpl");
     if (surfaceClass && class_getInstanceMethod(surfaceClass, @selector(setIsAttached:))) %init(SGRFooterVideoAttachedHook);
     [NSNotificationCenter.defaultCenter addObserverForName:SGRConnectEntityChanged object:nil queue:nil usingBlock:^(NSNotification *note) {
+        if (!routeNotificationActive()) return;
         if (NSThread.isMainThread) requestRoute(YES);
         else dispatch_async(dispatch_get_main_queue(), ^{ requestRoute(YES); });
     }];
     [NSNotificationCenter.defaultCenter addObserverForName:SGRAppleProductChangedNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        if (!routeNotificationActive()) return;
         requestRoute(YES);
     }];
     [NSNotificationCenter.defaultCenter addObserverForName:SGRAppleProductResetNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        if (!routeNotificationActive()) return;
         if (sg_routeOwner.window || sg_sheet) requestRoute(YES);
     }];
     for (NSString *name in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification])
-        [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
+            atomic_store(&sg_routeActive, NO);
             if (atomic_exchange(&sg_backgrounded, YES)) return;
-            ++sg_routeGeneration;
-            SGRAppleProductsInvalidate();
-            SGRAppleProductsStop();
+            void (^stop)(void) = ^{
+                ++sg_routeGeneration;
+                ++sg_holdTicket;
+                SGRAppleProductsInvalidate();
+                SGRAppleProductsStop();
+            };
+            if (NSThread.isMainThread) stop();
+            else dispatch_async(dispatch_get_main_queue(), stop);
         }];
     for (NSString *name in @[AVAudioSessionRouteChangeNotification, SGPlayerPlaybackLocationDidChangeNotification,
                              UIApplicationDidBecomeActiveNotification, @"MPAVRoutingControllerActiveSystemRouteDidChangeNotification"])
         [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
             BOOL foreground = [note.name isEqual:UIApplicationDidBecomeActiveNotification];
-            if (foreground) atomic_store(&sg_backgrounded, NO);
-            else {
-                if (atomic_load(&sg_backgrounded)) return;
+            if (foreground) {
+                atomic_store(&sg_backgrounded, NO);
+                if (NSThread.isMainThread) routeActive();
+                else atomic_store(&sg_routeActive, YES);
+            } else {
+                if (!routeNotificationActive()) return;
                 BOOL unchanged = NO;
                 if ([note.name isEqual:AVAudioSessionRouteChangeNotification] &&
                     [note.userInfo[AVAudioSessionRouteChangeReasonKey] unsignedIntegerValue] == AVAudioSessionRouteChangeReasonRouteConfigurationChange) {
@@ -2259,6 +2306,7 @@ static void placeQueueGlyph(UIView *host, UIView *spotifyQueue, CGPoint center) 
             }
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (!foreground || sg_routeOwner.window || sg_sheet) requestRoute(YES);
+                else if (sg_connectDrawDeferred) SGRPlayerRefreshConnect();
             });
         }];
     SGRequireClasses(@[@"_TtC20NowPlaying_ModesImpl18FooterElementsUnit", @"SPTEncoreIconView"]);

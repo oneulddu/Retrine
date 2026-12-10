@@ -385,10 +385,12 @@ void SGRObservePlayerTransition(id owner, void (^changed)(id owner)) {
         if (NSThread.isMainThread) followPlayer(NO);
         else dispatch_async(dispatch_get_main_queue(), ^{ followPlayer(NO); });
     }];
-    [center addObserverForName:UIApplicationWillResignActiveNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
-        sg_resignedActive = YES;
-        cancelFetch();
-    }];
+    for (NSNotificationName name in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification]) {
+        [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
+            sg_resignedActive = YES;
+            cancelFetch();
+        }];
+    }
     [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
         sg_resignedActive = NO;
         followPlayer(YES);

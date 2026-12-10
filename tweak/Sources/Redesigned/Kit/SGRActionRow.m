@@ -417,6 +417,19 @@ static BOOL indicatorOn(UIView *button, BOOL *found) {
 @end
 
 static void claimPinnedMore(SGRMirrorButton *button);
+static NSHashTable *sg_mirrorBackgroundedScenes;
+
+static id mirrorWindowScene(UIWindow *window) {
+    return [window respondsToSelector:@selector(windowScene)] ? window.windowScene : nil;
+}
+
+static BOOL mirrorSceneBackgrounded(UIView *view) {
+    id scene = mirrorWindowScene(view.window);
+    if (!scene) return NO;
+    if ([sg_mirrorBackgroundedScenes containsObject:scene]) return YES;
+    return [scene respondsToSelector:@selector(activationState)] &&
+        [(UIWindowScene *)scene activationState] == UISceneActivationStateBackground;
+}
 
 @implementation SGRMirrorButton {
     UIImageView *_glyph;
@@ -431,6 +444,7 @@ static void claimPinnedMore(SGRMirrorButton *button);
     BOOL _downloadInactive;
     BOOL _downloadWatching;
     BOOL _downloadPaused;
+    BOOL _downloadSnapNext;
     NSHashTable *_downloadScrolls;
     // A two-state glyph drawn for Spotify (add-to, readState): 1 on, 0 off, -1 none drawn.
     NSInteger _stateShown;
@@ -453,6 +467,8 @@ static void claimPinnedMore(SGRMirrorButton *button);
     for (NSNotificationName name in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification])
         [center addObserver:self selector:@selector(sgr_downloadResigned) name:name object:nil];
     [center addObserver:self selector:@selector(sgr_downloadBecameActive) name:UIApplicationDidBecomeActiveNotification object:nil];
+    for (NSNotificationName name in @[UISceneDidEnterBackgroundNotification, UISceneWillEnterForegroundNotification, UISceneDidActivateNotification])
+        [center addObserver:self selector:@selector(sgr_downloadSceneChanged:) name:name object:nil];
     return self;
 }
 
@@ -504,8 +520,11 @@ static void claimPinnedMore(SGRMirrorButton *button);
     [super didMoveToWindow];
     // Read again on the way in -- the state may have moved on while the page was away -- and not at all
     // while out of the window.
-    if (!_downloadPaused && [self sgr_downloadVisible] && self.source && (_download || _stateShown >= 0 || self.readState))
+    if (!_downloadPaused && [self sgr_downloadVisible] && self.source && (_download || _stateShown >= 0 || self.readState)) {
+        _downloadSnapNext = YES;
         [self feedFrom:self.source];
+        _downloadSnapNext = NO;
+    }
     [self sgr_updateDownloadTimer];
 }
 
@@ -514,6 +533,19 @@ static void claimPinnedMore(SGRMirrorButton *button);
         [scroll removeObserver:self forKeyPath:@"contentOffset" context:&_downloadScrolls];
     [_downloadTimer invalidate];
     [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (BOOL)sgr_reconcileDownloadOnReveal {
+    UIApplication *app = UIApplication.sharedApplication;
+    if (!app || app.applicationState == UIApplicationStateActive) _downloadInactive = NO;
+    id scene = mirrorWindowScene(self.window);
+    if (scene) [sg_mirrorBackgroundedScenes removeObject:scene];
+    if (!self.source || ![self sgr_downloadVisible]) return NO;
+    _downloadPaused = NO;
+    _downloadSnapNext = YES;
+    [self feedFrom:self.source];
+    _downloadSnapNext = NO;
+    return YES;
 }
 
 // Shows Spotify's download state; YES when `source` is a download button.
@@ -533,11 +565,13 @@ static void claimPinnedMore(SGRMirrorButton *button);
         _download.bounds = _glyph.bounds;
         _download.center = _glyph.center;
         _download.alpha = _glyph.alpha;
+        __weak SGRMirrorButton *weakSelf = self;
+        _download.beforeReveal = ^BOOL { return [weakSelf sgr_reconcileDownloadOnReveal]; };
         [self addSubview:_download];
     }
     _download.hidden = NO;
     _glyph.hidden = YES;
-    [_download showState:state progress:progress animated:YES];
+    [_download showState:state progress:progress animated:!_downloadSnapNext];
 
     NSString *word = source.accessibilityLabel ?: wordIn(source);
     if (word && ![self.accessibilityLabel isEqualToString:word]) self.accessibilityLabel = word;
@@ -583,7 +617,7 @@ static UIImage *savedDisc(void) {
 - (void)sgr_showOn:(BOOL)on image:(UIImage *)image tint:(UIColor *)tint source:(UIView *)source {
     if (_stateShown == on && ![_glyph.image isEqual:image]) _glyph.image = image;
     if (_stateShown != on) {
-        BOOL animated = _stateShown >= 0 && self.window && !SGRReduceMotion();
+        BOOL animated = !_downloadSnapNext && _stateShown >= 0 && self.window && !SGRReduceMotion();
         BOOL first = _stateShown < 0;
         _stateShown = on;
         _takenGlyph = nil;
@@ -636,7 +670,9 @@ static UIImage *savedDisc(void) {
 }
 
 - (BOOL)sgr_downloadVisible {
-    if (!self.window || _downloadInactive || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return NO;
+    UIApplication *app = UIApplication.sharedApplication;
+    if (!self.window || _downloadInactive || mirrorSceneBackgrounded(self) ||
+        (app && app.applicationState != UIApplicationStateActive)) return NO;
     for (UIView *view = self; view; view = view.superview)
         if (view.hidden || view.alpha <= 0.01) return NO;
     return SGRViewInViewport(self, SGRSettledPlayerRect(self.window));
@@ -656,6 +692,16 @@ static UIImage *savedDisc(void) {
 - (void)sgr_downloadBecameActive {
     _downloadInactive = NO;
     [self sgr_updateDownloadTimer];
+}
+
+- (void)sgr_downloadSceneChanged:(NSNotification *)note {
+    id scene = note.object;
+    if (!scene) return;
+    if (!sg_mirrorBackgroundedScenes) sg_mirrorBackgroundedScenes = [NSHashTable weakObjectsHashTable];
+    BOOL backgrounded = [note.name isEqualToString:UISceneDidEnterBackgroundNotification];
+    if (backgrounded) [sg_mirrorBackgroundedScenes addObject:scene];
+    else [sg_mirrorBackgroundedScenes removeObject:scene];
+    if (mirrorWindowScene(self.window) == scene) [self sgr_updateDownloadTimer];
 }
 
 - (void)sgr_updateDownloadTimer {
@@ -678,7 +724,9 @@ static UIImage *savedDisc(void) {
     }
     if (_downloadPaused) {
         _downloadPaused = NO;
+        _downloadSnapNext = YES;
         [self feedFrom:self.source];
+        _downloadSnapNext = NO;
         // The refreshed state may select a different polling interval.
         interval = _downloadInterval;
         if (!interval) return;

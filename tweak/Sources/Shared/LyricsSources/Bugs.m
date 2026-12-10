@@ -60,21 +60,29 @@ static NSString *songFor(id root, NSString *wantedTitle, NSString *wantedArtist,
     return nil;
 }
 
-static void lyrics(SGLyricsRequestContext *context, NSString *song, BOOL timed, void (^done)(SGLyricsResult *)) {
+static void lyrics(SGLyricsRequestContext *context, NSString *song, BOOL timed, BOOL priorConfirmedEmpty, void (^done)(SGLyricsResult *)) {
     NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"https://music.bugs.co.kr/player/lyrics/%@/%@", timed ? @"T" : @"N", song]];
     SGLyricsSourceRequestIn(context, url, nil, nil, ^(NSData *data, NSInteger status) {
         SGLyricsTransform(^id {
             id root = status == 200 && data.length ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
-            BOOL malformed = status == 200 && !root;
-            SGLyricsResult *result = root ? SGBugsResult(root, timed) : nil;
-            NSMutableDictionary *parsed = [NSMutableDictionary dictionaryWithCapacity:2];
+            id rawLyrics = [root isKindOfClass:NSDictionary.class] ? root[@"lyrics"] : nil;
+            BOOL validShape = rawLyrics == NSNull.null || [rawLyrics isKindOfClass:NSString.class];
+            BOOL malformed = status != 200 || !validShape;
+            SGLyricsResult *result = !malformed ? SGBugsResult(root, timed) : nil;
+            BOOL empty = !malformed && (rawLyrics == NSNull.null ||
+                ![(NSString *)rawLyrics stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length);
+            NSMutableDictionary *parsed = [NSMutableDictionary dictionaryWithCapacity:3];
             if (malformed) parsed[@"malformed"] = @YES;
             if (result) parsed[@"result"] = result;
+            if (empty) parsed[@"empty"] = @YES;
             return [parsed copy];
         }, ^(NSDictionary *parsed) {
+            if (context.cancelled) return;
             if ([parsed[@"malformed"] boolValue]) [context noteFailure:YES];
             SGLyricsResult *result = parsed[@"result"];
-            if (!result && timed) { lyrics(context, song, NO, done); return; }
+            BOOL empty = [parsed[@"empty"] boolValue];
+            if (!result && timed) { lyrics(context, song, NO, empty, done); return; }
+            if (!result && !context.failed && priorConfirmedEmpty && empty) context.definiteMiss = YES;
             SGLog(@"bugs: %lu lines", (unsigned long)result.karaokeLines.count);
             done(result);
         });
@@ -107,7 +115,7 @@ SGLyricsAsk SGBugsAsk = ^(SGLyricsQuery *query, void (^done)(SGLyricsResult *)) 
             id root = status == 200 && data.length ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
             id list = SGLyricsField(root, @"list");
             BOOL validList = [list isKindOfClass:NSArray.class];
-            BOOL malformed = status == 200 && !validList;
+            BOOL malformed = status != 200 || !validList;
             BOOL empty = validList && ![list count];
             NSString *song = validList ? songFor(root, title, artist, seconds) : nil;
             NSMutableDictionary *parsed = [NSMutableDictionary dictionaryWithCapacity:3];
@@ -116,11 +124,16 @@ SGLyricsAsk SGBugsAsk = ^(SGLyricsQuery *query, void (^done)(SGLyricsResult *)) 
             if (song) parsed[@"song"] = song;
             return [parsed copy];
         }, ^(NSDictionary *parsed) {
+            if (query.requestContext.cancelled) return;
             if ([parsed[@"malformed"] boolValue]) [query.requestContext noteFailure:YES];
             if ([parsed[@"empty"] boolValue]) query.requestContext.emptyNameSearch = SGBugsAsk;
             NSString *song = parsed[@"song"];
-            if (!song) { done(nil); return; }
-            lyrics(query.requestContext, song, YES, done);
+            if (!song) {
+                if (![parsed[@"malformed"] boolValue] && ![parsed[@"empty"] boolValue]) query.requestContext.definiteMiss = YES;
+                done(nil);
+                return;
+            }
+            lyrics(query.requestContext, song, YES, NO, done);
         });
     });
 };

@@ -193,6 +193,25 @@ static void checkPreparation(SGRFluidLayer *layer) {
     preparations.lastObject();
     drainMain();
     SGRResetFluidSettings();
+
+    // Resign while the accessor still says active: stop immediately, keep GPU held, defer artwork until activation.
+    active = YES;
+    layer.hidden = NO;
+    layer.moving = YES;
+    [preparations removeAllObjects];
+    [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationWillResignActiveNotification object:nil];
+    HARNESS_CHECK(!layer.artworkMoving && gpu.held && !gpu.moving);
+    [layer setArtwork:red animated:YES];
+    [NSNotificationCenter.defaultCenter postNotificationName:SGRFluidSettingsDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationDidEnterBackgroundNotification object:nil];
+    HARNESS_CHECK(!layer.artworkMoving && gpu.held && !gpu.moving && !preparations.count);
+    activate();
+    HARNESS_CHECK(preparations.count == 1 && scheduledCover == red);
+    preparations.firstObject();
+    drainMain();
+    HARNESS_CHECK(layer.artworkMoving);
+    layer.moving = NO;
+    puts("PASS: resign while accessor stays active stops fluid motion and defers work until activation");
 }
 
 int main(void) {

@@ -1208,6 +1208,23 @@ static void scheduleRestingRail(UISlider *slider) {
 @implementation SGRHeldBar
 @end
 
+// The top, in the bar's superview, of the rail `height` tall about the place kept when it was made. Core Animation
+// draws a rounded layer's straight edges on whole device pixels (a half pixel goes up) and its round ends where
+// they fall: grown 2.5pt a side from a track on whole pixels, the held rail stood half a pixel off at 3x, its round
+// ends below its top edge, cut flat there, and above its bottom one. So its top goes where that edge is drawn.
+static CGFloat heldRailTop(UISlider *slider, SGRHeldBar *bar, CGFloat height) {
+    UIView *parent = bar.superview;
+    CGFloat top = [slider convertPoint:CGPointMake(0, CGRectGetMidY(slider.bounds) + bar.middle - height / 2) toView:parent].y;
+    CGFloat scale = parent.traitCollection.displayScale;
+    if (!(scale > 0) || !parent.window) return top;
+    CGFloat drawn = [parent convertPoint:CGPointMake(0, top) toView:nil].y;
+    return top + ceil(drawn * scale - 0.5) / scale - drawn;
+}
+
+static CGRect heldRailFrame(UISlider *slider, SGRHeldBar *bar, CGFloat height) {
+    return CGRectMake(0, heldRailTop(slider, bar, height) - CGRectGetMinY(bar.frame), bar.bounds.size.width, height);
+}
+
 static void updateHeldBar(UISlider *slider) {
     SGRHeldBar *bar = objc_getAssociatedObject(slider, &kHeldKey);
     // A slider MPVolumeView has just let go, before the row's layout drops its rail: nothing to place it against.
@@ -1216,9 +1233,8 @@ static void updateHeldBar(UISlider *slider) {
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     // Across, the track's ends; up and down, the place kept when the rail was made, whatever the track's is now.
-    rect = [slider convertRect:CGRectMake(rect.origin.x, CGRectGetMidY(bounds) + bar.middle - bar.heldHeight/2, rect.size.width, bar.heldHeight)
-                        toView:slider.superview];
-    bar.frame = CGRectMake(rect.origin.x, CGRectGetMidY(rect)-bar.heldHeight/2, rect.size.width, bar.heldHeight);
+    rect = [slider convertRect:rect toView:slider.superview];
+    bar.frame = CGRectMake(rect.origin.x, heldRailTop(slider, bar, bar.heldHeight), rect.size.width, bar.heldHeight);
     [bar.rail split:sliderShare(slider) reversed:reversedRail(slider) size:bar.bounds.size];
     [CATransaction commit];
 }
@@ -1275,7 +1291,7 @@ static void setHeldBar(UISlider *slider, BOOL on, BOOL volume) {
         [slider.superview insertSubview:bar aboveSubview:slider];
         objc_setAssociatedObject(slider, &kHeldKey, bar, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         updateHeldBar(slider);
-        bar.rail.frame = CGRectInset(bar.bounds, 0, (bar.heldHeight-bar.restHeight)/2);
+        bar.rail.frame = heldRailFrame(slider, bar, bar.restHeight);
         bar.rail.layer.cornerRadius = bar.restHeight/2;
         paintHeldFill(bar, SGRPlayerBarFillOver(slider, NO, volume));
         if (volume) {
@@ -1292,7 +1308,7 @@ static void setHeldBar(UISlider *slider, BOOL on, BOOL volume) {
     bar.held = on;
     void (^geometry)(void) = ^{
         CGFloat height = on ? bar.heldHeight : bar.restHeight;
-        bar.rail.frame = CGRectInset(bar.bounds, 0, (bar.heldHeight-height)/2);
+        bar.rail.frame = heldRailFrame(slider, bar, height);
         bar.rail.layer.cornerRadius = height/2;
         paintHeldFill(bar, SGRPlayerBarFillOver(slider, on, bar.volume));
     };
@@ -1657,6 +1673,7 @@ static void silenceConfiguredTrack(UISlider *slider, BOOL minimum) {
 // a fixed 17/255 fill stood at 189 (+5) and the box all but vanished. Taken again at each new reading of the backdrop.
 static const CGFloat kBadgeLightInk = 0.6;
 static void inkBadge(UIView *host) {
+    if (deferLayout(host)) return;
     UIView *badge = SGAudioQualityShownBadge(host);
     if (!badge) return;
     // In the backdrop's hue (SGRBackdropInk.h), as the Music app's badge is over a colored cover.

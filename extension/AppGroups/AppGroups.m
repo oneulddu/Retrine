@@ -37,7 +37,6 @@ static os_log_t sLog;
 static NSArray<NSString *> *sEntitled;
 static os_unfair_lock sContainerCacheLock = OS_UNFAIR_LOCK_INIT;
 static NSMutableDictionary<NSString *, NSURL *> *sContainerCache;
-static NSMutableSet<NSString *> *sStandInGroups;
 static NSURL *(*sOrigContainerURL)(id, SEL, NSString *);
 static id (*sOrigInitWithSuiteName)(id __attribute__((ns_consumed)), SEL, NSString *) NS_RETURNS_RETAINED;
 
@@ -57,26 +56,32 @@ static NSArray<NSString *> *EntitledGroups(CFStringRef entitlement) {
   return [groups sortedArrayUsingSelector:@selector(compare:)];
 }
 
-static void EnsurePreferencesDirectory(NSURL *container) {
+static BOOL EnsurePreferencesDirectory(NSURL *container) {
   NSURL *prefs = [container URLByAppendingPathComponent:@"Library/Preferences" isDirectory:YES];
   struct stat st;
-  if (stat(prefs.fileSystemRepresentation, &st) == 0 && S_ISDIR(st.st_mode)) return;
-  [NSFileManager.defaultManager createDirectoryAtURL:prefs
+  if (stat(prefs.fileSystemRepresentation, &st) == 0) return S_ISDIR(st.st_mode);
+  return [NSFileManager.defaultManager createDirectoryAtURL:prefs
       withIntermediateDirectories:YES attributes:nil error:NULL];
 }
 
-// The folder that stands in for `group`, or nil when the process may use the group as it is (or
-// has no group at all to put it in).
-static NSURL *RedirectedContainer(NSString *group) {
-  if (![group isKindOfClass:NSString.class] || ![group hasPrefix:@"group."]) return nil;
-  if ([sEntitled containsObject:group]) return nil;
+typedef NS_ENUM(NSInteger, SGRedirectResult) {
+  SGRedirectNone,
+  SGRedirectReady,
+  SGRedirectFailed,
+};
+
+// The folder that stands in for `group`, distinguishing a failed preparation from a group that
+// needs no redirection (directly entitled, non-group, or no entitled host container).
+static SGRedirectResult RedirectedContainer(NSString *group, NSURL **outURL) {
+  if (outURL) *outURL = nil;
+  if (![group isKindOfClass:NSString.class] || ![group hasPrefix:@"group."]) return SGRedirectNone;
+  if ([sEntitled containsObject:group]) return SGRedirectNone;
   os_unfair_lock_lock(&sContainerCacheLock);
   NSURL *cached = sContainerCache[group];
-  BOOL standIn = cached ? [sStandInGroups containsObject:group] : NO;
   os_unfair_lock_unlock(&sContainerCacheLock);
   if (cached) {
-    if (standIn) EnsurePreferencesDirectory(cached);
-    return cached;
+    if (outURL) *outURL = cached;
+    return SGRedirectReady;
   }
   NSFileManager *fm = NSFileManager.defaultManager;
   // AltStore and SideStore register the original group with the team appended, which is the
@@ -89,38 +94,54 @@ static NSURL *RedirectedContainer(NSString *group) {
         os_unfair_lock_lock(&sContainerCacheLock);
         sContainerCache[group] = url;
         os_unfair_lock_unlock(&sContainerCacheLock);
+        if (outURL) *outURL = url;
+        return SGRedirectReady;
       }
-      return url;
+      return SGRedirectNone;
     }
   }
   for (NSString *entitled in sEntitled) {
     NSURL *host = sOrigContainerURL(fm, @selector(containerURLForSecurityApplicationGroupIdentifier:), entitled);
     if (!host) continue;
     NSURL *url = [host URLByAppendingPathComponent:group isDirectory:YES];
-    os_unfair_lock_lock(&sContainerCacheLock);
-    sContainerCache[group] = url;
-    [sStandInGroups addObject:group];
-    os_unfair_lock_unlock(&sContainerCacheLock);
-    EnsurePreferencesDirectory(url);
-    return url;
+    if (EnsurePreferencesDirectory(url)) {
+      os_unfair_lock_lock(&sContainerCacheLock);
+      sContainerCache[group] = url;
+      os_unfair_lock_unlock(&sContainerCacheLock);
+      if (outURL) *outURL = url;
+      return SGRedirectReady;
+    }
+    if (sLog) os_log(sLog, "[spotifyglass] appgroups: failed to prepare preferences container");
+    return SGRedirectFailed;
   }
-  return nil;
+  return SGRedirectNone;
 }
 
 static NSURL *SGContainerURL(id self, SEL _cmd, NSString *group) {
-  NSURL *url = RedirectedContainer(group);
-  return url ?: sOrigContainerURL(self, _cmd, group);
+  NSURL *url = nil;
+  switch (RedirectedContainer(group, &url)) {
+    case SGRedirectReady: return url;
+    case SGRedirectFailed: return nil;
+    case SGRedirectNone: return sOrigContainerURL(self, _cmd, group);
+  }
 }
 
 // initWithSuiteName: is the public door every UserDefaults(suiteName:) goes through; the container
 // variant is what App Group suites resolve to inside Foundation, so it is handed the stand-in.
 static id SGInitWithSuiteName(NSUserDefaults *self __attribute__((ns_consumed)), SEL _cmd, NSString *suite) NS_RETURNS_RETAINED {
-  NSURL *url = RedirectedContainer(suite);
-  if (url && [self respondsToSelector:@selector(_initWithSuiteName:container:)]) {
-    os_log(sLog, "[spotifyglass] appgroups: redirected settings container");
-    return [self _initWithSuiteName:suite container:url];
+  NSURL *url = nil;
+  switch (RedirectedContainer(suite, &url)) {
+    case SGRedirectReady:
+      if ([self respondsToSelector:@selector(_initWithSuiteName:container:)]) {
+        if (sLog) os_log(sLog, "[spotifyglass] appgroups: redirected settings container");
+        return [self _initWithSuiteName:suite container:url];
+      }
+      return sOrigInitWithSuiteName(self, _cmd, suite);
+    case SGRedirectFailed:
+      return nil;
+    case SGRedirectNone:
+      return sOrigInitWithSuiteName(self, _cmd, suite);
   }
-  return sOrigInitWithSuiteName(self, _cmd, suite);
 }
 
 // The group the extension credentials go in: the signer's own copy of Spotify's (AltStore re-teams
@@ -168,7 +189,6 @@ static void InstallAppGroups(void) {
   sEntitled = EntitledGroups(CFSTR("com.apple.security.application-groups"));
   if (sEntitled.count == 0) return;
   sContainerCache = [NSMutableDictionary dictionary];
-  sStandInGroups = [NSMutableSet set];
 
   Method m = class_getInstanceMethod(NSFileManager.class, @selector(containerURLForSecurityApplicationGroupIdentifier:));
   sOrigContainerURL = (void *)method_setImplementation(m, (IMP)SGContainerURL);

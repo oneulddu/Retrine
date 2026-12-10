@@ -50,7 +50,10 @@ for name in ("viewWillAppear", "viewDidAppear", "viewWillDisappear", "viewDidDis
 hooks += ["@end\nstatic FixtureFieldController *fieldController;", *calls]
 observers = [one(r"^    \[NSNotificationCenter\.defaultCenter addObserverForName:" + name + r" .*?^    \}\];\n",
                  field, name) for name in ("SGPlayerTransitionEndedNotification", "SGRPlayerVisibilityDidChangeNotification",
-                                          "UIApplicationWillResignActiveNotification", "UIApplicationDidBecomeActiveNotification")]
+                                          "UIApplicationDidBecomeActiveNotification")]
+observers.append(one(r"^    for \(NSNotificationName name in @\[UIApplicationWillResignActiveNotification, "
+                     r"UIApplicationDidEnterBackgroundNotification\]\) \{\n"
+                     r"        \[NSNotificationCenter\.defaultCenter addObserverForName:name .*?^    \}\n", field, "field resign observer loop"))
 hooks.append("static void field_observe(void) {\n" + "".join(observers) + "}\n")
 # What the field draws for a song without a clip, and the background kinds it is drawn from (Player.h).
 configure = one(r"^static SGRPlayerBackgroundKind noClipFieldKind\(void\) \{\n.*?^\}\n\nvoid SGRPlayerConfigureField\(.*?^\}\n",

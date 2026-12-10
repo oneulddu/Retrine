@@ -23,6 +23,9 @@ SGLockArtwork SGLockScreenArtwork(void);
 // LockScreenMotion.x shows its moving artwork plain, as Moving artwork does, or has them (NO), so it takes it off
 // for the lyrics' clips. Main queue.
 void SGLockMotionShowPlain(BOOL plain);
+// Records recent lock-screen animated artwork demand (from LockScreenMotion or LyricsArtwork)
+// so speculative next-track motion prefetch only runs when the lock screen is actively asking.
+void SGLockMotionNoteDemand(void);
 static inline BOOL SGLockArtworkShowsLyrics(SGLockArtwork artwork) {
     return artwork == SGLockArtworkLyrics || artwork == SGLockArtworkMotionLyrics;
 }
@@ -139,10 +142,14 @@ SGMotionTicket *SGMotionRequestAlbumSongClip(NSString *uri, NSURL *canvas, NSStr
 // Valid inside found, including when the selected cover supplied no file.
 @property (nonatomic, readonly) BOOL foundChosenCover;
 @property (nonatomic, readonly) NSString *foundSource;
+// Optional gate for speculative next-track prefetch; nil preserves the default policy.
+@property (nonatomic, copy) BOOL (^allowFetchAhead)(void);
 - (instancetype)initWithBegin:(BOOL (^)(NSString *uri, SPTPlayerState *state))begin
                         found:(void (^)(NSString *uri, NSURL *file))found;
 // The track is walked again from the player's last state: a setting it depends on changed.
 - (void)restart;
+// Re-evaluates speculative next-track fetching when owner demand changes.
+- (void)refreshAhead;
 @end
 // The row that opens the ordered list, for the Player page and the lock screen's.
 @class SGModRow;

@@ -89,7 +89,7 @@ BOOL SGLogFirst(NSMutableSet<NSString *> *__strong *logged, NSString *key) { ret
 #endif
 void SGRPressGlyph(UIView *control, UIView *glyph, UIView *platterHost, CGFloat diameter, SGRPressOptions options) {}
 void SGRVanish(UIView *view) {}
-#ifndef SGR_PLAYER_ACCENT_CHECK
+#if !defined(SGR_PLAYER_ACCENT_CHECK) && !defined(SGR_ROUTE_CHECK)
 BOOL SGRObserveImage(UIImageView *view, void (^changed)(UIImageView *view)) { return NO; }
 #endif
 UIView *SGRFindByIdentifier(UIView *root, NSString *identifier, const void *cacheKey) { return nil; }
@@ -105,7 +105,9 @@ void SGRPlayerPaintCover(UIView *stack) {}
 BOOL SGRPlayerAccentLike(UIColor *color) { return [color isEqual:UIColor.greenColor]; }
 UIImage *SGRAccentTintedImage(UIImage *image, UIColor *override) { return image; }
 SGRAccentToken *SGRAccentImageSource(UIImage *image) { return nil; }
+#ifndef SGR_ROUTE_CHECK
 UIColor *SGRPlayerImageInk(UIImage *image) { return nil; }
+#endif
 #endif
 void SGRPlayerShowQueue(UIView *from, BOOL fromBar) {}
 

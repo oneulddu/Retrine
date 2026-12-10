@@ -52,13 +52,15 @@ void SGRSetPlayerLineSmall(BOOL small) {
 }
 static void placeLine(void);
 
-static char kLineKey, kStackKey, kTitleKey;
+static char kLineKey, kStackKey, kTitleKey, kHostPlaceRefreshKey, kPreviewMarginRefreshKey;
 static __weak UIView *sg_host;              // SPTNowPlayingView
-static BOOL sg_lineInactive;
-static NSHashTable<UIView *> *sg_deferredMargins;
-static BOOL lineActive(void) {
-    return !sg_lineInactive && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+static BOOL lineActiveFor(UIView *view) {
+    return SGViewForegroundActive(view);
 }
+static BOOL lineActive(void) {
+    return SGViewForegroundActive(sg_host);
+}
+static void deferHostPlace(UIView *host);
 static __weak UIViewController *sg_floating; // the chips over the title (FloatingElementsUnit)
 #if SG_DRIVER
 static void flushChip(BOOL leaving);
@@ -106,8 +108,8 @@ BOOL SGRPlayerLyricLineOn(void) {
 @implementation SGRLyricLineView {
     UILabel *_label;
     NSTimer *_timer;   // one-shot, armed again after every update
-    BOOL _running;     // in a window and Spotify in front: the timer runs
-    BOOL _inactive, _covered, _underQueue, _refreshAfterQueue;
+    BOOL _running;     // in a foreground-active window: the timer runs
+    BOOL _covered, _underQueue, _refreshAfterQueue, _pendingRestyle, _pendingLayout;
     UIView *_covers;
     NSArray<SGKaraokeLine *> *_source, *_ordered;
     BOOL _timed;
@@ -156,9 +158,7 @@ BOOL SGRPlayerLyricLineOn(void) {
     [self addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped)]];
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(queuePlaced:) name:SGRQueueSheetPlacedNotification object:nil];
-    [center addObserver:self selector:@selector(activity:) name:UIApplicationDidBecomeActiveNotification object:nil];
-    [center addObserver:self selector:@selector(activity:) name:UIApplicationWillResignActiveNotification object:nil];
-    [center addObserver:self selector:@selector(activity:) name:UIApplicationDidEnterBackgroundNotification object:nil];
+    [center addObserver:self selector:@selector(sceneActivityChanged:) name:SGSceneActivityDidChangeNotification object:nil];
     // Lyrics kept for the track, or the Lyrics page's Delay changed: the line and its portions are read again.
     [center addObserver:self selector:@selector(linesChanged) name:SGKaraokeLinesKeptNotification object:nil];
     [center addObserver:self selector:@selector(linesChanged) name:SGLyricsOffsetsDidChangeNotification object:nil];
@@ -193,6 +193,11 @@ BOOL SGRPlayerLyricLineOn(void) {
 
 // Changing translation settings immediately updates the reserved rows.
 - (void)lyricsTextChanged {
+    _restored = nil;
+    if (!SGViewForegroundActive(self)) {
+        _pendingRestyle = YES;
+        return;
+    }
     [self styleTranslation];
     placeLine();
     [self setNeedsLayout];
@@ -276,6 +281,11 @@ BOOL SGRPlayerLyricLineOn(void) {
 // Give UILabel exactly Spotify's text rectangle. The translation never pushes it upwards.
 - (void)layoutSubviews {
     [super layoutSubviews];
+    if (!SGViewForegroundActive(self)) {
+        _pendingLayout = YES;
+        return;
+    }
+    _pendingLayout = NO;
     CGRect bounds = self.bounds;
     _label.frame = CGRectMake(0, 0, bounds.size.width,
         bounds.size.height - (_translationShown ? [self translationHeight] : 0));
@@ -299,6 +309,11 @@ BOOL SGRPlayerLyricLineOn(void) {
 
 // The text size changed: the line is measured again for the room, and its portions for the new font.
 - (void)restyle {
+    if (!SGViewForegroundActive(self)) {
+        _pendingRestyle = YES;
+        return;
+    }
+    _pendingRestyle = NO;
     _label.font = [self font];
     [self styleTranslation];
     _portions = nil;
@@ -309,6 +324,10 @@ BOOL SGRPlayerLyricLineOn(void) {
 
 // A size change shows at once, rather than at the line's next portion.
 - (void)sizeChanged {
+    if (!SGViewForegroundActive(self)) {
+        _pendingRestyle = YES;
+        return;
+    }
     [self restyle];
     placeLine();
     if (_running) [self tick];
@@ -375,8 +394,8 @@ BOOL SGRPlayerLyricLineOn(void) {
     else [super observeValueForKeyPath:key ofObject:object change:change context:context];
 }
 
-- (void)activity:(NSNotification *)note {
-    _inactive = ![note.name isEqual:UIApplicationDidBecomeActiveNotification];
+- (void)sceneActivityChanged:(NSNotification *)note {
+    if (note.object && (!self.window || self.window.windowScene != note.object)) return;
     [self clock];
 }
 
@@ -411,10 +430,10 @@ BOOL SGRPlayerLyricLineOn(void) {
 // Runs while the line is in a window and Spotify is in front; stopped otherwise. Coming back starts it over, which
 // catches up with where the song went while it was away.
 - (void)clock {
-    BOOL run = self.window && !_inactive && !_covered && !_underQueue && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
-    if (run == _running) return;
-    _running = run;
+    BOOL run = SGViewForegroundActive(self) && !_covered && !_underQueue;
     if (!run) {
+        if (!_running) return;
+        _running = NO;
         [_timer invalidate];
         _timer = nil;
         _armed = NO;
@@ -422,7 +441,28 @@ BOOL SGRPlayerLyricLineOn(void) {
         if (self.superview == sg_host) watchLineChip(floatingWatchRootFor(sg_host));
         return;
     }
-    [self tick];
+    BOOL becameRunning = !_running;
+    _running = YES;
+    BOOL needsPlace = NO;
+    if (_pendingRestyle) {
+        _pendingRestyle = NO;
+        _label.font = [self font];
+        [self styleTranslation];
+        _portions = nil;
+        _pendingLayout = YES;
+        needsPlace = YES;
+    }
+    if (becameRunning) {
+        [self tick];
+    } else if (needsPlace) {
+        placeLine();
+        [self tick];
+    }
+    if (_pendingLayout) {
+        _pendingLayout = NO;
+        [self setNeedsLayout];
+        [self.superview setNeedsLayout];
+    }
 }
 
 // The next update, one shot, at the next portion or line the line being sung turns over at. Nothing nearer than
@@ -506,7 +546,7 @@ BOOL SGRPlayerLyricLineOn(void) {
 }
 
 - (void)tick {
-    if (!_running || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    if (!_running || !SGViewForegroundActive(self)) return;
     [self watchCovers:SGRPlayerCoverList()];
     _obscured = SGRPlayerPageOpen() || (_covers && _covers.alpha <= 0.01);
     if (_obscured) {
@@ -1211,18 +1251,31 @@ static void scheduleFloatingHostRefresh(void) {
     });
 }
 
+static void deferHostPlace(UIView *host) {
+    if (!host) return;
+    SGViewDeferRefresh(host, &kHostPlaceRefreshKey, ^(UIView *h) {
+        if (h != sg_host) return;
+        refreshFloatingHost();
+    });
+}
+
 static void refreshFloatingHost(void) {
-    if (!sg_host || !lineActive()) return;
+    UIView *host = sg_host;
+    if (!host) return;
+    if (!lineActiveFor(host)) {
+        deferHostPlace(host);
+        return;
+    }
     if (sg_reconcilingFloating || sg_placingLine) {
         sg_floatingRefreshFollowUp = YES;
         return;
     }
-    if (playerHostCovered(sg_host)) {
-        if (sg_suppressedFloating.count > 0) reconcileFloatingControls(sg_host);
+    if (playerHostCovered(host)) {
+        if (sg_suppressedFloating.count > 0) reconcileFloatingControls(host);
         return;
     }
     if (SGRPlayerLyricLineOn()) placeLine();
-    else refreshEmptyStrip(sg_host);
+    else refreshEmptyStrip(host);
 }
 
 static BOOL fireLiveVideoSwitch(UIControl *control, UIView *unit) {
@@ -1452,7 +1505,7 @@ static void refreshVideoSurfaceFor(UIView *surface) {
 }
 
 static CALayer *floatingWatchRootFor(UIView *host) {
-    if (!host || !lineActive() || playerHostCovered(host)) return nil;
+    if (!host || !lineActiveFor(host) || playerHostCovered(host)) return nil;
     UIView *unit = resolveLiveFloatingUnit(host);
     if (!floatingUnitAttached(host, unit)) return nil;
     SGRLyricLineView *line = SGRPlayerLyricLineOn() ? objc_getAssociatedObject(host, &kLineKey) : nil;
@@ -1464,7 +1517,11 @@ static CALayer *floatingWatchRootFor(UIView *host) {
 // Reconciles target floating pills and restores the artwork's ordinary square whenever
 // nothing else paints in FloatingElementsUnit.
 static void refreshEmptyStrip(UIView *host) {
-    if (!lineActive()) return;
+    if (host && !lineActiveFor(host)) {
+        deferHostPlace(host);
+        return;
+    }
+    if (host) SGViewClearPendingRefresh(host, &kHostPlaceRefreshKey);
     BOOL suppressed = reconcileFloatingControls(host);
     UIView *unit = resolveLiveFloatingUnit(host);
     BOOL empty = NO;
@@ -1609,14 +1666,23 @@ static void keepRoomUnderCover(UIView *host) {
 // A cover or a preview in the player laid out: the line follows the cover, or the cover keeps its room.
 static void coverLaidOut(UIView *view) {
     UIView *host = sg_host;
-    if (!host || !lineActive() || SGRPlayerReservingCover() || ![view isDescendantOfView:host]) return;
+    if (!host || SGRPlayerReservingCover() || ![view isDescendantOfView:host]) return;
+    if (!lineActiveFor(host)) {
+        deferHostPlace(host);
+        return;
+    }
     if (SGRPlayerLyricLineOn()) placeLine();
     else keepRoomUnderCover(host);
 }
 
 static void placeLine(void) {
     UIView *host = sg_host;
-    if (!host || !lineActive() || !SGRPlayerLyricLineOn() || sg_placingLine) return;
+    if (!host || !SGRPlayerLyricLineOn() || sg_placingLine) return;
+    if (!lineActiveFor(host)) {
+        deferHostPlace(host);
+        return;
+    }
+    SGViewClearPendingRefresh(host, &kHostPlaceRefreshKey);
     sg_placingLine = YES; // Reserving or releasing a tilt synchronously lays it out again.
     SGRLyricLineView *line = objc_getAssociatedObject(host, &kLineKey);
     if (!line) {
@@ -1709,7 +1775,10 @@ static void placeLine(void) {
 
 void SGRPlayerLyricClipChanged(void) {
     if (SGRPlayerLyricLineOn()) placeLine();
-    else if (sg_host && lineActive()) keepRoomUnderCover(sg_host);
+    else if (sg_host) {
+        if (lineActiveFor(sg_host)) keepRoomUnderCover(sg_host);
+        else deferHostPlace(sg_host);
+    }
 }
 
 CGRect SGRPlayerVisibleClipLineIn(UIView *view) {
@@ -1730,13 +1799,14 @@ CGRect SGRPlayerLyricLineIn(UIView *view) {
 // trailing to the column's, 9.2.0), the column's own distance from the player's side counted as where its content
 // starts. Only where the column runs from side to side: a column of a wide player has no title under it to start with.
 static void holdPreviewMargin(UIView *preview, UIView *host) {
-    if (!host) return;
-    if (!lineActive()) {
-        if (!sg_deferredMargins) sg_deferredMargins = [NSHashTable weakObjectsHashTable];
-        [sg_deferredMargins addObject:preview];
+    if (!host || ![preview isDescendantOfView:host]) return;
+    if (!SGViewForegroundActive(preview) || !SGViewForegroundActive(host)) {
+        SGViewDeferRefresh(preview, &kPreviewMarginRefreshKey, ^(UIView *p) {
+            [p setNeedsLayout];
+        });
         return;
     }
-    if (![preview isDescendantOfView:host]) return;
+    SGViewClearPendingRefresh(preview, &kPreviewMarginRefreshKey);
     UIView *column = preview.superview;
     if (!column || column.bounds.size.width <= 0 || !host.window) return;
     CGRect inHost = [host convertRect:column.bounds fromView:column];
@@ -1824,6 +1894,7 @@ static void watchPreviewTaps(UIView *preview) {
 - (void)didMoveToWindow {
     %orig;
     watchPreviewTaps((UIView *)self);
+    SGViewFlushPendingRefresh((UIView *)self, &kPreviewMarginRefreshKey);
 }
 - (void)layoutSubviews {
     %orig;
@@ -1836,6 +1907,7 @@ static void watchPreviewTaps(UIView *preview) {
 - (void)didMoveToWindow {
     %orig;
     watchPreviewTaps((UIView *)self);
+    SGViewFlushPendingRefresh((UIView *)self, &kPreviewMarginRefreshKey);
 }
 - (void)layoutSubviews {
     %orig;
@@ -1876,6 +1948,10 @@ static void watchPreviewTaps(UIView *preview) {
     sg_detachedHost = nil;
     if (sg_host != host && SGRPlayerLyricLineOn()) flushChip(YES);
     sg_host = host;
+    if (!lineActiveFor(host)) {
+        deferHostPlace(host);
+        return;
+    }
     if (SGRPlayerLyricLineOn()) placeLine(); else refreshEmptyStrip(host);
 }
 %end
@@ -2319,14 +2395,17 @@ static void installPrimarySwitchHooks(void) {
     [NSNotificationCenter.defaultCenter addObserverForName:SGRPlayerTitleMenuDidUpdateNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
         refreshFloatingHost();
     }];
-    for (NSString *name in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification, UIApplicationDidBecomeActiveNotification])
-        [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
-            sg_lineInactive = ![note.name isEqual:UIApplicationDidBecomeActiveNotification];
-            if (sg_lineInactive) { watchLineChip(nil); watchVideoSurfaces(nil, NO); return; }
-            for (UIView *preview in sg_deferredMargins) [preview setNeedsLayout];
-            sg_deferredMargins = nil;
-            refreshFloatingHost();
-        }];
+    [NSNotificationCenter.defaultCenter addObserverForName:SGSceneActivityDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        UIView *host = sg_host;
+        if (note.object && host && (!host.window || host.window.windowScene != note.object)) return;
+        if (!lineActiveFor(host)) {
+            watchLineChip(nil);
+            watchVideoSurfaces(nil, NO);
+            if (host && (!SGRPlayerLyricLineOn() || !objc_getAssociatedObject(host, &kLineKey))) {
+                deferHostPlace(host);
+            }
+        }
+    }];
     %init(SGRLyricPreviewLayout);
     if (SGRPlayerLyricLineOn()) {
 #if SG_DRIVER

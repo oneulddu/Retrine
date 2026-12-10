@@ -224,7 +224,7 @@ static void lyrics(SGLyricsRequestContext *context, NSString *song, NSString *ar
                 if (authError(root, status)) return @{@"authError": @YES};
                 SGLyricsResult *result = status == 200 ? SGDeezerResult(root) : nil;
                 id errors = SGLyricsField(root, @"errors");
-                BOOL failed = status == 200 && (![root isKindOfClass:NSDictionary.class] ||
+                BOOL failed = status != 200 || (![root isKindOfClass:NSDictionary.class] ||
                     SGLyricsField(SGLyricsField(root, @"data"), @"track") == NSNull.null ||
                     ([errors isKindOfClass:NSArray.class] && [errors count]));
                 NSMutableDictionary *parsed = [NSMutableDictionary dictionaryWithCapacity:2];
@@ -244,6 +244,7 @@ static void lyrics(SGLyricsRequestContext *context, NSString *song, NSString *ar
                 }
                 SGLyricsResult *result = parsed[@"result"];
                 if ([parsed[@"failed"] boolValue]) [context noteFailure:YES];
+                else if (!result && !context.failed) context.definiteMiss = YES;
                 SGLog(@"deezer: %lu lines", (unsigned long)result.karaokeLines.count);
                 done(result);
             });
@@ -274,7 +275,7 @@ void SGDeezerAskWith(NSString *arl, SGLyricsQuery *query, void (^done)(SGLyricsR
             id root = status == 200 ? json(data) : nil;
             id list = SGLyricsField(root, @"data");
             BOOL validList = [list isKindOfClass:NSArray.class];
-            BOOL malformed = status == 200 && !validList;
+            BOOL malformed = status != 200 || !validList;
             BOOL empty = validList && ![list count];
             NSString *song = validList ? songFor(root, wantedTitle, wantedArtist, wantedSeconds) : nil;
             NSMutableDictionary *parsed = [NSMutableDictionary dictionaryWithCapacity:3];
@@ -288,7 +289,11 @@ void SGDeezerAskWith(NSString *arl, SGLyricsQuery *query, void (^done)(SGLyricsR
             if ([parsed[@"empty"] boolValue])
                 query.requestContext.emptyNameSearch = ^(SGLyricsQuery *again, void (^answer)(SGLyricsResult *)) { SGDeezerAskWith(arl, again, answer); };
             NSString *song = parsed[@"song"];
-            if (!song) { done(nil); return; }
+            if (!song) {
+                if (![parsed[@"malformed"] boolValue] && ![parsed[@"empty"] boolValue]) query.requestContext.definiteMiss = YES;
+                done(nil);
+                return;
+            }
             lyrics(query.requestContext, song, arl, generation, NO, done);
         });
     });

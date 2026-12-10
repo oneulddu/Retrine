@@ -1,4 +1,5 @@
 #import <CoreImage/CoreImage.h>
+#include <stdatomic.h>
 #import "Core/SGCore.h"
 #import "SGRFluid.h"
 #import "SGRField.h"
@@ -318,6 +319,7 @@ NSData *SGRFluidGradeTable(int side) {
     UIImage *_source;
     NSUInteger _generation;
     BOOL _moving;
+    BOOL _inactive, _zoomStale;
     BOOL _turning;   // the copies' turns are running (moving, and Smooth is not showing)
     CFTimeInterval _since, _elapsed;   // _elapsed in turns at the standard speed
     CGFloat _rate, _warp;              // Speed and Warp as factors, read when the copies are laid out or started
@@ -326,7 +328,33 @@ NSData *SGRFluidGradeTable(int side) {
     BOOL _gpuShown;           // its first frame is on screen and the copies are hidden
     BOOL _gpuFailed;
     BOOL _requestedHidden, _preparing, _awaitingCoveredBlur, _deferredPrepare, _reblurPending;
-    id _activeObserver;
+}
+
+static _Atomic BOOL sg_fluidAppResigned;
+static NSHashTable<SGRFluidLayer *> *sg_liveFluidLayers;
+
+static void runFluidOnMain(dispatch_block_t work) {
+    if (NSThread.isMainThread) work();
+    else dispatch_async(dispatch_get_main_queue(), work);
+}
+
++ (void)load {
+    sg_liveFluidLayers = [NSHashTable weakObjectsHashTable];
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    for (NSNotificationName name in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification]) {
+        [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
+            atomic_store(&sg_fluidAppResigned, YES);
+            runFluidOnMain(^{
+                for (SGRFluidLayer *live in sg_liveFluidLayers.allObjects) [live activityChanged];
+            });
+        }];
+    }
+    [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        atomic_store(&sg_fluidAppResigned, NO);
+        runFluidOnMain(^{
+            for (SGRFluidLayer *live in sg_liveFluidLayers.allObjects) [live activityChanged];
+        });
+    }];
 }
 
 - (instancetype)init {
@@ -354,17 +382,53 @@ NSData *SGRFluidGradeTable(int side) {
     // Posted on the main thread by the Player page's sliders, so the change applies at once.
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(settingsChanged:)
         name:SGRFluidSettingsDidChangeNotification object:nil];
-    __weak SGRFluidLayer *weakSelf = self;
-    _activeObserver = [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
-        object:nil queue:nil usingBlock:^(NSNotification *note) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [weakSelf resumePreparation]; });
-        }];
+    [sg_liveFluidLayers addObject:self];
     return self;
 }
 
 - (void)dealloc {
-    if (_activeObserver) [NSNotificationCenter.defaultCenter removeObserver:_activeObserver];
     [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (BOOL)isFrontActive {
+    return !_inactive && !atomic_load(&sg_fluidAppResigned) && SGRArtworkAppIsActive();
+}
+
+- (BOOL)inactive {
+    return _inactive;
+}
+
+- (void)setInactive:(BOOL)inactive {
+    if (inactive == _inactive) return;
+    _inactive = inactive;
+    [self activityChanged];
+}
+
+- (void)activityChanged {
+    BOOL active = [self isFrontActive];
+    if (!active) {
+        if (_turning) [self stop];
+        if (_preparing || (_gpuShown && !_gpu.hasPresentedCover)) {
+            ++_generation;
+            _preparing = NO;
+            _deferredPrepare = _awaitingCoveredBlur = YES;
+        }
+        _gpu.held = YES;
+        _gpu.moving = NO;
+        return;
+    }
+    if (_zoomStale) {
+        _zoomStale = NO;
+        CGFloat zoom = _moving ? 1 : kHeldZoom;
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        _canvas.transform = CATransform3DMakeScale(zoom, zoom, 1);
+        [CATransaction commit];
+    }
+    _gpu.held = self.hidden || _awaitingCoveredBlur || SGRFluidRendererChosen() != SGRFluidRendererSmooth;
+    _gpu.moving = _moving;
+    [self updateCopies];
+    [self resumePreparation];
 }
 
 - (void)contrastChanged {
@@ -380,7 +444,7 @@ NSData *SGRFluidGradeTable(int side) {
 }
 
 - (void)resumePreparation {
-    if (_deferredPrepare && !_requestedHidden && SGRArtworkAppIsActive()) [self prepareArtworkAnimated:NO];
+    if (_deferredPrepare && !_requestedHidden && [self isFrontActive]) [self prepareArtworkAnimated:NO];
 }
 
 // Warp is how far from the middle the smaller copies sit, and how much they show (opaque at the standard 100 %): at
@@ -401,10 +465,10 @@ NSData *SGRFluidGradeTable(int side) {
     [self setNeedsLayout];
     [self applyRenderer];
     [self updateCopies];
-    if (_backdropChanged && !self.hidden) _backdropChanged(0);
+    if (_backdropChanged && !self.hidden && [self isFrontActive]) _backdropChanged(0);
     SGRFluidSetting setting = [note.object integerValue];
     if (note.object && (setting == SGRFluidSpeed || setting == SGRFluidWarp || setting == SGRFluidGrain)) return;
-    if (note.object && _preparing && !_requestedHidden && SGRArtworkAppIsActive()) _reblurPending = YES;
+    if (note.object && _preparing && !_requestedHidden && [self isFrontActive]) _reblurPending = YES;
     else [self reblur];
 }
 
@@ -431,8 +495,8 @@ NSData *SGRFluidGradeTable(int side) {
             SGRFluidLayer *layer = weakSelf;
             if (layer && layer->_gpu == weakGPU && layer->_gpuShown && layer.backdropChanged) layer.backdropChanged(0);
         };
-        _gpu.held = self.hidden || _awaitingCoveredBlur;
-        _gpu.moving = _moving;
+        _gpu.held = self.hidden || _awaitingCoveredBlur || ![self isFrontActive];
+        _gpu.moving = _moving && [self isFrontActive];
         [self setNeedsLayout];
         _gpuFailed = NO;
     } else if (!smooth && _gpu) {
@@ -476,14 +540,14 @@ NSData *SGRFluidGradeTable(int side) {
 }
 
 - (void)updateCopies {
-    BOOL turn = _moving && !_gpuShown;
+    BOOL turn = _moving && !_gpuShown && [self isFrontActive];
     if (turn && !_turning) [self start];
     else if (!turn && _turning) [self stop];
 }
 
 - (void)setHidden:(BOOL)hidden {
     _requestedHidden = hidden;
-    BOOL active = SGRArtworkAppIsActive();
+    BOOL active = [self isFrontActive];
     if ((hidden || !active) && (_preparing || (_gpuShown && !_gpu.hasPresentedCover))) {
         ++_generation;
         _preparing = NO;
@@ -496,7 +560,7 @@ NSData *SGRFluidGradeTable(int side) {
     // keep the GPU held and the old artwork concealed until the new copies are ready.
     BOOL keepSnapshot = _deferredPrepare && !self.hidden && !active;
     [super setHidden:hidden || (_awaitingCoveredBlur && !keepSnapshot)];
-    _gpu.held = self.hidden || _awaitingCoveredBlur || SGRFluidRendererChosen() != SGRFluidRendererSmooth;
+    _gpu.held = self.hidden || _awaitingCoveredBlur || !active || SGRFluidRendererChosen() != SGRFluidRendererSmooth;
     if (!hidden) [self resumePreparation];
 }
 
@@ -505,7 +569,7 @@ NSData *SGRFluidGradeTable(int side) {
 }
 
 - (BOOL)artworkMoving {
-    return _source && !self.hidden && (_gpuShown ? _gpu.rendering : _moving);
+    return _source && !self.hidden && [self isFrontActive] && (_gpuShown ? _gpu.rendering : _moving);
 }
 
 - (void)setVisibleRect:(CGRect)rect {
@@ -588,7 +652,7 @@ NSData *SGRFluidGradeTable(int side) {
 - (void)prepareArtworkAnimated:(BOOL)animated {
     _reblurPending = NO;
     NSUInteger generation = ++_generation;
-    _deferredPrepare = _requestedHidden || !SGRArtworkAppIsActive();
+    _deferredPrepare = _requestedHidden || ![self isFrontActive];
     if (_deferredPrepare) {
         _preparing = NO;
         _awaitingCoveredBlur = YES;
@@ -628,7 +692,7 @@ NSData *SGRFluidGradeTable(int side) {
             SGRFluidLayer *layer = weakSelf;
             if (!layer || generation != layer->_generation) return;
             layer->_preparing = NO;
-            if (layer->_requestedHidden || !SGRArtworkAppIsActive() || layer->_reblurPending ||
+            if (layer->_requestedHidden || ![layer isFrontActive] || layer->_reblurPending ||
                 smooth != (SGRFluidRendererChosen() == SGRFluidRendererSmooth) ||
                 (gpuOnly && (!layer->_gpuShown || layer->_awaitingCoveredBlur || layer.hidden))) {
                 [layer reblur];
@@ -708,8 +772,14 @@ NSData *SGRFluidGradeTable(int side) {
 - (void)setMoving:(BOOL)moving {
     if (moving == _moving) return;
     _moving = moving;
-    _gpu.moving = moving;
+    BOOL active = [self isFrontActive];
+    _gpu.moving = moving && active;
     [self updateCopies];
+    if (!active) {
+        _zoomStale = YES;
+        return;
+    }
+    _zoomStale = NO;
     // Flowing at its own size, held a quarter larger, eased over kSettle as the Music app's backdrop goes.
     CGFloat zoom = moving ? 1 : kHeldZoom;
     [CATransaction begin];

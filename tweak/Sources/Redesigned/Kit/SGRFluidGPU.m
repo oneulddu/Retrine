@@ -493,6 +493,8 @@ static id<MTLTexture> target(NSUInteger width, NSUInteger height) {
         name:UIApplicationDidBecomeActiveNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resigning)
         name:UIApplicationWillResignActiveNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(resigning)
+        name:UIApplicationDidEnterBackgroundNotification object:nil];
     // Hold the work while the player opens or closes, and resume its clock only after the transition has finished.
     SGRObservePlayerTransition(self, ^(id owner) { [owner update]; });
     return self;

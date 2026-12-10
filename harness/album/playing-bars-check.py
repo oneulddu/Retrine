@@ -54,11 +54,17 @@ def main():
                     ("ordinal-layout", "cold-ordinal", "-spotifyglass.redesign.album.trackNumbers", "YES",
                      "-spotifyglass.redesign.album.hide.trackArtists", "NO", "-spotifyglass.redesign.album.playCounts.place", "0"),
                     ("ordinal-layout", "duplicate-uri", "-spotifyglass.redesign.album.trackNumbers", "YES"),
+                    ("ordinal-layout", "two-digits", "emoji-title", "-spotifyglass.redesign.album.trackNumbers", "YES"),
+                    ("ordinal-layout", "no-index", "-spotifyglass.redesign.album.trackNumbers", "YES"),
+                    ("ordinal-layout", "indented-title", "-spotifyglass.redesign.album.trackNumbers", "YES"),
                     ("ordinal-layout", "two-digits", "rtl", "-spotifyglass.redesign.album.trackNumbers", "YES",
                      "ordinal-count", "-spotifyglass.redesign.album.playCounts.place", "1")]
                 for options in cases:
                     if page == "album":
                         options = (*options, "-spotifyglass.redesign.album.motion", "NO")
+                    if "rtl" in options:
+                        # The rows' own direction, which the page's forced one does not reach.
+                        options = (*options, "-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES")
                     result = subprocess.run(["python3", "harness/sim-launch.py", "--timeout", "60", "--terminate-running-process",
                                              device, f"com.vojta.{page}harness", "playing-bars", *options],
                                             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

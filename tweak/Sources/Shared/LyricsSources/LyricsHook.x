@@ -260,7 +260,7 @@ static NSData *amendedCardList(NSData *body, NSString *track) {
         sectionTemplate(section.payload);
         return body;
     }
-    if (!SGLyricsMayHave(track)) return body;
+    if (!sg_everyTrack || !SGLyricsMayHave(track)) return body;
     NSMutableData *amended = [SGPBSerialize(@[SGPBBytes(1, lyricsSection(track))]) mutableCopy];
     [amended appendData:structure.payload];
     structure.payload = amended;
@@ -324,7 +324,7 @@ static SGLyricsTaskState *classify(NSURLSessionTask *task, NSURLResponse *respon
     state.status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
     NSString *cardTrack = cards ? cardListTrack(urlOf(task)) : nil;
     if (cardTrack) {
-        if (state.status != 200) return nil;
+        if (state.status != 200 || !sg_everyTrack) return nil;
         state.kind = SGLyricsTaskCardList;
         state.track = cardTrack;
         state.body = [NSMutableData data];
@@ -378,7 +378,7 @@ static void answerMissing(id delegate, NSURLSession *session, NSURLSessionDataTa
     NSData *page = decide(state.track, chain, nil, state.donor, nil);
     if (!page) {
         SGLog(@"lyrics: no source has lyrics for %@ either, it ends in Spotify's own %ld", state.track, (long)state.status);
-        @synchronized (state) { state.dropping = NO; }
+        if (!state.donor) { @synchronized (state) { state.dropping = NO; } }
         forward(response, handler);
         return;
     }

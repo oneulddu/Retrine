@@ -2750,7 +2750,8 @@ static void loadLyrics(void) {
         UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
         !CGRectIsEmpty(SGRVisibleRectInWindow(duration.view))), ^{ [self runRailTailChecks]; });
     else if ([scenario() hasPrefix:@"sponsorblock"]) afterState(PLAYER_GATE(duration.view.window), ^{ [self runSponsorBlockChecks]; });
-    else if ([scenario() isEqualToString:@"volumebar"]) afterState(PLAYER_GATE(duration.view.window), ^{ [self runVolumeBarChecks]; });
+    else if ([scenario() isEqualToString:@"volumebar"]) afterState(PLAYER_GATE(
+        UIApplication.sharedApplication.applicationState == UIApplicationStateActive && duration.view.window), ^{ [self runVolumeBarChecks]; });
     else if ([scenario() isEqualToString:@"visualiser"]) [self runVisualiserChecks];
     else if ([scenario() isEqualToString:@"autoviz"]) [self runAutoVisualiserChecks];
     else if ([scenario() isEqualToString:@"shuffle"]) [self runShuffleChecks];
@@ -7154,10 +7155,11 @@ static BOOL trackImagesHidden(UISlider *slider, BOOL hidden) {
 - (void)volumeChangesDuringDrags:(UIView *)row remote:(UISlider *)remote volume:(MPVolumeView *)volume {
     extern BOOL SGRHarnessConnectVolume;
     extern double SGRHarnessConnectLevel;
-    // MPVolumeView's slider, which the simulator does not make: a stand-in in its place, showing the system volume.
+    // MPVolumeView's slider on the simulator has an unavailable dataSource: place a stand-in ahead of it showing system volume.
     UISlider *local = [[UISlider alloc] initWithFrame:volume.bounds];
     [local setThumbImage:[UIImage new] forState:UIControlStateNormal];
-    [volume addSubview:local];
+    for (UIView *sub in volume.subviews) if ([sub isKindOfClass:UISlider.class]) sub.hidden = YES;
+    [volume insertSubview:local atIndex:0];
     CGPoint (^far)(UISlider *) = ^CGPoint(UISlider *slider) {
         CGRect track = [slider trackRectForBounds:slider.bounds];
         return [slider convertPoint:CGPointMake(CGRectGetMaxX(track) - 4, CGRectGetMidY(slider.bounds)) toView:self.window];
@@ -7208,7 +7210,12 @@ static BOOL trackImagesHidden(UISlider *slider, BOOL hidden) {
                 step:@"a Connect level reported during a drag stays, the drag going on from it"
               detail:[NSString stringWithFormat:@"%.3f before the report, %.3f after the drag (want %.3f), device %.3f", before, remote.value, want, SGRHarnessConnectLevel]];
     });
-    drag(local, ^{ connect(NO, 0); local.value = 0.5; }, ^{
+    drag(local, ^{
+        connect(NO, 0);
+        for (UIView *sub in volume.subviews) if ([sub isKindOfClass:UISlider.class] && sub != local) sub.hidden = YES;
+        [volume insertSubview:local atIndex:0];
+        local.value = 0.5;
+    }, ^{
         before = local.value;
         local.value = 0.9;
     }, ^{
@@ -7231,6 +7238,142 @@ static BOOL trackImagesHidden(UISlider *slider, BOOL hidden) {
     [script addObject:@[PLAYER_GATE(!heldRail(remote) && !heldRail(local)), ^{
         [self expect:trackImagesHidden(remote, NO) && trackImagesHidden(local, NO) step:@"no held rail left, the tracks shown"
               detail:[NSString stringWithFormat:@"Connect shown %d, this iPhone's shown %d", trackImagesHidden(remote, NO), trackImagesHidden(local, NO)]];
+        // Settled child layout must not invalidate the parent row again when slider geometry is unchanged.
+        [row layoutIfNeeded];
+        static NSUInteger rowInvalidations, rowRefreshes;
+        rowInvalidations = 0;
+        rowRefreshes = 0;
+        Method setNeeds = class_getInstanceMethod(row.class, @selector(setNeedsLayout));
+        IMP origSetNeeds = method_getImplementation(setNeeds);
+        IMP countingSetNeeds = imp_implementationWithBlock(^(UIView *v) {
+            if (v == row) rowInvalidations++;
+            ((void (*)(id, SEL))origSetNeeds)(v, @selector(setNeedsLayout));
+        });
+        Method refreshM = class_getInstanceMethod(row.class, NSSelectorFromString(@"refreshVolume"));
+        IMP origRefresh = method_getImplementation(refreshM);
+        IMP countingRefresh = imp_implementationWithBlock(^(UIView *v) {
+            if (v == row) rowRefreshes++;
+            ((void (*)(id, SEL))origRefresh)(v, NSSelectorFromString(@"refreshVolume"));
+        });
+        method_setImplementation(setNeeds, countingSetNeeds);
+        method_setImplementation(refreshM, countingRefresh);
+        [volume layoutSubviews];
+        [volume layoutSubviews];
+        NSUInteger settledInvalidations = rowInvalidations;
+        NSUInteger settledRefreshes = rowRefreshes;
+        // Inactive Connect and route updates must not refresh or invalidate the row until reactivation.
+        connect(YES, 0.35);
+        [row layoutIfNeeded];
+        rowInvalidations = 0;
+        rowRefreshes = 0;
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        [center postNotificationName:UIApplicationWillResignActiveNotification object:nil];
+        SGRHarnessConnectVolume = YES;
+        SGRHarnessConnectLevel = 0.85;
+        [center postNotificationName:SGRConnectVolumeChangedNotification object:nil];
+        [center postNotificationName:AVAudioSessionRouteChangeNotification object:nil];
+        [volume layoutSubviews];
+        float inactiveLevel = remote.value;
+        NSUInteger inactiveInvalidations = rowInvalidations;
+        NSUInteger inactiveRefreshes = rowRefreshes;
+        rowRefreshes = 0;
+        [center postNotificationName:UIApplicationDidBecomeActiveNotification object:nil];
+        [row layoutIfNeeded];
+        float revealedLevel = remote.value;
+        NSUInteger revealedRefreshes = rowRefreshes;
+        method_setImplementation(setNeeds, origSetNeeds);
+        method_setImplementation(refreshM, origRefresh);
+        imp_removeBlock(countingSetNeeds);
+        imp_removeBlock(countingRefresh);
+        [self expect:settledInvalidations == 0 && settledRefreshes == 0 && inactiveInvalidations == 0 && inactiveRefreshes <= 1 && revealedRefreshes >= 1
+                     && fabs(inactiveLevel - 0.35f) < 0.02f && fabs(revealedLevel - 0.85f) < 0.02f
+                step:@"settled child layout is quiet and inactive volume/route updates defer until activation"
+              detail:[NSString stringWithFormat:@"settled=(%lu,%lu) inactive=(%lu,%lu) revealRefreshes=%lu whileInactive=%.2f onReveal=%.2f",
+                      (unsigned long)settledInvalidations, (unsigned long)settledRefreshes,
+                      (unsigned long)inactiveInvalidations, (unsigned long)inactiveRefreshes,
+                      (unsigned long)revealedRefreshes, inactiveLevel, revealedLevel]];
+
+        // B2-1: replacing/moving MPVolumeView's slider while inactive without a route event must trigger one row layout
+        // on return so speaker glyphs align and followDrags:/held rail attach to the replacement slider.
+        connect(NO, 0);
+        for (UIView *sub in volume.subviews) if ([sub isKindOfClass:UISlider.class] && sub != local) sub.hidden = YES;
+        [volume insertSubview:local atIndex:0];
+        [row setNeedsLayout];
+        [row layoutIfNeeded];
+        UIView *quiet = [row valueForKey:@"quiet"], *loud = [row valueForKey:@"loud"];
+        CGFloat beforeGlyphY = quiet.center.y;
+        rowInvalidations = 0;
+        IMP countingSetNeeds2 = imp_implementationWithBlock(^(UIView *v) {
+            if (v == row) rowInvalidations++;
+            ((void (*)(id, SEL))origSetNeeds)(v, @selector(setNeedsLayout));
+        });
+        method_setImplementation(setNeeds, countingSetNeeds2);
+        [center postNotificationName:UIApplicationWillResignActiveNotification object:nil];
+        [local removeFromSuperview];
+        UISlider *replacement = [[UISlider alloc] initWithFrame:CGRectOffset(volume.bounds, 0, 6)];
+        [replacement setThumbImage:[UIImage new] forState:UIControlStateNormal];
+        [volume insertSubview:replacement atIndex:0];
+        [volume layoutSubviews];
+        NSUInteger inactiveReplaceInv = rowInvalidations;
+        NSUInteger inactiveFollow = [replacement actionsForTarget:row forControlEvent:UIControlEventTouchDown].count;
+        CGFloat inactiveGlyphY = quiet.center.y;
+        [center postNotificationName:UIApplicationDidBecomeActiveNotification object:nil];
+        NSUInteger revealReplaceInv = rowInvalidations;
+        [row layoutIfNeeded];
+        method_setImplementation(setNeeds, origSetNeeds);
+        imp_removeBlock(countingSetNeeds2);
+        NSUInteger revealFollow = [replacement actionsForTarget:row forControlEvent:UIControlEventTouchDown].count;
+        CGFloat expectedMidY = CGRectGetMidY([volume convertRect:replacement.frame toView:row]);
+        CGFloat revealQuietY = quiet.center.y, revealLoudY = loud.center.y;
+        [replacement sendActionsForControlEvents:UIControlEventTouchDown];
+        BOOL replacementRailShown = heldRail(replacement) != nil;
+        [replacement sendActionsForControlEvents:UIControlEventTouchUpInside];
+        [self expect:inactiveReplaceInv == 0 && inactiveFollow == 0 && fabs(inactiveGlyphY - beforeGlyphY) < 0.01
+                     && revealReplaceInv == 1 && revealFollow > 0
+                     && fabs(revealQuietY - expectedMidY) < 0.5 && fabs(revealLoudY - expectedMidY) < 0.5
+                     && replacementRailShown
+                step:@"inactive slider replacement without route notice lays out once on return with aligned glyphs and held rail"
+              detail:[NSString stringWithFormat:@"inactiveInv=%lu inactiveFollow=%lu revealInv=%lu revealFollow=%lu quietY=%.1f loudY=%.1f wantY=%.1f rail=%d",
+                      (unsigned long)inactiveReplaceInv, (unsigned long)inactiveFollow,
+                      (unsigned long)revealReplaceInv, (unsigned long)revealFollow,
+                      revealQuietY, revealLoudY, expectedMidY, replacementRailShown]];
+
+        // B2-2: SGRVolumeRow.layoutSubviews while inactive defers sizeThatFits:, slider frames, and glyph frames until active.
+        [row setNeedsLayout];
+        [row layoutIfNeeded];
+        CGRect origRowFrame = row.frame, origVolFrame = volume.frame, origRemoteFrame = remote.frame;
+        CGRect origQuietFrame = quiet.frame, origLoudFrame = loud.frame;
+        static NSUInteger sizeFitsCalls;
+        sizeFitsCalls = 0;
+        Method sizeFitsM = class_getInstanceMethod(volume.class, @selector(sizeThatFits:));
+        IMP origSizeFits = method_getImplementation(sizeFitsM);
+        IMP countingSizeFits = imp_implementationWithBlock(^CGSize(UIView *v, CGSize size) {
+            if (v == volume) sizeFitsCalls++;
+            return ((CGSize (*)(id, SEL, CGSize))origSizeFits)(v, @selector(sizeThatFits:), size);
+        });
+        method_setImplementation(sizeFitsM, countingSizeFits);
+        [center postNotificationName:UIApplicationWillResignActiveNotification object:nil];
+        row.frame = CGRectMake(origRowFrame.origin.x, origRowFrame.origin.y, origRowFrame.size.width - 40, origRowFrame.size.height);
+        [row layoutSubviews];
+        NSUInteger inactiveSizeFits = sizeFitsCalls;
+        BOOL framesHeldInactive = CGRectEqualToRect(volume.frame, origVolFrame)
+                               && CGRectEqualToRect(remote.frame, origRemoteFrame)
+                               && CGRectEqualToRect(quiet.frame, origQuietFrame)
+                               && CGRectEqualToRect(loud.frame, origLoudFrame);
+        [center postNotificationName:UIApplicationDidBecomeActiveNotification object:nil];
+        [row layoutIfNeeded];
+        NSUInteger revealSizeFits = sizeFitsCalls;
+        BOOL framesUpdatedOnReveal = fabs(volume.frame.size.width - (origVolFrame.size.width - 40)) < 1.0
+                                  && CGRectEqualToRect(remote.frame, volume.frame)
+                                  && fabs(CGRectGetMaxX(loud.frame) - CGRectGetMaxX(row.bounds)) < 0.5;
+        method_setImplementation(sizeFitsM, origSizeFits);
+        imp_removeBlock(countingSizeFits);
+        row.frame = origRowFrame;
+        [self expect:inactiveSizeFits == 0 && framesHeldInactive && revealSizeFits >= 1 && framesUpdatedOnReveal
+                step:@"inactive row layout defers sizeThatFits:, slider frames, and glyph frames until activation"
+              detail:[NSString stringWithFormat:@"inactiveSizeFits=%lu held=%d revealSizeFits=%lu updated=%d volW=%.1f (was %.1f)",
+                      (unsigned long)inactiveSizeFits, framesHeldInactive, (unsigned long)revealSizeFits, framesUpdatedOnReveal,
+                      volume.frame.size.width, origVolFrame.size.width]];
         [self finishVolumeBar];
     }]];
     runScript(script, 0);

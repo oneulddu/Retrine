@@ -54,6 +54,7 @@ static UIImage *expected;
 @interface _TtC18Search_FeatureImpl29TouchCancellingCollectionView : UICollectionView
 @property(nonatomic) BOOL empty;
 @property(nonatomic, strong) UICollectionViewCell *first;
+@property(nonatomic, strong) UICollectionViewCell *suggestion;
 @end
 @implementation _TtC18Search_FeatureImpl29TouchCancellingCollectionView
 - (void)layoutSubviews {}
@@ -62,7 +63,9 @@ static UIImage *expected;
 - (NSInteger)numberOfSections { return 1; }
 - (NSInteger)numberOfItemsInSection:(NSInteger)s { return _empty ? 0 : 10; }
 - (UICollectionViewCell *)cellForItemAtIndexPath:(NSIndexPath *)path {
-    return path.section == 0 && path.item == 0 ? _first : nil;
+    if (path.section) return nil;
+    if (_suggestion) return path.item == 0 ? _suggestion : path.item == 1 ? _first : nil;
+    return path.item == 0 ? _first : nil;
 }
 @end
 
@@ -165,8 +168,40 @@ int main(void) { @autoreleasepool {
     take()(UIColor.blueColor);
     expectColor(list, UIColor.blueColor);
     page.accessibilityIdentifier = @"AutocompleteSERPViewController";
+    UICollectionViewCell *query = [_TtC12Element_List18CollectionViewCell new];
+    UIView *queryRow = [UIView new];
+    queryRow.accessibilityIdentifier = @"Components.UI.AutocompleteRowSearch";
+    [query.contentView addSubview:queryRow];
+    list.suggestion = query;
+    [list reloadData];
+    expected = b;
+    [list layoutSubviews];
+    take()(UIColor.greenColor);
+    expectColor(list, UIColor.greenColor);
+    [list reconfigureItemsAtIndexPaths:@[[NSIndexPath indexPathForItem:0 inSection:0]]];
+    expectColor(list, UIColor.greenColor);
+    UICollectionViewCell *next = [_TtC12Element_List18CollectionViewCell new];
+    Cover *nextCover = [Cover new];
+    [next.contentView addSubview:nextCover];
+    list.first = next;
     [list layoutSubviews];
     HARNESS_CHECK(!list.backgroundView);
+    expected = a;
+    nextCover.image = a;
+    take()(UIColor.redColor);
+    expectColor(list, UIColor.redColor);
+    list.first = row;
+    [list reloadData];
+    expected = b;
+    [list layoutSubviews];
+    take()(UIColor.greenColor);
+    [list reconfigureItemsAtIndexPaths:@[[NSIndexPath indexPathForItem:1 inSection:0]]];
+    HARNESS_CHECK(!list.backgroundView);
+    list.first = nil;
+    [list layoutSubviews];
+    HARNESS_CHECK(!list.backgroundView);
+    list.first = row;
+    list.suggestion = nil;
     page.accessibilityIdentifier = @"FilterSERPViewController";
     expected = b;
     [list layoutSubviews];

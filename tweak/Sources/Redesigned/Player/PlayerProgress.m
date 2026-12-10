@@ -154,23 +154,34 @@ static BOOL visible(UIView *view, BOOL *sticky) {
         held = hold;
         bindNext(self, discovering);
     }
-    if (hold) refreshPending = YES;
-    BOOL pause = hold || requested;
-    CAFrameRateRange range = self.requestedRange;
-    if (!discovering && !sticky && !pause && hasRail && slow && (!range.preferred || range.preferred > slowHz) &&
-        (!range.maximum || range.maximum > slowHz)) range = CAFrameRateRangeMake(slowHz, slowHz, slowHz);
+    BOOL rerun = NO;
     @synchronized (self) {
         if (invalidated) return;
+        if (hold) refreshPending = YES;
+        BOOL pause = hold || requested;
+        CAFrameRateRange range = self.requestedRange;
+        if (!discovering && !sticky && !pause && hasRail && slow &&
+            (!range.preferred || range.preferred > slowHz) &&
+            (!range.maximum || range.maximum > slowHz)) range = CAFrameRateRangeMake(slowHz, slowHz, slowHz);
         if (!CAFrameRateRangeIsEqualToRange(getRange(clock, @selector(preferredFrameRateRange)), range))
             setRange(clock, @selector(setPreferredFrameRateRange:), range);
+        if (getPause(clock, @selector(isPaused)) != pause)
+            setPause(clock, @selector(setPaused:), pause);
+        // Waiting for the next 20 Hz callback would expose up to 50 ms of stale UI. The callback
+        // reads the current playback position, not an accumulated tick count.
+        if (refreshPending && !pause && !discovering) {
+            refreshPending = NO;
+            id owner = target;
+            if (owner) {
+                firing = YES;
+                ((void (*)(id, SEL, id))objc_msgSend)(owner, @selector(displayLinkFired:), clock);
+                firing = NO;
+                rerun = changed && !invalidated;
+                changed = NO;
+            }
+        }
     }
-    if (getPause(clock, @selector(isPaused)) != pause) setPause(clock, @selector(setPaused:), pause);
-    // Waiting for the next 20 Hz callback would expose up to 50 ms of stale UI. The callback
-    // reads the current playback position, not an accumulated tick count.
-    if (refreshPending && !pause && !discovering) {
-        refreshPending = NO;
-        ((void (*)(id, SEL, id))objc_msgSend)(target, @selector(displayLinkFired:), clock);
-    }
+    if (rerun) [self update];
 }
 @end
 
@@ -281,7 +292,10 @@ static void hookClocks(Class cls) {
         if (l == settingFPS) { setRange(l, @selector(setPreferredFrameRateRange:), range); return; }
         SGRProgressClock *c = objc_getAssociatedObject(l, &kClock);
         if (!c) { setRange(l, @selector(setPreferredFrameRateRange:), range); return; }
-        c.requestedRange = range;
+        @synchronized (c) {
+            if (c->invalidated) { setRange(l, @selector(setPreferredFrameRateRange:), range); return; }
+            c.requestedRange = range;
+        }
         if (NSThread.isMainThread) [c update];
         else dispatch_async(dispatch_get_main_queue(), ^{ [c update]; });
     });
@@ -308,7 +322,11 @@ static void hookClocks(Class cls) {
     replace(cls, @selector(setPaused:), ^(CADisplayLink *l, BOOL pause) {
         SGRProgressClock *c = objc_getAssociatedObject(l, &kClock);
         if (!c) { setPause(l, @selector(setPaused:), pause); return; }
-        c->requested = pause;
+        @synchronized (c) {
+            if (c->invalidated) return;
+            c->requested = pause;
+            if (pause && !getPause(l, @selector(isPaused))) setPause(l, @selector(setPaused:), YES);
+        }
         dispatch_block_t apply = ^{
             if (c->invalidated) return;
             if (c->discovering) bindNext(c, YES);
@@ -332,10 +350,14 @@ static void hookClocks(Class cls) {
                 if (!CAFrameRateRangeIsEqualToRange(getRange(l, @selector(preferredFrameRateRange)), own))
                     setRange(l, @selector(setPreferredFrameRateRange:), own);
                 c->invalidated = YES;
+                c->refreshPending = NO;
+                invalidate(l, @selector(invalidate));
             }
         }
-        invalidate(l, @selector(invalidate));
-        if (alreadyInvalid) return;
+        if (alreadyInvalid) {
+            invalidate(l, @selector(invalidate));
+            return;
+        }
         dispatch_block_t detach = ^{
             bindNext(c, NO);
             c->link = nil;
@@ -390,9 +412,11 @@ static void installProgress(Class cls) {
     CADisplayLink *(*make)(Class, SEL, id, SEL) = (void *)class_getMethodImplementation(object_getClass(cls), factory);
     replace(object_getClass(cls), factory, ^CADisplayLink *(Class type, id target, SEL sel) {
         CADisplayLink *l = make(type, factory, target, sel);
-        if (sel != @selector(displayLinkFired:) || !NSThread.isMainThread) return l;
+        if (!NSThread.isMainThread || !target) return l;
         const char *name = class_getName(object_getClass(target));
-        if (!strstr(name, "NowPlaying_ElementsImpl") || !strstr(name, "WeakWrapper")) return l;
+        BOOL progressOwner = sel == @selector(displayLinkFired:) &&
+            strstr(name, "NowPlaying_ElementsImpl") && strstr(name, "WeakWrapper");
+        if (!progressOwner) return l;
         if (!clocks) hookClocks(cls);
         hookFire(object_getClass(target), sel);
         SGRProgressClock *c = [SGRProgressClock new];

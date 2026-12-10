@@ -74,6 +74,9 @@ static BOOL SGRPlayerLyricsFadeView(UIView *view, BOOL fits) {
 @implementation SPTVideoSurfaceImpl
 @end
 
+static BOOL sg_volumeResigned;
+static BOOL volumeAppIsActive(void) { return !sg_volumeResigned; }
+
 #include "volume-margins-production.inc"
 #include "volume-placement-production.inc"
 #include "volume-cover-production.inc"
@@ -961,6 +964,17 @@ static BOOL checkVideoClampAndChapterSlider(void) {
         sg_onScreen = NO;
         layoutQueue = nil;
     }
+    // While inactive, settle() must not queue extra layout turns.
+    layoutQueue = [NSMutableArray array];
+    sg_volumeResigned = YES;
+    UIView *inactiveStack = [UIView new], *inactiveRow = [UIView new];
+    settle(inactiveStack, inactiveRow, YES, CGRectMake(0, 100, 300, 36));
+    if (layoutQueue.count != 0) {
+        NSLog(@"FAIL inactive settle queued %lu turns", (unsigned long)layoutQueue.count);
+        ok = NO;
+    }
+    sg_volumeResigned = NO;
+    layoutQueue = nil;
     NSLog(@"%@ chapter slider & video clamp", ok ? @"PASS" : @"FAIL");
     return ok;
 }

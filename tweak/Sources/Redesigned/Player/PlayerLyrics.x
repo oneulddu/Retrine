@@ -99,6 +99,16 @@ static char kOverlayKey, kPlateKey, kTitleKey, kStackKey, kQueueKey, kQueuePageK
 static const CGFloat kLyricsOverBar = 3, kSungLineShare = 0.12;
 // The page over the cover is up: in the one column with the lines or the queue, in the two columns the lines picked.
 static BOOL sg_open;
+static char kLyricsHostRefreshKey, kLyricsPendingFlagsKey;
+typedef NS_OPTIONS(NSUInteger, SGRLyricsPending) {
+    SGRLyricsPendingReplace    = 1 << 0,
+    SGRLyricsPendingThumb      = 1 << 1,
+    SGRLyricsPendingArtwork    = 1 << 2,
+    SGRLyricsPendingTrackCheck = 1 << 3,
+    SGRLyricsPendingExitAlone  = 1 << 4,
+};
+static void deferLyricsHostRefresh(UIView *host, SGRLyricsPending flags);
+static void reconcileLyricsWatcher(void);
 // The one column's page shows the queue (SGRKeyPlayerQueueStyle's Apple Music style) rather than the lines: the same
 // thumbnail, title row and stage, the queue page (PlayerQueue.m) in the stage. Never set in the two columns.
 static BOOL sg_queuePage;
@@ -404,11 +414,18 @@ static BOOL keepsTitle(void) {
     [self addSubview:_thumb];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateRendering)
                                                name:SGRPlayerVisibilityDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sceneActivityChanged:)
+                                               name:SGSceneActivityDidChangeNotification object:nil];
     return self;
 }
 
+- (void)sceneActivityChanged:(NSNotification *)note {
+    if (note.object && (!self.window || self.window.windowScene != note.object)) return;
+    [self updateRendering];
+}
+
 - (void)updateRendering {
-    _lyrics.renderingSuspended = self.hidden || SGRPlayerLandscapeCovers(self.window);
+    _lyrics.renderingSuspended = self.hidden || !SGViewForegroundActive(self) || SGRPlayerLandscapeCovers(self.window);
 }
 
 - (void)setHidden:(BOOL)hidden {
@@ -425,6 +442,7 @@ static BOOL keepsTitle(void) {
 - (void)didMoveToWindow {
     [super didMoveToWindow];
     [self updateRendering];
+    if (self.superview) SGViewFlushPendingRefresh(self.superview, &kLyricsHostRefreshKey);
 }
 
 - (void)sgr_thumbTapped {
@@ -512,8 +530,13 @@ void SGRPlayerPreparePortraitLyricsForReveal(void) {
 }
 
 static void syncThumb(void) {
-    if (!sg_open && !sg_wide) return;
-    SGRPlayerLyricsOverlay *overlay = objc_getAssociatedObject(sg_host, &kOverlayKey);
+    UIView *host = sg_host;
+    if (!host || (!sg_open && !sg_wide)) return;
+    if (!SGViewForegroundActive(host)) {
+        deferLyricsHostRefresh(host, SGRLyricsPendingThumb);
+        return;
+    }
+    SGRPlayerLyricsOverlay *overlay = objc_getAssociatedObject(host, &kOverlayKey);
     overlay.cover.image = thumbPicture(NO);
 }
 
@@ -882,7 +905,7 @@ static BOOL mayCount(void) {
     UIView *host = sg_host;
     return !sg_wide && SGRLyricsHideMode() != SGRLyricsHideOff && sg_open && !sg_queuePage && !sg_alone && !sg_touching && host.window && state && !state.isPaused
         && !UIAccessibilityIsVoiceOverRunning()
-        && UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+        && SGViewForegroundActive(host);
 }
 
 // Whether the controls may fade as it runs out: not under a sheet, nor while Sing gets ready.
@@ -1543,7 +1566,13 @@ static void showSide(SGRPlayerLyricsOverlay *overlay, BOOL lyrics, BOOL animated
 }
 
 static void refreshSide(BOOL animated) {
-    SGRPlayerLyricsOverlay *overlay = objc_getAssociatedObject(sg_host, &kOverlayKey);
+    UIView *host = sg_host;
+    if (!host) return;
+    if (!SGViewForegroundActive(host)) {
+        deferLyricsHostRefresh(host, SGRLyricsPendingReplace);
+        return;
+    }
+    SGRPlayerLyricsOverlay *overlay = objc_getAssociatedObject(host, &kOverlayKey);
     if (sg_wide && overlay.superview) showSide(overlay, sideWantsLyrics(), animated);
 }
 
@@ -1684,7 +1713,7 @@ void SGRPlayerToggleQueuePage(void) {
 
 static void answerPreview(void) {
     if (!sg_pendingPreview || ![sg_pendingPreview.track isEqual:SGKaraokePlayingTrack()]) return;
-    if (!SGRPlayerLyricsOpen() && sg_host.window && SGRPlayerLyricsAvailable() && !coveredBySheet()) {
+    if (!SGRPlayerLyricsOpen() && SGViewForegroundActive(sg_host) && SGRPlayerLyricsAvailable() && !coveredBySheet()) {
         if (sg_wide) pickSide(SGRSidePickLyrics);
         else openLines(YES);
     }
@@ -1727,12 +1756,43 @@ static void answerLyricsOnOpen(UIView *host) {
     });
 }
 
+static void replace(void);
+
+static void deferLyricsHostRefresh(UIView *host, SGRLyricsPending flags) {
+    if (!host) return;
+    SGRLyricsPending current = [objc_getAssociatedObject(host, &kLyricsPendingFlagsKey) unsignedIntegerValue] | flags;
+    objc_setAssociatedObject(host, &kLyricsPendingFlagsKey, @(current), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    SGViewDeferRefresh(host, &kLyricsHostRefreshKey, ^(UIView *h) {
+        SGRLyricsPending pending = [objc_getAssociatedObject(h, &kLyricsPendingFlagsKey) unsignedIntegerValue];
+        objc_setAssociatedObject(h, &kLyricsPendingFlagsKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (h != sg_host || !SGViewForegroundActive(h)) return;
+        if (pending & SGRLyricsPendingExitAlone) setAlone(NO, NO);
+        if (pending & SGRLyricsPendingArtwork) {
+            answerPreview();
+            if (!sg_wide && wideIn(h)) [h setNeedsLayout];
+        }
+        if ((pending & (SGRLyricsPendingThumb | SGRLyricsPendingArtwork)) && (sg_open || sg_wide)) {
+            SGRPlayerLyricsOverlay *overlay = objc_getAssociatedObject(h, &kOverlayKey);
+            overlay.cover.image = thumbPicture(NO);
+        }
+        if (pending & SGRLyricsPendingReplace) {
+            replace();
+            SGRProgressVisibilityChanged();
+        }
+        if (pending & SGRLyricsPendingTrackCheck) reconcileLyricsWatcher();
+    });
+}
+
 // A layout pass, a new track or a turn of the phone: the state is put back where it belongs without
 // animating, since the frames it is measured from have just changed.
 static void replace(void) {
     UIView *host = sg_host;
     if (!host || sg_moving || sg_placingColumn) {   // a pass in the middle of the transition would cut it short
         syncFadedFloating();
+        return;
+    }
+    if (!SGViewForegroundActive(host)) {
+        deferLyricsHostRefresh(host, SGRLyricsPendingReplace);
         return;
     }
     if (wideIn(host)) {
@@ -1786,6 +1846,11 @@ static void replace(void) {
 #pragma mark - the units
 
 %hook _TtC19NowPlaying_ViewImpl24NowPlayingViewController
+- (void)viewWillAppear:(BOOL)animated {
+    %orig;
+    UIView *host = ((UIViewController *)self).viewIfLoaded;
+    if (host) SGViewFlushPendingRefresh(host, &kLyricsHostRefreshKey);
+}
 - (void)viewDidLayoutSubviews {
     %orig;
     UIView *host = ((UIViewController *)self).viewIfLoaded;
@@ -1801,8 +1866,24 @@ static void replace(void) {
         sg_wake = wake;
         SGLog(@"redesign player: the lyrics have the player's view %.0fx%.0f", host.bounds.size.width, host.bounds.size.height);
     }
+    if (!SGViewForegroundActive(host)) {
+        deferLyricsHostRefresh(host, SGRLyricsPendingReplace);
+        return;
+    }
+    SGRLyricsPending pending = [objc_getAssociatedObject(host, &kLyricsPendingFlagsKey) unsignedIntegerValue];
+    if (pending) {
+        SGViewClearPendingRefresh(host, &kLyricsHostRefreshKey);
+        objc_setAssociatedObject(host, &kLyricsPendingFlagsKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (pending & SGRLyricsPendingExitAlone) setAlone(NO, NO);
+        if (pending & SGRLyricsPendingArtwork) answerPreview();
+        if ((pending & (SGRLyricsPendingThumb | SGRLyricsPendingArtwork)) && (sg_open || sg_wide)) {
+            SGRPlayerLyricsOverlay *overlay = objc_getAssociatedObject(host, &kOverlayKey);
+            overlay.cover.image = thumbPicture(NO);
+        }
+    }
     replace();
     SGRProgressVisibilityChanged();
+    if (pending & SGRLyricsPendingTrackCheck) reconcileLyricsWatcher();
 }
 
 // The bar morphs back out of a full size cover as the player closes, so the thumbnail is put away first. The two
@@ -2017,6 +2098,13 @@ static UIView *informationUnitLaidOut(UIViewController *unit) {
     if (!unitAttachedToLivePlayer(unit)) return nil;
     sg_info = unit;
     UIView *host = unit.viewIfLoaded;
+    if (!SGViewForegroundActive(host)) {
+        static char kInfoUnitRefreshKey;
+        SGViewDeferRefresh(host, &kInfoUnitRefreshKey, ^(UIView *h) {
+            [h setNeedsLayout];
+        });
+        return nil;
+    }
     // The title and the artist are two labels of one arranged element view, which is what moves.
     UIView *label = SGRFindByIdentifier(host, @"now-playing-title-label", &kTitleKey);
     UIView *element = nil;
@@ -2208,6 +2296,8 @@ static void syncFadedFloating(void) {
 @implementation SGRPlayerLyricsWatcher {
     NSString *_track;
     BOOL _graceOver;   // the track playing has had its kLyricsGrace
+    BOOL _pendingReconcile;
+    BOOL _pendingLinesKept;
     NSUInteger _checkGeneration;
 }
 
@@ -2216,7 +2306,7 @@ static void syncFadedFloating(void) {
     // An edit of a local file's names gives it a new lyrics key, and the sources search again under it.
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(editsChanged:) name:SGLocalFileEditsDidChangeNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(linesKept:) name:SGKaraokeLinesKeptNotification object:nil];
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(becameActive:) name:UIApplicationDidBecomeActiveNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sceneActivityChanged:) name:SGSceneActivityDidChangeNotification object:nil];
     return self;
 }
 
@@ -2224,14 +2314,26 @@ static void syncFadedFloating(void) {
 // look for them ends, as a new track's do after the grace.
 - (void)editsChanged:(NSNotification *)note {
     if (![note.object isKindOfClass:NSString.class] || ![note.object isEqualToString:_track]) return;
+    UIView *host = sg_host;
+    if (!SGViewForegroundActive(host)) {
+        _pendingReconcile = YES;
+        if (host) deferLyricsHostRefresh(host, SGRLyricsPendingTrackCheck);
+        return;
+    }
     SGRPlayerLyricsChanged();
 }
 
 // Lines kept for the track playing, or the look for them over with none. The glyph is told only when they
 // are here, since SGRPlayerLyricsChanged sets the animated artwork's blur each time.
 - (void)linesKept:(NSNotification *)note {
-    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     if (![note.object isEqual:SGKaraokePlayingTrack()]) return;
+    UIView *host = sg_host;
+    if (!SGViewForegroundActive(host)) {
+        _pendingReconcile = YES;
+        _pendingLinesKept = YES;
+        if (host) deferLyricsHostRefresh(host, SGRLyricsPendingTrackCheck);
+        return;
+    }
     if (SGRPlayerLyricsAvailable()) {
         SGRPlayerLyricsChanged();
         answerPreview();
@@ -2244,7 +2346,7 @@ static void syncFadedFloating(void) {
 }
 
 - (BOOL)none {
-    return UIApplication.sharedApplication.applicationState == UIApplicationStateActive
+    return SGViewForegroundActive(sg_host)
         && _graceOver && !SGRPlayerLyricsAvailable() && !SGKaraokeLooking(SGKaraokePlayingTrack());
 }
 
@@ -2260,30 +2362,59 @@ static void syncFadedFloating(void) {
     setOpen(NO, YES);
 }
 
-// A background skip gets a fresh grace on return, not the remainder of an expired background check.
+// A background or inactive-scene skip gets a fresh grace on return, not the remainder of an expired check.
 - (void)restartChecks {
     _graceOver = NO;
     NSUInteger generation = ++_checkGeneration;
-    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    UIView *host = sg_host;
+    if (!SGViewForegroundActive(host)) {
+        _pendingReconcile = YES;
+        if (host) deferLyricsHostRefresh(host, SGRLyricsPendingTrackCheck);
+        return;
+    }
+    _pendingReconcile = NO;
     SGRPlayerLyricsChanged();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kLyricsGrace * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (self->_checkGeneration != generation || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+        if (self->_checkGeneration != generation || !SGViewForegroundActive(sg_host)) return;
         self->_graceOver = YES;
         [self closeIfNone];
         SGRPlayerLandscapeLinesChanged();
     });
 }
 
-- (void)becameActive:(NSNotification *)note {
+- (void)reconcileActive {
+    if (!SGViewForegroundActive(sg_host)) return;
+    BOOL hadLinesKept = _pendingLinesKept;
+    _pendingReconcile = NO;
+    _pendingLinesKept = NO;
     [self restartChecks];
     // This preserves an in-flight request and its retry pause; it does not forget good lines.
     SGKaraokeRequestLyrics(SGKaraokePlayingTrack());
+    if (hadLinesKept && SGRPlayerLyricsAvailable()) {
+        answerPreview();
+        refreshSide(YES);
+    }
+    SGRPlayerLandscapeLinesChanged();
+}
+
+- (void)sceneActivityChanged:(NSNotification *)note {
+    UIView *host = sg_host;
+    if (note.object && (!host || !host.window || host.window.windowScene != note.object)) return;
+    if (!SGViewForegroundActive(host)) {
+        _graceOver = NO;
+        ++_checkGeneration;
+        _pendingReconcile = YES;
+        if (host) deferLyricsHostRefresh(host, SGRLyricsPendingTrackCheck);
+        return;
+    }
+    if (_pendingReconcile) [self reconcileActive];
 }
 
 - (void)playerStateDidChange:(SPTPlayerState *)state {
     // A pause brings the controls back and keeps them; playing again starts the clock, a second longer with Sing on.
     if (state.isPaused) {
-        setAlone(NO, YES);
+        if (SGViewForegroundActive(sg_host)) setAlone(NO, YES);
+        else if (sg_alone && sg_host) deferLyricsHostRefresh(sg_host, SGRLyricsPendingExitAlone);
         [sg_rest invalidate];
         sg_rest = nil;
     } else if (!sg_rest && !sg_alone) {
@@ -2301,6 +2432,10 @@ static void syncFadedFloating(void) {
 @end
 
 static SGRPlayerLyricsWatcher *sg_watcher;
+
+static void reconcileLyricsWatcher(void) {
+    [sg_watcher reconcileActive];
+}
 
 BOOL SGRPlayerLyricsNone(void) {
     return [sg_watcher none];
@@ -2331,13 +2466,14 @@ BOOL SGRPlayerLyricsNone(void) {
         sg_rest = nil;
     }];
     [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        if (!SGViewForegroundActive(sg_host)) return;
         restartRest();
         // The lyrics button asked again on the way back and twice after, as the lines can land in the meantime;
         // it stayed dimmed after an instrumental heard in the background.
         SGRPlayerLyricsChanged();
         for (NSNumber *wait in @[@1, @3]) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) SGRPlayerLyricsChanged();
+                if (SGViewForegroundActive(sg_host)) SGRPlayerLyricsChanged();
             });
         }
     }];
@@ -2346,9 +2482,25 @@ BOOL SGRPlayerLyricsNone(void) {
         setAlone(NO, YES);
         restartRest();
     }];
+    [NSNotificationCenter.defaultCenter addObserverForName:SGSceneActivityDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        UIView *host = sg_host;
+        if (note.object && host && (!host.window || host.window.windowScene != note.object)) return;
+        if (!SGViewForegroundActive(host)) {
+            [sg_rest invalidate];
+            sg_rest = nil;
+        } else {
+            restartRest();
+        }
+    }];
     [NSNotificationCenter.defaultCenter addObserverForName:SGRNowPlayingArtworkDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        UIView *host = sg_host;
+        if (!host) return;
+        if (!SGViewForegroundActive(host)) {
+            deferLyricsHostRefresh(host, SGRLyricsPendingArtwork);
+            return;
+        }
         answerPreview();
-        if (!sg_wide && sg_host.window && wideIn(sg_host)) [sg_host setNeedsLayout];
+        if (!sg_wide && wideIn(host)) [host setNeedsLayout];
         if (!sg_open && !sg_wide) return;
         syncThumb();
     }];

@@ -54,11 +54,18 @@ typedef void (^SGLyricsAsk)(SGLyricsQuery *query, void (^done)(SGLyricsResult *r
 @property (atomic, copy) SGLyricsAsk emptyNameSearch;
 - (void)noteFailure:(BOOL)failed;
 - (void)noteResponse:(NSURLResponse *)response error:(NSError *)error;
-- (void)trackTask:(NSURLSessionTask *)task;
+- (BOOL)trackTask:(NSURLSessionTask *)task;
 - (void)cancelRequests;
 - (void)onCancel:(dispatch_block_t)action;
 - (void)finishRequests;
 @end
+
+// Safe from any queue. Background playback 429 cooldown by responding host (foreground and Pixie bulk ignore it).
+NSTimeInterval SGLyricsHostRateLimitUntil(NSString *host);
+BOOL SGLyricsHostCooldownActive(NSString *host, BOOL bulk);
+BOOL SGLyricsSkipRateLimitedHost(SGLyricsRequestContext *context, NSURL *url);
+void SGLyricsResetHostRateLimits(void);
+BOOL SGLyricsRemotePathBlocked(void);
 
 // A manual LRCLIB choice, kept by track id across launches. At most 500 pins.
 #define SGKeyLyricsPins @"spotifyglass.lyrics.pins"
@@ -341,6 +348,7 @@ extern SGLyricsAsk SGMusixmatchAsk;
 // line, or nil when there are none. Main queue, and at once when the answer is in. Asked once per
 // track and language a launch, again only after an answer cut short.
 void SGMusixmatchTranslations(NSString *trackID, NSString *language, void (^done)(NSDictionary<NSString *, NSString *> *byLine));
+SGLyricsRequestContext *SGMusixmatchTranslationsIn(SGLyricsRequestContext *context, NSString *trackID, NSString *language, void (^done)(NSDictionary<NSString *, NSString *> *byLine));
 NSString *SGMusixmatchLineKey(NSString *text);
 // Copies of the lines with the translations matched in, in a new array; nil when none matched.
 NSArray<SGKaraokeLine *> *SGMusixmatchTranslatedLines(NSArray<SGKaraokeLine *> *lines, NSDictionary<NSString *, NSString *> *byLine);

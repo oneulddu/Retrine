@@ -2,6 +2,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import "../harness-fail.h"
+#import "../harness-wait.h"
 #import "title-notification-stubs.h"
 #import "landscape-lifecycle.h"
 #import "Redesigned/Kit/SGRKit.h"
@@ -54,18 +55,70 @@ static void asyncTitle(NSString *track, dispatch_block_t continuation) {
 static void finish(void) {
     [screen setControlsShown:YES];
     __weak id weakScreen = screen, weakTitle = field(@"title");
+    // Attach landscape controller to a real window so SGMarqueeLabel installs sg.marquee,
+    // then verify app resign and scene-only background pause it and block new animations on track change.
+    UIWindowScene *scene = (UIWindowScene *)UIApplication.sharedApplication.connectedScenes.anyObject;
+    UIWindow *hostWindow = scene ? [[UIWindow alloc] initWithWindowScene:scene] : [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 844, 390)];
+    hostWindow.frame = CGRectMake(0, 0, 844, 390);
+    [hostWindow addSubview:screen.view];
+    [hostWindow makeKeyAndVisible];
+    SGTitleHarnessState(@"spotify:track:longA",
+                        @"A very long landscape track title that overflows the landscape column width easily",
+                        @"Long Landscape Artist", NO);
+    [screen.view layoutIfNeeded];
+    SGMarqueeLabel *titleLabel = field(@"title");
+    [titleLabel layoutIfNeeded];
+    CALayer *titleLayer = titleLabel.subviews.firstObject.layer;
+    if (!UIAccessibilityIsReduceMotionEnabled()) {
+        check([titleLayer animationForKey:@"sg.marquee"] != nil && titleLayer.speed == 1,
+              @"active landscape player installs running sg.marquee on long title");
+    }
     NSTimer *timer = field(@"rest");
     for (NSString *event in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification]) {
         post(event, nil);
         [screen setControlsShown:YES];
         check(!timer.valid && !field(@"rest"), @"inactive controls cannot rearm the rest timer");
+        check(![titleLayer animationForKey:@"sg.marquee"] || titleLayer.speed == 0,
+              @"inactive landscape player pauses its marquee layer");
+        SGTitleHarnessState([event isEqual:UIApplicationWillResignActiveNotification] ? @"spotify:track:longB" : @"spotify:track:longC",
+                            [event isEqual:UIApplicationWillResignActiveNotification]
+                                ? @"Another very long landscape track title delivered while resigned and locked"
+                                : @"Third very long landscape track title delivered while backgrounded",
+                            @"Locked Artist", NO);
+        [screen.view layoutIfNeeded];
+        [titleLabel layoutIfNeeded];
+        check(![titleLayer animationForKey:@"sg.marquee"],
+              @"track change while inactive installs no sg.marquee animation in landscape player");
         post(UIApplicationDidBecomeActiveNotification, nil);
+        [titleLabel layoutIfNeeded];
         timer = field(@"rest");
         check(timer.valid, @"returning to playing lyrics rearms the rest timer");
+        if (!UIAccessibilityIsReduceMotionEnabled()) {
+            check([titleLayer animationForKey:@"sg.marquee"] != nil && titleLayer.speed == 1,
+                  @"returning active installs running sg.marquee for latest landscape title");
+        }
     }
+    if (scene) {
+        post(UISceneDidEnterBackgroundNotification, scene);
+        check(!timer.valid && !field(@"rest"), @"scene-only background stops landscape rest timer");
+        check(![titleLayer animationForKey:@"sg.marquee"] || titleLayer.speed == 0,
+              @"scene-only background pauses landscape marquee");
+        post(UISceneDidActivateNotification, scene);
+        [titleLabel layoutIfNeeded];
+        timer = field(@"rest");
+        check(timer.valid, @"scene activation rearms landscape rest timer");
+        if (!UIAccessibilityIsReduceMotionEnabled()) {
+            check([titleLayer animationForKey:@"sg.marquee"] != nil && titleLayer.speed == 1,
+                  @"scene activation resumes landscape marquee");
+        }
+    }
+    [screen.view removeFromSuperview];
+    hostWindow.hidden = YES;
+    hostWindow = nil;
     check(timer.valid, @"deallocation fixture has an active rest timer");
     screen = nil;
-    dispatch_async(dispatch_get_main_queue(), ^{
+    // UIKit's window detachment hands the controller to autorelease pools that drain on a later run-loop pass.
+    HarnessWhen(@"landscape controller and title deallocation", ^BOOL { return weakScreen == nil && weakTitle == nil; }, ^{
         check(weakScreen == nil && weakTitle == nil, @"observers do not retain controller or displayed label");
         check(!timer.valid, @"deallocation invalidates the rest timer");
         check(SGTitleHarnessObserverCount() == 0, @"player-state weak observer released");

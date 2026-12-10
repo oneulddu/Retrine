@@ -10,11 +10,16 @@ BOOL SGPlayerPlaybackIsLocal(void) { return local; }
 BOOL SGPlayerPlaybackIsRemote(void) { return remote; }
 static void checkDetails(void) { invalidations++; }
 
-@interface LayoutUnit : NSObject
+@interface LayoutUnit : UIView
 @property (nonatomic) NSUInteger layouts;
+@property (nonatomic) BOOL attached;
 @end
 @implementation LayoutUnit
-- (void)setNeedsLayout { self.layouts++; }
+- (UIWindow *)window { return self.attached ? (UIWindow *)self : [super window]; }
+- (void)setNeedsLayout {
+    self.layouts++;
+    [super setNeedsLayout];
+}
 @end
 
 @interface RestrictionValue : NSObject
@@ -50,8 +55,10 @@ int main(void) {
         logs = [NSMutableArray array];
         sg_on = YES;
         LayoutUnit *unit = [LayoutUnit new];
+        unit.attached = YES;
+        unit.layouts = 0;
         sg_units = [NSHashTable weakObjectsHashTable];
-        [sg_units addObject:(id)unit];
+        [sg_units addObject:unit];
         Report *r = [Report new];
         r.qualityRestrictionReason = @0;
         r.URI = @"spotify:track:test";
@@ -83,6 +90,31 @@ int main(void) {
         update((id)r);
         REQUIRE([sg_shownTrack isEqual:@"spotify:track:next"] && sg_shown.playingHz == 96000);
         REQUIRE([logs.lastObject hasSuffix:@"qualityRestrictionReason restricted"]);
-        puts("PASS mutable quality report, duplicate, absent vs zero and remote handoff");
+
+        // Inactive quality and route changes keep facts current while deferring details and layout until activation.
+        LayoutUnit *detached = [LayoutUnit new];
+        detached.attached = NO;
+        detached.layouts = 0;
+        [sg_units addObject:detached];
+        NSUInteger invBefore = invalidations, layoutsBefore = unit.layouts, detachedBefore = detached.layouts;
+        [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationWillResignActiveNotification object:nil];
+        r.playingSampleRateHz = @192000;
+        update((id)r);
+        REQUIRE(sg_shown.tier == SGAudioTierLossless && sg_shown.playingHz == 192000);
+        REQUIRE(invalidations == invBefore && unit.layouts == layoutsBefore && detached.layouts == detachedBefore);
+        local = NO; remote = YES;
+        update((id)r);
+        REQUIRE(sg_shown.tier == SGAudioTierNone && invalidations == invBefore && unit.layouts == layoutsBefore && detached.layouts == detachedBefore);
+        local = YES; remote = NO;
+        r.URI = @"spotify:track:revealed";
+        r.playingSampleRateHz = @48000;
+        update((id)r);
+        REQUIRE([sg_shownTrack isEqual:@"spotify:track:revealed"] && sg_shown.tier == SGAudioTierLossless && sg_shown.playingHz == 48000);
+        REQUIRE(invalidations == invBefore && unit.layouts == layoutsBefore && detached.layouts == detachedBefore);
+        [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationDidBecomeActiveNotification object:nil];
+        REQUIRE(invalidations == invBefore + 1 && unit.layouts == layoutsBefore + 1 && detached.layouts == detachedBefore);
+        [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationDidBecomeActiveNotification object:nil];
+        REQUIRE(invalidations == invBefore + 1 && unit.layouts == layoutsBefore + 1 && detached.layouts == detachedBefore);
+        puts("PASS mutable quality report, duplicate, absent vs zero, remote handoff and inactive deferral");
     }
 }
