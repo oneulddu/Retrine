@@ -1630,7 +1630,7 @@
 "settings.lyricslook.title" = "Tune look";
 "settings.lyricslook.wave.title" = "Wave";
 
-"settings.lyricssources.alsong.subtitle" = "Line timing with pronunciation and Korean translation";
+"settings.lyricssources.alsong.subtitle" = "Line timing, may include pronunciation and Korean translation";
 "settings.lyricssources.binilyrics.subtitle" = "Apple Music word timing";
 "settings.lyricssources.bugs.subtitle" = "Line timing, Korean catalog";
 "settings.lyricssources.deezer.action.cancel" = "Cancel";
@@ -1757,7 +1757,7 @@
 "settings.lyricstools.menu.translation.show" = "Show Translation";
 "settings.lyricstools.notes.failed" = "No Notes";
 "settings.lyricstools.player.search" = "Search Lyrics";
-"settings.lyricstools.player.search.none" = "None found yet, from LRCLIB";
+"settings.lyricstools.player.search.none" = "None found yet, from LRCLIB or ALSong";
 "settings.lyricstools.pronounce.failed" = "No Pronunciation";
 "settings.lyricstools.search.action" = "Search";
 "settings.lyricstools.search.automatic.footer" = "The sources on the Lyrics page choose again.";
@@ -1767,7 +1767,7 @@
 "settings.lyricstools.search.field.artist" = "Artist";
 "settings.lyricstools.search.field.title" = "Title";
 "settings.lyricstools.search.footer" = "LRCLIB is an open library of lyrics. The lyrics you pick stay with this song until you choose Automatic.";
-"settings.lyricstools.search.footer.alsong" = "ALSong's lyrics carry a pronunciation and a Korean translation under each line. The lyrics you pick stay with this song until you choose Automatic.";
+"settings.lyricstools.search.footer.alsong" = "ALSong's lyrics may include pronunciation and Korean translation. The lyrics you pick stay with this song until you choose Automatic.";
 "settings.lyricstools.search.found.format" = "%lu results";
 "settings.lyricstools.search.id.format" = "ID: %@";
 "settings.lyricstools.search.kind.instrumental" = "Instrumental";

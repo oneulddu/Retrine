@@ -67,9 +67,9 @@ BOOL SGLyricsSkipRateLimitedHost(SGLyricsRequestContext *context, NSURL *url);
 void SGLyricsResetHostRateLimits(void);
 BOOL SGLyricsRemotePathBlocked(void);
 
-// A manual LRCLIB choice, kept by track id across launches. At most 500 pins.
+// A manual LRCLIB choice, kept by track id across launches. Shared 500-pin cap with ALSong pins.
 #define SGKeyLyricsPins @"spotifyglass.lyrics.pins"
-// The tracks among those pins whose id is an ALSong sheet's rather than an LRCLIB record's.
+// A manual ALSong choice, kept by track id across launches as a track-to-id dictionary.
 #define SGKeyLyricsAlsongPins @"spotifyglass.lyrics.alsongPins"
 // Main queue, object the track id, after the pinned lines are kept or the pin is removed.
 extern NSNotificationName const SGLyricsPinDidChangeNotification;
@@ -368,7 +368,8 @@ extern SGLyricsAsk SGAlsongAsk;
 SGLyricsResult *SGAlsongResult(NSString *lrc);
 // The manual search: matches as records best first, each id, title, artist, album (NSString, maybe
 // empty); at most 30, title alone when title and artist find none. Main queue; empty on failure.
-void SGAlsongSearch(NSString *title, NSString *artist, NSInteger seconds, void (^done)(NSArray<NSDictionary *> *records));
+// Cancel the returned context to abort an in-flight search.
+SGLyricsRequestContext *SGAlsongSearch(NSString *title, NSString *artist, NSInteger seconds, void (^done)(NSArray<NSDictionary *> *records));
 // A track title as ALSong is asked it, and the search field starts from: guests ("(feat. X)", "feat.X",
 // full-width brackets) and a Latin gloss after an original-script title (" - Mikansei Time") left off.
 NSString *SGAlsongSearchTitle(NSString *title);

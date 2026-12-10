@@ -91,6 +91,7 @@ SGModRow *SGStatActionRow(NSString *title, NSString *subtitle, NSString *(^value
 UIViewController *SGTopController(void) { return nil; }
 NSArray *SGLyricsOrder(void) { return @[]; }
 void SGLyricsSetOrder(NSArray *keys) {}
+NSString *SGLyricsTranslationLanguage(void) { return nil; }
 void SGDeezerAskWith(NSString *arl, SGLyricsQuery *query, void (^done)(SGLyricsResult *));
 static id (^sg_sourceAnswer)(NSURL *, NSDictionary *, NSData *, NSInteger *);
 static NSUInteger sg_sourceRequests;
@@ -103,7 +104,8 @@ void SGLyricsSourceRequest(NSURL *url, NSDictionary *headers, NSData *body, void
         CHECK([headers[@"User-Agent"] hasPrefix:@"Retrine "] && !body);
         answer = sg_answer(url, nil);
     } else answer = sg_sourceAnswer(url, headers, body, &status);
-    NSData *data = [answer isKindOfClass:NSString.class] ? [answer dataUsingEncoding:NSUTF8StringEncoding] :
+    NSData *data = [answer isKindOfClass:NSData.class] ? answer :
+        [answer isKindOfClass:NSString.class] ? [answer dataUsingEncoding:NSUTF8StringEncoding] :
         answer ? [NSJSONSerialization dataWithJSONObject:answer options:NSJSONWritingFragmentsAllowed error:nil] : nil;
     done(data, status);
 }
@@ -1115,9 +1117,265 @@ static void checkPetitLyrics(void) {
     puts("PetitLyrics: XML/base64, overlapping word timing, plain fallback, ranked matching, empty and failure checks passed");
 }
 
+static NSString *alsongSOAPSearchXML(NSArray<NSDictionary *> *items) {
+    if (!items.count) {
+        return @"<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+               @"<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">"
+               @"<soap:Body><GetResembleLyricList2Response xmlns=\"ALSongWebServer\" /></soap:Body></soap:Envelope>";
+    }
+    NSMutableString *xml = [NSMutableString stringWithString:
+        @"<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+        @"<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">"
+        @"<soap:Body><GetResembleLyricList2Response xmlns=\"ALSongWebServer\"><GetResembleLyricList2Result>"];
+    for (NSDictionary *item in items) {
+        [xml appendFormat:@"<ST_SEARCHLYRIC_LIST><lyricID>%@</lyricID><title>%@</title><artist>%@</artist><album>%@</album></ST_SEARCHLYRIC_LIST>",
+            item[@"id"], item[@"title"] ?: @"", item[@"artist"] ?: @"", item[@"album"] ?: @""];
+    }
+    [xml appendString:@"</GetResembleLyricList2Result></GetResembleLyricList2Response></soap:Body></soap:Envelope>"];
+    return xml;
+}
+
+static NSString *alsongSOAPLyricXML(NSString *lyricField) {
+    if (!lyricField) {
+        return @"<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+               @"<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">"
+               @"<soap:Body><GetLyricByID2Response xmlns=\"ALSongWebServer\">"
+               @"<GetLyricByID2Result>true</GetLyricByID2Result>"
+               @"<output><lyricID>0</lyricID><title /></output>"
+               @"</GetLyricByID2Response></soap:Body></soap:Envelope>";
+    }
+    BOOL empty = !lyricField.length;
+    NSString *lyricTag = empty ? @"<lyric />" : [NSString stringWithFormat:@"<lyric><![CDATA[%@]]></lyric>", lyricField];
+    return [NSString stringWithFormat:
+        @"<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+        @"<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\">"
+        @"<soap:Body><GetLyricByID2Response xmlns=\"ALSongWebServer\">"
+        @"<GetLyricByID2Result>%@</GetLyricByID2Result>"
+        @"<output><lyricID>%@</lyricID><title>%@</title>%@<artist /><album /></output>"
+        @"</GetLyricByID2Response></soap:Body></soap:Envelope>",
+        empty ? @"false" : @"true", empty ? @"" : @"42", empty ? @"" : @"Fixture", lyricTag];
+}
+
+static void checkAlsong(void) {
+    // SGAlsongResult: 3-line stacked, 2-line translation-only, 1-line bare, <br>, and mid-line [mm:ss] preserved.
+    SGLyricsResult *three = SGAlsongResult(@"[00:01.00]夜に駆ける\n[00:01.00]요루니 카케루\n[00:01.00]밤을 달리다\n[00:04.00]次へ<br>[00:04.00]츠기에<br/>[00:04.00]다음으로");
+    CHECK(three && [three.provider isEqualToString:@"ALSong"] && three.synced && !three.wordTimed && three.karaokeLines.count == 2);
+    CHECK([SGKaraokeLineText(three.karaokeLines[0]) isEqualToString:@"夜に駆ける"]);
+    CHECK([SGKaraokeLineText(three.karaokeLines[0].pronunciation) isEqualToString:@"요루니 카케루"]);
+    CHECK([three.karaokeLines[0].translation isEqualToString:@"밤을 달리다"] && [three.karaokeLines[0].translationLanguage isEqualToString:@"ko"]);
+    CHECK([SGKaraokeLineText(three.karaokeLines[1]) isEqualToString:@"次へ"]);
+    CHECK([SGKaraokeLineText(three.karaokeLines[1].pronunciation) isEqualToString:@"츠기에"]);
+    CHECK([three.karaokeLines[1].translation isEqualToString:@"다음으로"]);
+
+    SGLyricsResult *two = SGAlsongResult(@"[00:01.00]Hello\n[00:01.00]안녕");
+    CHECK(two && two.karaokeLines.count == 1 && !two.karaokeLines[0].pronunciation && [two.karaokeLines[0].translation isEqualToString:@"안녕"]);
+
+    SGLyricsResult *bare = SGAlsongResult(@"[00:01.00][00:05.00]Meet at [01:23] tonight");
+    CHECK(bare && bare.karaokeLines.count == 2 && !bare.karaokeLines[0].pronunciation && !bare.karaokeLines[0].translation);
+    CHECK([SGKaraokeLineText(bare.karaokeLines[0]) isEqualToString:@"Meet at [01:23] tonight"]);
+    CHECK([SGKaraokeLineText(bare.karaokeLines[1]) isEqualToString:@"Meet at [01:23] tonight"] && bare.karaokeLines[1].start == 5000);
+    CHECK(!SGAlsongResult(@"plain untimed text") && !SGAlsongResult(@""));
+
+    // R1: Multi-stamp expansion bounds (expanded text budget and expanded row count) reject bombs before tokenization.
+    NSMutableString *charBomb = [NSMutableString string];
+    for (NSUInteger i = 0; i < 150; i++)
+        [charBomb appendFormat:@"[%02lu:%02lu.00]", (unsigned long)(i / 60), (unsigned long)(i % 60)];
+    [charBomb appendString:[@"" stringByPaddingToLength:2000 withString:@"ab " startingAtIndex:0]];
+    CHECK(charBomb.length < 262144 && !SGAlsongResult(charBomb));
+
+    NSMutableString *rowBomb = [NSMutableString string];
+    for (NSUInteger row = 0; row < 41; row++) {
+        for (NSUInteger col = 0; col < 100; col++) {
+            NSUInteger idx = row * 100 + col;
+            [rowBomb appendFormat:@"[%02lu:%02lu.%02lu]", (unsigned long)(idx / 600), (unsigned long)((idx / 10) % 60), (unsigned long)((idx % 10) * 10)];
+        }
+        [rowBomb appendString:@"x\n"];
+    }
+    CHECK(rowBomb.length < 262144 && !SGAlsongResult(rowBomb));
+
+    // SGAlsongSearchTitle: strips credits and CJK->Latin glosses, preserves packaging-only input.
+    CHECK([SGAlsongSearchTitle(@"Song (feat. Guest)") isEqualToString:@"Song"]);
+    CHECK([SGAlsongSearchTitle(@"Song [ft. Guest]") isEqualToString:@"Song"]);
+    CHECK([SGAlsongSearchTitle(@"Song（with Guest）【prod. Producer】") isEqualToString:@"Song"]);
+    CHECK([SGAlsongSearchTitle(@"Song feat. Guest") isEqualToString:@"Song"]);
+    CHECK([SGAlsongSearchTitle(@"未完成タイムリミッター - Mikansei Time") isEqualToString:@"未完成タイムリミッター"]);
+    CHECK([SGAlsongSearchTitle(@"Midnight - Acoustic") isEqualToString:@"Midnight - Acoustic"]);
+    CHECK([SGAlsongSearchTitle(@"  (feat. Only)  ") isEqualToString:@"(feat. Only)"]);
+
+    // SOAP envelope: strips XML-illegal C0 controls, keeps legal whitespace and splits ]]>; nil UTF-8 body fails without GET.
+    __block NSString *capturedBody = nil;
+    sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) {
+        CHECK([headers[@"SOAPAction"] hasSuffix:@"/GetResembleLyricList2"] && body != nil);
+        capturedBody = [[NSString alloc] initWithData:body encoding:NSUTF8StringEncoding];
+        return alsongSOAPSearchXML(@[]);
+    };
+    sg_answer = ^id(NSURL *url, id body) { return @{@"results": @[]}; };
+    SGLyricsQuery *q = [SGLyricsQuery new];
+    q.title = [NSString stringWithFormat:@"A%c%c\t\n\r]]>B", (char)0x01, (char)0x0B];
+    q.artist = @"";
+    q.seconds = 0;
+    q.requestContext = [SGLyricsRequestContext new];
+    (void)awaitReply(^(void (^done)(id)) { SGAlsongAsk(q, done); }, nil);
+    CHECK(capturedBody != nil);
+    CHECK([capturedBody containsString:@"<![CDATA[A\t\n\r]]]]><![CDATA[>B]]>"]);
+    CHECK([capturedBody rangeOfCharacterFromSet:[NSCharacterSet characterSetWithRange:NSMakeRange(0x00, 0x09)]].location == NSNotFound);
+
+    // Unpaired UTF-16 surrogate produces nil UTF-8 body -> fails cleanly without issuing any request.
+    unichar loneSurrogate = 0xD800;
+    NSUInteger beforeInvalid = sg_sourceRequests;
+    SGLyricsQuery *badUTF = [SGLyricsQuery new];
+    badUTF.title = [NSString stringWithCharacters:&loneSurrogate length:1];
+    badUTF.artist = @"";
+    badUTF.requestContext = [SGLyricsRequestContext new];
+    id badUTFResult = awaitReply(^(void (^done)(id)) { SGAlsongAsk(badUTF, done); }, nil);
+    CHECK(!badUTFResult && sg_sourceRequests == beforeInvalid && badUTF.requestContext.failed && !badUTF.requestContext.emptyNameSearch);
+
+    // alsongXML validation via SGAlsongSheetIn: DTD, Fault, NUL, invalid UTF-8, wrong op shape, absent vs empty <lyric>, and no recordID on sheet.
+    NSArray *malformedBodies = @[
+        @"<!DOCTYPE foo [<!ENTITY x \"y\">]><soap:Envelope><soap:Body><GetLyricByID2Response><GetLyricByID2Result><lyric>[00:01]Hi</lyric></GetLyricByID2Result></GetLyricByID2Response></soap:Body></soap:Envelope>",
+        @"<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><soap:Fault><faultstring>bad</faultstring></soap:Fault></soap:Body></soap:Envelope>",
+        [[NSData alloc] initWithBytes:"<soap:Envelope>\0</soap:Envelope>" length:32],
+        [[NSData alloc] initWithBytes:"\xFF\xFE<bad/>" length:8],
+        @"<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><OtherOpResponse/></soap:Body></soap:Envelope>",
+        @"<html><body>error</body></html>",
+        @"<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetLyricByID2Response><Unexpected/></GetLyricByID2Response></soap:Body></soap:Envelope>",
+        alsongSOAPLyricXML(nil), // missing <lyric> field
+    ];
+    for (id bad in malformedBodies) {
+        sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) { return bad; };
+        SGLyricsRequestContext *ctx = [SGLyricsRequestContext new];
+        SGLyricsResult *res = awaitReply(^(void (^done)(id)) { SGAlsongSheetIn(ctx, @"42", done); }, nil);
+        CHECK(!res && ctx.failed && !ctx.definiteMiss);
+    }
+    // Explicitly present empty <lyric /> inside live <output> (and whitespace-only) sets definiteMiss without failure.
+    for (NSString *emptyPayload in @[@"", @"   "]) {
+        sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) { return alsongSOAPLyricXML(emptyPayload); };
+        SGLyricsRequestContext *emptyCtx = [SGLyricsRequestContext new];
+        CHECK(!awaitReply(^(void (^done)(id)) { SGAlsongSheetIn(emptyCtx, @"42", done); }, nil));
+        CHECK(!emptyCtx.failed && emptyCtx.definiteMiss);
+    }
+
+    // R2: Unexpected child or text inside GetResembleLyricList2Result is rejected as failure, not valid empty.
+    NSArray<NSString *> *badSearchBodies = @[
+        @"<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetResembleLyricList2Response xmlns=\"ALSongWebServer\"><GetResembleLyricList2Result><error>db down</error></GetResembleLyricList2Result></GetResembleLyricList2Response></soap:Body></soap:Envelope>",
+        @"<?xml version=\"1.0\" encoding=\"utf-8\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body><GetResembleLyricList2Response xmlns=\"ALSongWebServer\"><GetResembleLyricList2Result>ERROR</GetResembleLyricList2Result></GetResembleLyricList2Response></soap:Body></soap:Envelope>",
+    ];
+    for (NSString *badSearch in badSearchBodies) {
+        sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) { return badSearch; };
+        SGLyricsQuery *badQ = [SGLyricsQuery new];
+        badQ.title = @"Starlight"; badQ.artist = @""; badQ.seconds = 180;
+        badQ.requestContext = [SGLyricsRequestContext new];
+        CHECK(!awaitReply(^(void (^done)(id)) { SGAlsongAsk(badQ, done); }, nil));
+        CHECK(badQ.requestContext.failed && !badQ.requestContext.emptyNameSearch && !badQ.requestContext.definiteMiss);
+    }
+    // Explicitly present non-empty undecodable <lyric>: neither transport failure nor definiteMiss.
+    sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) { return alsongSOAPLyricXML(@"untimed text"); };
+    SGLyricsRequestContext *undecCtx = [SGLyricsRequestContext new];
+    CHECK(!awaitReply(^(void (^done)(id)) { SGAlsongSheetIn(undecCtx, @"42", done); }, nil));
+    CHECK(!undecCtx.failed && !undecCtx.definiteMiss);
+    // Valid sheet does NOT set recordID.
+    sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) { return alsongSOAPLyricXML(@"[00:01.00]Hello"); };
+    SGLyricsRequestContext *okCtx = [SGLyricsRequestContext new];
+    SGLyricsResult *sheet = awaitReply(^(void (^done)(id)) { SGAlsongSheetIn(okCtx, @"42", done); }, nil);
+    CHECK(sheet && !sheet.recordID && !okCtx.failed && [SGKaraokeLineText(sheet.karaokeLines.firstObject) isEqualToString:@"Hello"]);
+
+    // alsongFetch ranking: higher name score beats richer lower-score candidate and stops early.
+    __block NSMutableArray<NSString *> *fetchedIDs = [NSMutableArray array];
+    sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) {
+        if ([headers[@"SOAPAction"] hasSuffix:@"/GetResembleLyricList2"]) {
+            return alsongSOAPSearchXML(@[
+                @{@"id": @"10", @"title": @"Starlight", @"artist": @"Singer"},        // exact title + exact artist = 80
+                @{@"id": @"11", @"title": @"Starlight Remix", @"artist": @"Singer"},  // partial title + exact artist = 50
+            ]);
+        }
+        NSString *req = [[NSString alloc] initWithData:body encoding:NSUTF8StringEncoding];
+        NSString *lid = [req containsString:@"<![CDATA[10]]>"] ? @"10" : @"11";
+        [fetchedIDs addObject:lid];
+        return [lid isEqualToString:@"10"]
+            ? alsongSOAPLyricXML(@"[00:01.00]Bare exact")
+            : alsongSOAPLyricXML(@"[00:01.00]Rich partial\n[00:01.00]발음\n[00:01.00]번역");
+    };
+    SGLyricsQuery *rankQ = [SGLyricsQuery new];
+    rankQ.title = @"Starlight"; rankQ.artist = @"Singer"; rankQ.seconds = 180;
+    rankQ.requestContext = [SGLyricsRequestContext new];
+    SGLyricsResult *ranked = awaitReply(^(void (^done)(id)) { SGAlsongAsk(rankQ, done); }, nil);
+    CHECK(ranked && [SGKaraokeLineText(ranked.karaokeLines.firstObject) isEqualToString:@"Bare exact"]);
+    CHECK([fetchedIDs isEqualToArray:@[@"10"]]); // stopped early because 11 has lower score
+
+    // Equal name score: pron+trans > translation-only > bare; stops early once pron+trans wins.
+    [fetchedIDs removeAllObjects];
+    sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) {
+        if ([headers[@"SOAPAction"] hasSuffix:@"/GetResembleLyricList2"]) {
+            return alsongSOAPSearchXML(@[
+                @{@"id": @"20", @"title": @"Starlight", @"artist": @"Singer"},
+                @{@"id": @"21", @"title": @"Starlight", @"artist": @"Singer"},
+                @{@"id": @"22", @"title": @"Starlight", @"artist": @"Singer"},
+            ]);
+        }
+        NSString *req = [[NSString alloc] initWithData:body encoding:NSUTF8StringEncoding];
+        NSString *lid = [req containsString:@"<![CDATA[20]]>"] ? @"20" : [req containsString:@"<![CDATA[21]]>"] ? @"21" : @"22";
+        [fetchedIDs addObject:lid];
+        if ([lid isEqualToString:@"20"]) return alsongSOAPLyricXML(@"[00:01.00]Bare");
+        if ([lid isEqualToString:@"21"]) return alsongSOAPLyricXML(@"[00:01.00]TransOnly\n[00:01.00]번역");
+        return alsongSOAPLyricXML(@"[00:01.00]FullStack\n[00:01.00]풀스택\n[00:01.00]전체번역");
+    };
+    rankQ.requestContext = [SGLyricsRequestContext new];
+    ranked = awaitReply(^(void (^done)(id)) { SGAlsongAsk(rankQ, done); }, nil);
+    CHECK(ranked && [SGKaraokeLineText(ranked.karaokeLines.firstObject) isEqualToString:@"FullStack"]);
+    NSArray *allThree = @[@"20", @"21", @"22"];
+    CHECK([fetchedIDs isEqualToArray:allThree]);
+
+    // Equal score, equal max richness: first in server order wins and stops early.
+    [fetchedIDs removeAllObjects];
+    sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) {
+        if ([headers[@"SOAPAction"] hasSuffix:@"/GetResembleLyricList2"]) {
+            return alsongSOAPSearchXML(@[
+                @{@"id": @"30", @"title": @"Starlight", @"artist": @"Singer"},
+                @{@"id": @"31", @"title": @"Starlight", @"artist": @"Singer"},
+            ]);
+        }
+        NSString *req = [[NSString alloc] initWithData:body encoding:NSUTF8StringEncoding];
+        NSString *lid = [req containsString:@"<![CDATA[30]]>"] ? @"30" : @"31";
+        [fetchedIDs addObject:lid];
+        return [lid isEqualToString:@"30"]
+            ? alsongSOAPLyricXML(@"[00:01.00]FirstRich\n[00:01.00]퍼스트\n[00:01.00]첫번째")
+            : alsongSOAPLyricXML(@"[00:01.00]SecondRich\n[00:01.00]세컨드\n[00:01.00]두번째");
+    };
+    rankQ.requestContext = [SGLyricsRequestContext new];
+    ranked = awaitReply(^(void (^done)(id)) { SGAlsongAsk(rankQ, done); }, nil);
+    CHECK(ranked && [SGKaraokeLineText(ranked.karaokeLines.firstObject) isEqualToString:@"FirstRich"]);
+    CHECK([fetchedIDs isEqualToArray:@[@"30"]]);
+
+    // R5: Title-only fallback omits artist from SOAP request, filters by title, and still ranks by original artist.
+    [fetchedIDs removeAllObjects];
+    sg_sourceAnswer = ^id(NSURL *url, NSDictionary *headers, NSData *body, NSInteger *status) {
+        NSString *req = [[NSString alloc] initWithData:body encoding:NSUTF8StringEncoding];
+        if ([headers[@"SOAPAction"] hasSuffix:@"/GetResembleLyricList2"]) {
+            if ([req containsString:@"<artist><![CDATA[Singer]]></artist>"]) return alsongSOAPSearchXML(@[]);
+            return alsongSOAPSearchXML(@[
+                @{@"id": @"40", @"title": @"Starlight", @"artist": @"CoverBand"},
+                @{@"id": @"41", @"title": @"Starlight", @"artist": @"Singer"},
+                @{@"id": @"42", @"title": @"Unrelated", @"artist": @"Singer"},
+            ]);
+        }
+        NSString *lid = [req containsString:@"<![CDATA[41]]>"] ? @"41" : @"40";
+        [fetchedIDs addObject:lid];
+        return [lid isEqualToString:@"41"]
+            ? alsongSOAPLyricXML(@"[00:01.00]OriginalArtistBare")
+            : alsongSOAPLyricXML(@"[00:01.00]CoverRich\n[00:01.00]커버\n[00:01.00]번역");
+    };
+    rankQ.requestContext = [SGLyricsRequestContext new];
+    ranked = awaitReply(^(void (^done)(id)) { SGAlsongAsk(rankQ, done); }, nil);
+    CHECK(ranked && [SGKaraokeLineText(ranked.karaokeLines.firstObject) isEqualToString:@"OriginalArtistBare"]);
+    CHECK([fetchedIDs isEqualToArray:@[@"41"]]);
+
+    puts("ALSong: LRC stacking, title cleanup, SOAP escaping/XML validation, and score/richness ranking passed");
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         checkPetitLyrics();
+        checkAlsong();
         checkTimingNames();
         checkMalformedTiming();
         checkVoiceScaling();

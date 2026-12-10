@@ -324,10 +324,20 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *sgr_typedSearches
     NSArray<NSDictionary *> *_records;
     SGRSearchState _state;
     NSUInteger _asked;   // counts the searches, so a late answer to an earlier one is dropped
+    SGLyricsRequestContext *_alsongSearch;
 }
 
 - (BOOL)alsong {
     return _catalog.selectedSegmentIndex == 1;
+}
+
+- (void)cancelAlsongSearch {
+    [_alsongSearch cancelRequests];
+    _alsongSearch = nil;
+}
+
+- (void)dealloc {
+    [self cancelAlsongSearch];
 }
 
 - (instancetype)initWithTrack:(NSString *)track {
@@ -336,7 +346,7 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *sgr_typedSearches
     NSDictionary *song = songOf(track);
     _seconds = [song[@"seconds"] integerValue];
     NSArray<NSString *> *typed = _track ? sgr_typedSearches[_track] : nil;
-    NSString *title = typed ? typed[0] : SGAlsongSearchTitle([song[@"title"] isKindOfClass:NSString.class] ? song[@"title"] : @"");
+    NSString *title = typed ? typed[0] : song[@"title"];
     NSString *artist = typed ? typed[1] : song[@"artist"];
     _title = [self field:SGL(@"settings.lyricstools.search.field.title", @"Title") text:title];
     _artist = [self field:SGL(@"settings.lyricstools.search.field.artist", @"Artist") text:artist];
@@ -347,7 +357,8 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *sgr_typedSearches
     _catalog.selectedSegmentIndex = SGLyricsPinIsAlsong(_track) ? 1 : 0;
     [_catalog addTarget:self action:@selector(catalogChanged) forControlEvents:UIControlEventValueChanged];
     self.navigationItem.titleView = _catalog;
-    self.title = SGL(@"settings.lyricstools.search.title", @"Search LRCLIB");
+    self.title = self.alsong ? SGL(@"settings.lyricstools.search.title.alsong", @"Search ALSong")
+                             : SGL(@"settings.lyricstools.search.title", @"Search LRCLIB");
     return self;
 }
 
@@ -380,7 +391,13 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *sgr_typedSearches
     [self search];
 }
 
+- (void)viewDidDisappear:(BOOL)animated {
+    [super viewDidDisappear:animated];
+    if (self.isBeingDismissed || self.navigationController.isBeingDismissed || !self.view.window) [self cancelAlsongSearch];
+}
+
 - (void)close {
+    [self cancelAlsongSearch];
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 
@@ -392,6 +409,7 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *sgr_typedSearches
 
 - (void)search {
     [self.view endEditing:YES];
+    [self cancelAlsongSearch];
     NSString *title = [_title.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     NSString *artist = [_artist.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (_track && title.length) {
@@ -414,6 +432,7 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *sgr_typedSearches
     void (^answered)(NSArray<NSDictionary *> *) = ^(NSArray<NSDictionary *> *records) {
         SGRLyricsSearchController *me = weakSelf;
         if (!me || asked != me->_asked) return;
+        me->_alsongSearch = nil;
         me->_records = records ?: @[];
         me->_state = SGRSearchDone;
         [me.tableView reloadData];
@@ -421,7 +440,7 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *sgr_typedSearches
             me->_records.count ? [NSString stringWithFormat:SGL(@"settings.lyricstools.search.found.format", @"%lu results"), (unsigned long)me->_records.count]
                                : SGL(@"settings.lyricstools.search.empty", @"No lyrics found"));
     };
-    if (self.alsong) SGAlsongSearch(title, artist, _seconds, answered);
+    if (self.alsong) _alsongSearch = SGAlsongSearch(title, artist, _seconds, answered);
     else SGLrcLibSearch(title, artist, _seconds, answered);
 }
 
@@ -443,7 +462,7 @@ enum { kFieldsSection, kPinSection, kResultsSection };
 
 - (NSString *)tableView:(UITableView *)table titleForFooterInSection:(NSInteger)section {
     if (section == kFieldsSection && self.alsong)
-        return SGL(@"settings.lyricstools.search.footer.alsong", @"ALSong's lyrics carry a pronunciation and a Korean translation under each line. The lyrics you pick stay with this song until you choose Automatic.");
+        return SGL(@"settings.lyricstools.search.footer.alsong", @"ALSong's lyrics may include pronunciation and Korean translation. The lyrics you pick stay with this song until you choose Automatic.");
     if (section == kFieldsSection) return SGL(@"settings.lyricstools.search.footer", @"LRCLIB is an open library of lyrics. The lyrics you pick stay with this song until you choose Automatic.");
     if (section == kPinSection && SGLyricsPinnedID(_track)) return SGL(@"settings.lyricstools.search.automatic.footer", @"The sources on the Lyrics page choose again.");
     return nil;
@@ -607,7 +626,7 @@ UIAction *SGRLyricsSearchAction(NSString *trackID) {
     UIAction *action = [UIAction actionWithTitle:SGL(@"settings.lyricstools.player.search", @"Search Lyrics") image:[UIImage systemImageNamed:@"text.magnifyingglass"]
                                       identifier:@"lyricsSearch" handler:^(UIAction *action) { SGRShowLyricsSearch(track); }];
     action.subtitle = SGLyricsPinnedID(track) ? SGL(@"settings.lyricstools.menu.search.pinned", @"Picked by hand")
-                    : !SGKaraokeLinesForTrack(track) ? SGL(@"settings.lyricstools.player.search.none", @"None found yet, from LRCLIB") : nil;
+                    : !SGKaraokeLinesForTrack(track) ? SGL(@"settings.lyricstools.player.search.none", @"None found yet, from LRCLIB or ALSong") : nil;
     return action;
 }
 

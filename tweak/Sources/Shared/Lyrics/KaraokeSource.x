@@ -345,6 +345,15 @@ static NSString *uncheckedLink(NSString *track) {
     return [path isEqual:sg_sampledFilePaths[track]] ? nil : path;
 }
 
+static BOOL pinMatchesResult(NSString *track, NSNumber *pin, SGLyricsResult *candidate) {
+    return pin && candidate && [candidate.recordID isEqual:pin] &&
+        (SGLyricsPinIsAlsong(track) == [candidate.provider isEqualToString:@"ALSong"]);
+}
+
+static BOOL wrongCatalogPin(NSString *track, NSNumber *pin, SGLyricsResult *candidate) {
+    return pin && candidate.recordID != nil && !pinMatchesResult(track, pin, candidate);
+}
+
 id SGLyricsResolveAnswer(NSString *track, NSArray **display, BOOL *protectedAnswer) {
     if (!track.length) return nil;
     id cached = SGLyricsKeptAnswer(track);
@@ -354,10 +363,20 @@ id SGLyricsResolveAnswer(NSString *track, NSArray **display, BOOL *protectedAnsw
     NSString *chosen = SGLyricsChosenSource(track);
     NSNumber *pin = SGLyricsPinnedID(track);
     BOOL choice = chosen != nil || pin != nil;
+    if (!chosen && pin) {
+        if (wrongCatalogPin(track, pin, source)) {
+            source = nil;
+            cached = nil;
+        }
+        if ([authority isKindOfClass:SGLyricsResult.class] && wrongCatalogPin(track, pin, authority)) {
+            authority = nil;
+            installed = nil;
+        }
+    }
     if (choice && installed && [authority isKindOfClass:SGLyricsResult.class]) {
         SGLyricsResult *owner = authority;
-        BOOL installedChoice = chosen ? [owner.sourceChoice isEqual:chosen] : [owner.recordID isEqual:pin];
-        BOOL sourceChoice = chosen ? [source.sourceChoice isEqual:chosen] : [source.recordID isEqual:pin];
+        BOOL installedChoice = chosen ? [owner.sourceChoice isEqual:chosen] : pinMatchesResult(track, pin, owner);
+        BOOL sourceChoice = chosen ? [source.sourceChoice isEqual:chosen] : pinMatchesResult(track, pin, source);
         if (installedChoice && !sourceChoice) source = owner;
     }
     BOOL file = !choice && authority == fileAuthority;
@@ -1029,7 +1048,7 @@ static void deliverSaved(NSString *trackID, SGOfflineRead *read, NSArray *lines,
     NSNumber *pin = SGLyricsPinnedID(trackID);
     NSString *source = SGLyricsChosenSource(trackID);
     BOOL matches = source ? [source isEqual:metadata.sourceChoice] :
-        pin ? [pin isEqual:metadata.recordID] : !metadata.recordID;
+        pin ? pinMatchesResult(trackID, pin, metadata) : !metadata.recordID;
     if (!lines.count || !matches || !SGFlag(SGKeyLyricsOffline, YES)) {
         offlineMiss(trackID, read);
         return;

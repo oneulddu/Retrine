@@ -98,7 +98,7 @@ static void recoveryAfter(dispatch_time_t when, dispatch_queue_t queue, dispatch
 // exercised separately below with the real long Lyricsfile parser.
 static BOOL SGLyricsPin(NSString *track, NSDictionary *record) {
     NSDictionary *raw = [record[@"record"] isKindOfClass:NSDictionary.class] ? record[@"record"] : record;
-    return pinResult(track, raw, SGLrcLibRecordResult(raw));
+    return pinResult(track, raw, SGLrcLibRecordResult(raw), NO);
 }
 // Hold only the keeper/watcher clocks during the background-skip check. Other checks use real time.
 static NSMutableArray<dispatch_block_t> *sg_heldClocks;
@@ -230,8 +230,20 @@ SGLyricsAsk SGMusixmatchAsk = ^(SGLyricsQuery *q, void (^done)(SGLyricsResult *)
 SGLyricsAsk SGBiniLyricsAsk, SGUnisonAsk, SGNetEaseAsk, SGQQMusicAsk, SGKuGouAsk;
 SGLyricsAsk SGBugsAsk, SGGenieAsk, SGLyricsPlusAsk, SGImportedLRCAsk, SGGeniusAsk;
 SGLyricsAsk SGPetitLyricsAsk, SGAlsongAsk;
-void SGAlsongSheetIn(SGLyricsRequestContext *context, NSString *identifier, void (^done)(SGLyricsResult *)) { done(nil); }
-void SGAlsongGetID(NSString *identifier, void (^done)(SGLyricsResult *)) { done(nil); }
+static void (^sg_alsongSheetReply)(SGLyricsResult *);
+static NSString *sg_alsongAskedID;
+static SGLyricsRequestContext *sg_alsongSheetContext;
+static void (^sg_alsongGetIDHandler)(NSString *identifier, void (^done)(SGLyricsResult *));
+void SGAlsongSheetIn(SGLyricsRequestContext *context, NSString *identifier, void (^done)(SGLyricsResult *)) {
+    sg_alsongSheetContext = context;
+    sg_alsongAskedID = [identifier copy];
+    if (sg_alsongGetIDHandler) { sg_alsongGetIDHandler(identifier, done); return; }
+    sg_alsongSheetReply = done;
+}
+void SGAlsongGetID(NSString *identifier, void (^done)(SGLyricsResult *)) {
+    if (sg_alsongGetIDHandler) { sg_alsongGetIDHandler(identifier, done); return; }
+    done(nil);
+}
 NSString *const SGImportedLRCKey = @"importedlrc";
 @implementation SGSource
 + (instancetype)sourceWithKey:(NSString *)key name:(NSString *)name detail:(NSString *)detail { return [self new]; }
@@ -5576,6 +5588,207 @@ static void checkIssue151Gates(void) {
     puts("issue-151 gates 1-5: AllTracks switch, lock ownership, durability, offline/recovery/cancel and 429/miss isolation passed");
 }
 
+static SGLyricsResult *alsongResultWith(NSString *text, NSNumber *recordID) {
+    SGLyricsResult *result = SGLyricsPlainTextResult(text, @"ALSong");
+    result.recordID = recordID;
+    return result;
+}
+
+static void checkAlsongPins(void) {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    setUp();
+    sg_testApplication.applicationState = UIApplicationStateActive;
+
+    // 1. Separate pin dictionaries, mutual exclusion on replacement, and unpin clearing both.
+    @synchronized (sg_pins) {
+        [sg_pins removeAllObjects];
+        [sg_alsongPins removeAllObjects];
+        savePins();
+    }
+    NSDictionary *lrcRec = @{@"id": @123, @"syncedLyrics": @"[00:01]LRCLIB 123"};
+    CHECK(SGLyricsPin(@"t-mix", lrcRec));
+    CHECK([SGLyricsPinnedID(@"t-mix") isEqual:@123] && !SGLyricsPinIsAlsong(@"t-mix"));
+    CHECK([[defaults dictionaryForKey:SGKeyLyricsPins][@"t-mix"] isEqual:@123]);
+    CHECK(![defaults dictionaryForKey:SGKeyLyricsAlsongPins][@"t-mix"]);
+
+    // Replacing LRCLIB pin with ALSong pin of the same numeric ID moves it to SGKeyLyricsAlsongPins.
+    CHECK(pinResult(@"t-mix", @{@"id": @123}, alsongResultWith(@"ALSong 123", nil), YES));
+    CHECK([SGLyricsPinnedID(@"t-mix") isEqual:@123] && SGLyricsPinIsAlsong(@"t-mix"));
+    CHECK(![defaults dictionaryForKey:SGKeyLyricsPins][@"t-mix"]);
+    CHECK([[defaults dictionaryForKey:SGKeyLyricsAlsongPins][@"t-mix"] isEqual:@123]);
+
+    // Replacing back with LRCLIB moves it back to SGKeyLyricsPins.
+    CHECK(SGLyricsPin(@"t-mix", lrcRec));
+    CHECK([SGLyricsPinnedID(@"t-mix") isEqual:@123] && !SGLyricsPinIsAlsong(@"t-mix"));
+    CHECK([[defaults dictionaryForKey:SGKeyLyricsPins][@"t-mix"] isEqual:@123]);
+    CHECK(![defaults dictionaryForKey:SGKeyLyricsAlsongPins][@"t-mix"]);
+
+    // Unpin removes ALSong pin too.
+    CHECK(pinResult(@"t-mix", @{@"id": @456}, alsongResultWith(@"ALSong 456", nil), YES));
+    SGLyricsUnpin(@"t-mix");
+    CHECK(!SGLyricsPinnedID(@"t-mix") && !SGLyricsPinIsAlsong(@"t-mix"));
+    CHECK(![defaults dictionaryForKey:SGKeyLyricsPins][@"t-mix"] && ![defaults dictionaryForKey:SGKeyLyricsAlsongPins][@"t-mix"]);
+
+    // 2. Cold-load migration from legacy PR #152 NSArray format persists split dictionary immediately.
+    [defaults setObject:@{@"mig-lrc": @11, @"mig-alsong": @22} forKey:SGKeyLyricsPins];
+    [defaults setObject:@[@"mig-alsong", @"mig-stale"] forKey:SGKeyLyricsAlsongPins];
+    loadPins();
+    CHECK([SGLyricsPinnedID(@"mig-lrc") isEqual:@11] && !SGLyricsPinIsAlsong(@"mig-lrc"));
+    CHECK([SGLyricsPinnedID(@"mig-alsong") isEqual:@22] && SGLyricsPinIsAlsong(@"mig-alsong"));
+    CHECK(!SGLyricsPinnedID(@"mig-stale") && !SGLyricsPinIsAlsong(@"mig-stale"));
+    id persistedAlsong = [defaults objectForKey:SGKeyLyricsAlsongPins];
+    CHECK([persistedAlsong isKindOfClass:NSDictionary.class] && [persistedAlsong[@"mig-alsong"] isEqual:@22] && !persistedAlsong[@"mig-stale"]);
+    CHECK([[defaults dictionaryForKey:SGKeyLyricsPins][@"mig-lrc"] isEqual:@11]);
+    CHECK(![defaults dictionaryForKey:SGKeyLyricsPins][@"mig-alsong"]);
+
+    // 3. Combined 500-entry cap across LRCLIB + ALSong pins.
+    @synchronized (sg_pins) {
+        [sg_pins removeAllObjects];
+        [sg_alsongPins removeAllObjects];
+        for (NSUInteger i = 0; i < 499; i++) sg_pins[[NSString stringWithFormat:@"cap-lrc-%lu", (unsigned long)i]] = @(i + 1);
+        savePins();
+    }
+    CHECK(pinResult(@"cap-alsong-1", @{@"id": @901}, alsongResultWith(@"A1", nil), YES));
+    CHECK(pinResult(@"cap-alsong-2", @{@"id": @902}, alsongResultWith(@"A2", nil), YES));
+    NSDictionary *capLrc = [defaults dictionaryForKey:SGKeyLyricsPins];
+    NSDictionary *capAlsong = [defaults dictionaryForKey:SGKeyLyricsAlsongPins];
+    CHECK(capLrc.count + capAlsong.count == 500 && [capAlsong[@"cap-alsong-2"] isEqual:@902]);
+
+    @synchronized (sg_pins) {
+        [sg_pins removeAllObjects];
+        [sg_alsongPins removeAllObjects];
+        savePins();
+    }
+
+    // 4. SGLyricsPickAlsong: generation/supersede guard and 64-bit overflow rejection.
+    __block BOOL pickDone = NO, pickPinned = YES;
+    SGLyricsPickAlsong(@"t-overflow", @"99999999999999999999", nil, ^(BOOL pinned) { pickPinned = pinned; pickDone = YES; });
+    CHECK(pickDone && !pickPinned && !SGLyricsPinnedID(@"t-overflow"));
+
+    NSMutableArray<void (^)(SGLyricsResult *)> *pendingAlsong = [NSMutableArray array];
+    sg_alsongGetIDHandler = ^(NSString *identifier, void (^done)(SGLyricsResult *)) {
+        [pendingAlsong addObject:[done copy]];
+    };
+    __block BOOL firstPinned = YES, secondPinned = NO;
+    SGLyricsPickAlsong(@"t-race", @"101", nil, ^(BOOL pinned) { firstPinned = pinned; });
+    SGLyricsPickAlsong(@"t-race", @"202", nil, ^(BOOL pinned) { secondPinned = pinned; });
+    CHECK(pendingAlsong.count == 2);
+    pendingAlsong[0](alsongResultWith(@"First stale", nil));
+    CHECK(!firstPinned && !SGLyricsPinnedID(@"t-race"));
+    pendingAlsong[1](alsongResultWith(@"Second winner", nil));
+    CHECK(secondPinned && [SGLyricsPinnedID(@"t-race") isEqual:@202] && SGLyricsPinIsAlsong(@"t-race"));
+
+    // SGLyricsInvalidateDelivery invalidates an in-flight SGLyricsPickAlsong.
+    [pendingAlsong removeAllObjects];
+    __block BOOL invalidatedPinned = YES;
+    SGLyricsPickAlsong(@"t-inv", @"303", nil, ^(BOOL pinned) { invalidatedPinned = pinned; });
+    CHECK(pendingAlsong.count == 1);
+    SGLyricsInvalidateDelivery(@"t-inv");
+    pendingAlsong[0](alsongResultWith(@"Late after invalidate", nil));
+    CHECK(!invalidatedPinned && !SGLyricsPinnedID(@"t-inv"));
+    sg_alsongGetIDHandler = nil;
+
+    // 5. invokePin dispatches ALSong pin to SGAlsongSheetIn and LRCLIB pin to SGLrcLibGetIDIn.
+    SGLyricsPlaybackChanged(@"t-dispatch");
+    CHECK(pinResult(@"t-dispatch", @{@"id": @777}, alsongResultWith(@"ALSong 777", nil), YES));
+    [sg_kept removeObjectForKey:@"t-dispatch"];
+    forgetKeeper(@"t-dispatch");
+    sg_alsongSheetReply = nil; sg_alsongAskedID = nil; sg_pinnedReply = nil; sg_askedPin = nil;
+    __block SGLyricsResult *dispatched = nil;
+    SGLyricsFetch(@"t-dispatch", ^(SGLyricsResult *result) { dispatched = result; });
+    pumpUntil(^BOOL { return sg_alsongSheetReply != nil; });
+    CHECK([sg_alsongAskedID isEqualToString:@"777"] && !sg_askedPin);
+    sg_alsongSheetReply(alsongResultWith(@"Fetched 777", nil));
+    CHECK(dispatched && [dispatched.recordID isEqual:@777] && [dispatched.provider isEqualToString:@"ALSong"]);
+
+    // 6. Same numeric ID (@123) across LRCLIB vs ALSong: SGLyricsResolveAnswer catalog guard & unpinned fallback.
+    CHECK(pinResult(@"t-guard", @{@"id": @123}, alsongResultWith(@"ALSong 123", nil), YES));
+    SGLyricsResult *lrc123 = SGLrcLibRecordResult(@{@"id": @123, @"syncedLyrics": @"[00:01]LRCLIB 123"});
+    lrc123.recordID = @123;
+    SGLyricsResult *alsong123 = alsongResultWith(@"ALSong 123", @123);
+    // Wrong-catalog cached + matching-catalog authority => picks matching authority.
+    sg_kept[@"t-guard"] = lrc123;
+    sg_sheetAuthorities[@"t-guard"] = alsong123;
+    sg_lyrics[@"t-guard"] = alsong123.karaokeLines;
+    NSArray *display = nil;
+    id resolved = SGLyricsResolveAnswer(@"t-guard", &display, NULL);
+    CHECK(resolved == alsong123 && [SGKaraokeLineText(display.firstObject) isEqualToString:@"ALSong 123"]);
+    // Wrong-catalog in both cached and authority => rejected (cannot re-admit via fallback branches).
+    sg_kept[@"t-guard"] = lrc123;
+    sg_sheetAuthorities[@"t-guard"] = lrc123;
+    sg_lyrics[@"t-guard"] = lrc123.karaokeLines;
+    display = nil;
+    resolved = SGLyricsResolveAnswer(@"t-guard", &display, NULL);
+    CHECK(!resolved && !display);
+    // Legitimate unpinned fallback (recordID == nil) when pin cannot be fetched => preserved!
+    SGLyricsResult *unpinnedFallback = SGLyricsPlainTextResult(@"Unpinned fallback", @"Musixmatch");
+    sg_kept[@"t-guard"] = unpinnedFallback;
+    sg_sheetAuthorities[@"t-guard"] = unpinnedFallback;
+    sg_lyrics[@"t-guard"] = unpinnedFallback.karaokeLines;
+    display = nil;
+    resolved = SGLyricsResolveAnswer(@"t-guard", &display, NULL);
+    CHECK(resolved == unpinnedFallback && [SGKaraokeLineText(display.firstObject) isEqualToString:@"Unpinned fallback"]);
+
+    // 7. Offline cache (deliverSaved): same-ID catalog guard + non-pinned ALSong choice cold restore.
+    id oldOffline = [defaults objectForKey:SGKeyLyricsOffline];
+    [defaults setBool:YES forKey:SGKeyLyricsOffline];
+    NSString *trackOff = @"t-offline-alsong";
+    CHECK(pinResult(trackOff, @{@"id": @123}, alsongResultWith(@"ALSong 123", nil), YES));
+    [sg_kept removeObjectForKey:trackOff];
+    forgetKeeper(trackOff);
+    __block BOOL missed = NO;
+    SGOfflineRead *read = [SGOfflineRead new];
+    read.walkMiss = ^{ missed = YES; };
+    sg_storeRequests[trackOff] = read;
+    SGLyricsResult *savedWrongCatalog = [SGLyricsResult new];
+    savedWrongCatalog.provider = @"LRCLIB";
+    savedWrongCatalog.recordID = @123;
+    deliverSaved(trackOff, read, lrc123.karaokeLines, @"LRCLIB", savedWrongCatalog);
+    CHECK(missed && !sg_lyrics[trackOff]);
+
+    // Matching ALSong #123 restores cleanly.
+    missed = NO;
+    read = [SGOfflineRead new];
+    read.walkMiss = ^{ missed = YES; };
+    sg_storeRequests[trackOff] = read;
+    SGLyricsResult *savedRightCatalog = [SGLyricsResult new];
+    savedRightCatalog.provider = @"ALSong";
+    savedRightCatalog.recordID = @123;
+    deliverSaved(trackOff, read, alsong123.karaokeLines, @"ALSong", savedRightCatalog);
+    CHECK(!missed && sg_lyrics[trackOff] && [SGLyricsCreditFor(trackOff) isEqualToString:@"ALSong"]);
+
+    // Non-pinned "⋯ > Lyrics Source > ALSong" choice has recordID == nil and restores on cold launch.
+    NSString *trackChoice = @"t-offline-choice";
+    SGLyricsDropChoice(trackChoice, SGLyricsChosenSource(trackChoice));
+    [sg_kept removeObjectForKey:trackChoice];
+    forgetKeeper(trackChoice);
+    missed = NO;
+    read = [SGOfflineRead new];
+    read.walkMiss = ^{ missed = YES; };
+    sg_storeRequests[trackChoice] = read;
+    SGLyricsResult *savedSourceChoice = [SGLyricsResult new];
+    savedSourceChoice.provider = @"ALSong";
+    savedSourceChoice.sourceChoice = @"alsong";
+    savedSourceChoice.recordID = nil; // SGAlsongSheetIn must not set recordID
+    deliverSaved(trackChoice, read, alsong123.karaokeLines, @"ALSong", savedSourceChoice);
+    CHECK(!missed && sg_lyrics[trackChoice] && [SGLyricsChosenSource(trackChoice) isEqualToString:@"alsong"]);
+
+    // Clean up test tracks and pins before subsequent tests.
+    if (oldOffline) [defaults setObject:oldOffline forKey:SGKeyLyricsOffline];
+    else [defaults removeObjectForKey:SGKeyLyricsOffline];
+    SGLyricsDropChoice(trackChoice, SGLyricsChosenSource(trackChoice));
+    for (NSString *t in @[@"t-mix", @"t-race", @"t-dispatch", @"t-guard", trackOff, trackChoice]) {
+        [sg_kept removeObjectForKey:t];
+        forgetKeeper(t);
+    }
+    @synchronized (sg_pins) {
+        [sg_pins removeAllObjects];
+        [sg_alsongPins removeAllObjects];
+        savePins();
+    }
+    puts("ALSong pins: split dictionaries, migration, 500 cap, pick races/overflow, dispatch, catalog guard and cold offline restore passed");
+}
+
 int main(void) {
     @autoreleasepool {
         NSString *line = @"<p begin=\"0\" end=\"1\"><span begin=\"0\">verse</span></p>";
@@ -5841,6 +6054,7 @@ int main(void) {
         checkWalkSelection();
         checkBackgroundSkip();
         checkIssue151Gates();
+        checkAlsongPins();
         for (NSUInteger i = 0; i < 501; i++) CHECK(SGLyricsPin([@(i) stringValue], record));
         CHECK([defaults dictionaryForKey:SGKeyLyricsPins].count == 500 && [SGLyricsPinnedID(@"500") isEqual:@123]);
         [NSNotificationCenter.defaultCenter removeObserver:observer];
