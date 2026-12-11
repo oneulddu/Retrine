@@ -1204,6 +1204,7 @@ static void checkAlsongTransport(void) {
     __block NSUInteger fourFetchCount = 0;
     reply = ^NSData *(NSURLRequest *request) {
         replyStatus = 200;
+        if ([request.URL.host isEqualToString:@"itunes.apple.com"]) return json(@{@"results": @[]});
         NSString *soapAction = [request valueForHTTPHeaderField:@"SOAPAction"];
         if ([soapAction hasSuffix:@"/GetResembleLyricList2"]) {
             return alsongSearchXML(@[
@@ -1219,7 +1220,7 @@ static void checkAlsongTransport(void) {
     SGLyricsRequestContext *unexaminedMiss = [SGLyricsRequestContext new];
     CHECK(!probeAnswer(SGAlsongAsk, unexaminedMiss) && fourFetchCount == 3 && !unexaminedMiss.failed && !unexaminedMiss.definiteMiss && !unexaminedMiss.emptyNameSearch);
 
-    // R4: Title-only returning rows all rejected by matching does NOT trigger iTunes or emptyNameSearch.
+    // R4: Title-only returning rows all rejected by matching asks only for the original name, with no emptyNameSearch.
     itunesHits = 0;
     reply = ^NSData *(NSURLRequest *request) {
         replyStatus = 200;
@@ -1229,7 +1230,7 @@ static void checkAlsongTransport(void) {
         return alsongSearchXML(@[@{@"id": @"91", @"title": @"Completely Unrelated", @"artist": @"Other"}]);
     };
     SGLyricsRequestContext *rejectedRows = [SGLyricsRequestContext new];
-    CHECK(!probeAnswer(SGAlsongAsk, rejectedRows) && itunesHits == 0 && !rejectedRows.failed && !rejectedRows.emptyNameSearch && rejectedRows.definiteMiss);
+    CHECK(!probeAnswer(SGAlsongAsk, rejectedRows) && itunesHits == 1 && !rejectedRows.failed && !rejectedRows.emptyNameSearch && rejectedRows.definiteMiss);
 
     // 8. Bare-title continuation searches by name without repeating iTunes.
     itunesHits = 0;
@@ -1250,7 +1251,7 @@ static void checkAlsongTransport(void) {
     waitFor(&bareDone);
     CHECK(itunesHits == itunesBeforeBare && !bareCtx.failed && bareCtx.emptyNameSearch != nil);
 
-    // 9. Manual SGAlsongSearch: displayed (title, artist) first (keeps "(feat. X)"), no iTunes on error, iTunes on valid zero, cancellable.
+    // 9. Manual SGAlsongSearch: displayed (title, artist) first (keeps "(feat. X)"), then the original name, no iTunes on error, cancellable.
     __block NSMutableArray<NSString *> *manualOrder = [NSMutableArray array];
     reply = ^NSData *(NSURLRequest *request) {
         replyStatus = 200;
@@ -1269,7 +1270,7 @@ static void checkAlsongTransport(void) {
     SGAlsongSearch(@"  Song (feat. X)  ", @"  Singer  ", 200, ^(NSArray<NSDictionary *> *records) { manualHits = records; manualDone = YES; });
     waitFor(&manualDone);
     CHECK(manualHits.count == 1 && [manualHits[0][@"id"] isEqualToString:@"55"] && !manualHits[0][@"score"]);
-    CHECK(manualOrder.count == 1 && ![manualOrder containsObject:@"itunes"]);
+    CHECK(manualOrder.count == 2 && [manualOrder.lastObject isEqualToString:@"itunes"]);
 
     // Manual transport failure: returns @[] without calling iTunes.
     [manualOrder removeAllObjects];
@@ -1303,6 +1304,45 @@ static void checkAlsongTransport(void) {
     waitFor(&manualDone);
     CHECK(manualHits.count == 1 && [manualHits[0][@"id"] isEqualToString:@"88"]);
     CHECK([manualOrder.firstObject isEqualToString:@"alsong"] && [manualOrder containsObject:@"itunes"]);
+
+    // A romanized track is searched by its Japanese names.
+    reply = ^NSData *(NSURLRequest *request) {
+        replyStatus = 200;
+        if ([request.URL.host isEqualToString:@"itunes.apple.com"])
+            return json(@{@"results": @[
+                @{@"trackName": @"歌ってみた", @"artistName": @"別人", @"trackTimeMillis": @90000},
+                @{@"trackName": @"Blue Bird", @"artistName": @"いきものがかり", @"trackTimeMillis": @200000},
+                @{@"trackName": @"ブルーバード", @"artistName": @"いきものがかり", @"trackTimeMillis": @201000}]});
+        NSString *body = [[NSString alloc] initWithData:request.HTTPBody encoding:NSUTF8StringEncoding];
+        if ([[request valueForHTTPHeaderField:@"SOAPAction"] hasSuffix:@"/GetLyricByID2"])
+            return alsongLyricXML([body containsString:@"<![CDATA[71]]>"] ? @"[00:01.00]Japanese wins" : @"[00:01.00]Wrong song");
+        if ([body containsString:@"<![CDATA[ブルーバード]]>"] && [body containsString:@"<![CDATA[いきものがかり]]>"])
+            return alsongSearchXML(@[@{@"id": @"71", @"title": @"ブルーバード", @"artist": @"いきものがかり"}]);
+        // A sheet under the given names too: the Japanese one still goes first.
+        return alsongSearchXML(@[@{@"id": @"70", @"title": @"Blue Bird", @"artist": @"Ikimonogakari"}]);
+    };
+    SGLyricsResult *(^asked)(NSString *, NSString *) = ^SGLyricsResult *(NSString *title, NSString *artist) {
+        SGLyricsQuery *query = [SGLyricsQuery new];
+        query.title = title; query.artist = artist; query.seconds = 200; query.requestContext = [SGLyricsRequestContext new];
+        __block BOOL answered = NO;
+        __block SGLyricsResult *got = nil;
+        SGAlsongAsk(query, ^(SGLyricsResult *r) { got = r; answered = YES; });
+        waitFor(&answered);
+        return got;
+    };
+    SGLyricsResult *original = asked(@"Blue Bird", @"Ikimonogakari");
+    CHECK(original && !original.doubtful && [SGKaraokeLineText(original.karaokeLines.firstObject) isEqualToString:@"Japanese wins"]);
+    // Without a match of both names, what ALSong has is only a guess.
+    reply = ^NSData *(NSURLRequest *request) {
+        replyStatus = 200;
+        if ([request.URL.host isEqualToString:@"itunes.apple.com"]) return json(@{@"results": @[]});
+        if ([[request valueForHTTPHeaderField:@"SOAPAction"] hasSuffix:@"/GetLyricByID2"]) return alsongLyricXML(@"[00:01.00]Guess");
+        return alsongSearchXML(@[@{@"id": @"70", @"title": @"Lemon", @"artist": @"Someone Else"}]);
+    };
+    SGLyricsResult *guess = asked(@"Lemon", @"Kenshi Yonezu");
+    CHECK(guess && guess.doubtful);
+    guess = asked(@"Lemon", @"Someone Else");
+    CHECK(guess && !guess.doubtful);
 
     // 10. Cancellation: mid-flight (search, iTunes, manual search) suppresses fallback and delivery.
     heldTokenTasks = [NSMutableArray array];

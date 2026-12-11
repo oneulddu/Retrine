@@ -409,6 +409,77 @@ static void alsongCatalogName(SGLyricsRequestContext *context, NSString *title, 
     next(0);
 }
 
+// How long the original-name lookup may hold up ALSong's answer.
+static const NSTimeInterval kOriginalNameSeconds = 2;
+
+static BOOL alsongJapanese(NSString *text) {
+    return [text rangeOfString:@"[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}]" options:NSRegularExpressionSearch].location != NSNotFound;
+}
+
+// Whether a name the catalogue answers may be the one asked: one in another script always may, as that
+// is what is looked for, but two Latin names have to agree.
+static BOOL alsongMayName(NSString *found, NSString *asked) {
+    if (alsongJapanese(found) || ![asked canBeConvertedToEncoding:NSASCIIStringEncoding]) return YES;
+    NSString *f = SGLyricsMatchKey(found), *a = SGLyricsMatchKey(asked);
+    return !f.length || !a.length || [f containsString:a] || [a containsString:f];
+}
+
+// The Japanese names of a track Spotify shows translated or romanized ("Blue Bird" by "Ikimonogakari"
+// is "ブルーバード" by "いきものがかり"), from Apple's Japanese store, which finds songs by either. Only a
+// song of the track's length counts. done(nil, nil) for none, or for names already Japanese. Main queue.
+static void alsongOriginalName(SGLyricsRequestContext *context, NSString *title, NSString *artist, NSInteger trackMs,
+                               void (^done)(NSString *, NSString *)) {
+    if (context.cancelled) return;
+    if (trackMs <= 0 || (alsongJapanese(title) && alsongJapanese(artist ?: @""))) { done(nil, nil); return; }
+    // Its own context, so a slow or refused lookup never taints ALSong's answer.
+    SGLyricsRequestContext *catalog = alsongChildContext(context);
+    __block BOOL answered = NO;
+    void (^answer)(NSArray<NSString *> *) = ^(NSArray<NSString *> *names) {
+        if (answered) return;
+        answered = YES;
+        if (!context.cancelled) done(names.firstObject, names.lastObject);
+    };
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kOriginalNameSeconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (answered) return;
+        [catalog cancelRequests];
+        answer(nil);
+    });
+    NSURL *url = SGLyricsURL(@"https://itunes.apple.com/search", @{
+        @"term": artist.length ? [NSString stringWithFormat:@"%@ %@", title, artist] : title,
+        @"media": @"music", @"entity": @"song", @"limit": @"10", @"country": @"JP", @"lang": @"ja_jp"});
+    SGLyricsGetJSONTransformIn(catalog, url, @{@"Accept": @"application/json"}, ^id(id reply) {
+        NSArray *songs = [reply isKindOfClass:NSDictionary.class] && [reply[@"results"] isKindOfClass:NSArray.class] ? reply[@"results"] : @[];
+        NSMutableArray<NSDictionary *> *fitting = [NSMutableArray array];
+        for (NSDictionary *song in songs) {
+            if (![song isKindOfClass:NSDictionary.class]) continue;
+            NSString *name = song[@"trackName"], *by = song[@"artistName"];
+            id length = song[@"trackTimeMillis"];
+            if (![name isKindOfClass:NSString.class] || ![by isKindOfClass:NSString.class] || ![length isKindOfClass:NSNumber.class]) continue;
+            if (labs([length integerValue] - trackMs) <= kCatalogSlackMs && alsongMayName(name, title) && alsongMayName(by, artist ?: @""))
+                [fitting addObject:song];
+        }
+        NSDictionary *pick = fitting.firstObject;
+        // Covers sell beside the song: one by the artist asked, as written or read out, goes first.
+        for (NSDictionary *song in fitting) {
+            NSString *by = song[@"artistName"];
+            NSString *latin = [by stringByApplyingTransform:NSStringTransformToLatin reverse:NO] ?: @"";
+            latin = [latin stringByApplyingTransform:NSStringTransformStripDiacritics reverse:NO] ?: latin;
+            if (SGLyricsSameArtist(by, artist ?: @"") || SGLyricsSameArtist(latin, artist ?: @"")) { pick = song; break; }
+        }
+        // The same song is often sold under both names ("Idol" and "アイドル").
+        if (!alsongJapanese(pick[@"trackName"])) for (NSDictionary *song in fitting) {
+            if (alsongJapanese(song[@"trackName"]) && [song[@"artistName"] isEqualToString:pick[@"artistName"]]) { pick = song; break; }
+        }
+        // The Japanese store writes foreign artists in katakana, which says nothing with a Latin title.
+        BOOL named = [pick[@"artistName"] rangeOfString:@"[\\p{Script=Han}\\p{Script=Hiragana}]" options:NSRegularExpressionSearch].length > 0;
+        if (!pick || !(alsongJapanese(pick[@"trackName"]) || named)) return nil;
+        return @[SGAlsongSearchTitle(pick[@"trackName"]), pick[@"artistName"]];
+    }, ^(NSArray<NSString *> *names) {
+        [catalog finishRequests];
+        answer(names);
+    });
+}
+
 static NSInteger lastStampMs(SGLyricsResult *result) {
     return result.karaokeLines.count ? result.karaokeLines.lastObject.start : 0;
 }
@@ -426,6 +497,62 @@ static NSInteger alsongScore(NSDictionary *record, NSString *title, NSString *ar
         else if ([a containsString:goalA] || [goalA containsString:a]) score += 10;
     }
     return score;
+}
+
+// Whether a record's title is the one asked: annotations ("夜に駆ける (밤을 달리다)") aside, unless one
+// of them names another recording of the song.
+static BOOL alsongSameTitle(NSString *found, NSString *asked) {
+    found = SGAlsongSearchTitle(found);
+    asked = SGAlsongSearchTitle(asked);
+    NSString *f = SGLyricsMatchKey(SGLyricsBareTitle(found)), *a = SGLyricsMatchKey(SGLyricsBareTitle(asked));
+    if (!f.length || ![f isEqualToString:a]) return NO;
+    static NSSet<NSString *> *recordings;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        recordings = [NSSet setWithArray:@[@"remix", @"live", @"acoustic", @"instrumental", @"inst", @"mr", @"piano", @"cover",
+                                           @"karaoke", @"demo", @"acapella", @"sped", @"slowed", @"english", @"japanese", @"korean"]];
+    });
+    NSSet *own = SGLyricsTitleVersion(found), *wanted = SGLyricsTitleVersion(asked);
+    for (NSString *word in recordings)
+        if ([own containsObject:word] != [wanted containsObject:word]) return NO;
+    return YES;
+}
+
+// How surely a record is the track, by any of the names it goes by (@[title, artist] each).
+typedef NS_ENUM(NSInteger, SGAlsongMatch) { SGAlsongMatchGuess, SGAlsongMatchTitle, SGAlsongMatchNamed };
+
+static SGAlsongMatch alsongMatch(NSDictionary *record, NSArray<NSArray<NSString *> *> *names) {
+    BOOL titled = NO, telling = NO, by = NO;
+    for (NSArray<NSString *> *name in names) {
+        if (alsongSameTitle(record[@"title"], name[0])) {
+            titled = YES;
+            // A title alone tells a song apart when it is a long one; "Lemon" is anyone's.
+            telling |= SGLyricsMatchKey(name[0]).length >= (alsongJapanese(name[0]) ? 4u : 8u);
+        }
+        by |= SGLyricsSameArtist(record[@"artist"], name[1]);
+    }
+    return titled && by ? SGAlsongMatchNamed : titled && telling ? SGAlsongMatchTitle : SGAlsongMatchGuess;
+}
+
+// The records scored by every name the track goes by, each once, best first.
+static NSArray<NSDictionary *> *alsongRanked(NSArray<NSDictionary *> *records, NSArray<NSArray<NSString *> *> *names) {
+    NSMutableArray *ranked = [NSMutableArray array];
+    NSMutableSet *seen = [NSMutableSet set];
+    for (NSDictionary *record in records) {
+        if ([seen containsObject:record[@"id"]]) continue;
+        [seen addObject:record[@"id"]];
+        SGAlsongMatch match = alsongMatch(record, names);
+        NSInteger score = 0;
+        for (NSArray<NSString *> *name in names) score = MAX(score, alsongScore(record, name[0], name[1]));
+        NSMutableDictionary *entry = [record mutableCopy];
+        entry[@"match"] = @(match);
+        entry[@"score"] = @(score + (match == SGAlsongMatchNamed ? 100 : 0));
+        [ranked addObject:entry];
+    }
+    [ranked sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *x, NSDictionary *y) {
+        return [y[@"score"] compare:x[@"score"]];
+    }];
+    return ranked;
 }
 
 // One search, its matches as records best first: id, title, artist, album, score. nil means failure.
@@ -481,24 +608,47 @@ static void alsongSpelled(SGLyricsRequestContext *context, NSString *title, NSSt
     });
 }
 
-// Query ALSong with the given spelling first, trying Apple's catalog spelling only after a valid zero result.
+// Query ALSong with the given spelling, and with the track's Japanese names when it has been given Latin ones:
+// ALSong often holds a Japanese song twice, and the sheet under its own name is the one with the pronunciation
+// and translation. Apple's other spellings only after a valid zero result.
 static void alsongWaterfall(SGLyricsRequestContext *context, NSString *title, NSString *artist, NSInteger trackMs,
                             BOOL allowCatalog,
                             void (^done)(NSArray<NSDictionary *> *records, BOOL hadFailure, BOOL serverEmpty, NSTimeInterval maxRateLimit)) {
     alsongSpelled(context, title, artist, ^(NSArray *records, BOOL hadFailure, BOOL serverEmpty, NSTimeInterval maxRL) {
         if (context.cancelled) return;
-        if (records.count || hadFailure || !serverEmpty || !allowCatalog) {
+        NSArray<NSString *> *given = @[title, artist ?: @""];
+        if (records) records = alsongRanked(records, @[given]);
+        BOOL named = [records.firstObject[@"match"] integerValue] == SGAlsongMatchNamed;
+        if (hadFailure || !allowCatalog || (named && ![title canBeConvertedToEncoding:NSISOLatin1StringEncoding])) {
             done(records, hadFailure, serverEmpty, maxRL);
             return;
         }
-        alsongCatalogName(context, title, artist, trackMs, ^(NSString *catalogTitle, NSString *catalogArtist) {
+        void (^otherSpelling)(void) = ^{
+            if (records.count || !serverEmpty) { done(records, NO, serverEmpty, maxRL); return; }
+            alsongCatalogName(context, title, artist, trackMs, ^(NSString *catalogTitle, NSString *catalogArtist) {
+                if (context.cancelled) return;
+                if (!catalogTitle.length
+                    || ([catalogTitle isEqualToString:title] && [catalogArtist isEqualToString:artist ?: @""])) {
+                    done(@[], NO, YES, 0);
+                    return;
+                }
+                alsongSpelled(context, catalogTitle, catalogArtist, ^(NSArray *found, BOOL failed, BOOL empty, NSTimeInterval rl) {
+                    done(found ? alsongRanked(found, @[given, @[catalogTitle, catalogArtist ?: @""]]) : nil, failed, empty, rl);
+                });
+            });
+        };
+        alsongOriginalName(context, title, artist, trackMs, ^(NSString *originalTitle, NSString *originalArtist) {
             if (context.cancelled) return;
-            if (!catalogTitle.length
-                || ([catalogTitle isEqualToString:title] && [catalogArtist isEqualToString:artist ?: @""])) {
-                done(@[], NO, YES, 0);
-                return;
-            }
-            alsongSpelled(context, catalogTitle, catalogArtist, done);
+            NSArray<NSString *> *original = originalTitle.length ? @[originalTitle, originalArtist ?: @""] : nil;
+            if (!original || [original isEqualToArray:given]) { otherSpelling(); return; }
+            alsongSpelled(context, originalTitle, originalArtist, ^(NSArray *found, BOOL failed, BOOL empty, NSTimeInterval rl) {
+                if (context.cancelled) return;
+                found = [found subarrayWithRange:NSMakeRange(0, MIN(found.count, (NSUInteger)15))];
+                NSArray *both = alsongRanked([found ?: @[] arrayByAddingObjectsFromArray:records ?: @[]], @[original, given]);
+                if (both.count) done(both, failed, NO, rl);
+                else if (failed) done(nil, YES, NO, rl);
+                else otherSpelling();
+            });
         });
     });
 }
@@ -583,6 +733,15 @@ static BOOL alsongSheetFits(SGLyricsResult *sheet, NSInteger trackMs) {
     return trackMs <= 0 || lastStampMs(sheet) <= trackMs + kAlsongOverrunMs;
 }
 
+// Whether the sheet is the track's, rather than the nearest thing ALSong has: it fits the length, and
+// title and artist both match, or a telling title does and the sheet runs through most of the track.
+static BOOL alsongSure(NSDictionary *candidate, SGLyricsResult *sheet, NSInteger trackMs) {
+    if (!alsongSheetFits(sheet, trackMs)) return NO;
+    SGAlsongMatch match = [candidate[@"match"] integerValue];
+    if (match == SGAlsongMatchNamed) return YES;
+    return match == SGAlsongMatchTitle && trackMs > 0 && lastStampMs(sheet) * 10 >= trackMs * 6;
+}
+
 // The best few named matches in turn; among fitting sheets, higher name score wins, then
 // pronunciation + translation > translation only > bare, then stable server order.
 static void alsongFetch(SGLyricsRequestContext *context, NSArray<NSDictionary *> *candidates, NSUInteger index,
@@ -625,6 +784,7 @@ static void alsongFetch(SGLyricsRequestContext *context, NSArray<NSDictionary *>
         NSInteger nextRichness = bestRichness;
         SGLyricsResult *nextOverrun = bestOverrun;
         if (sheet) {
+            sheet.doubtful = !alsongSure(candidate, sheet, trackMs);
             if (alsongSheetFits(sheet, trackMs)) {
                 NSInteger richness = alsongSheetRichness(sheet);
                 if (!nextFitting || score > nextScore || (score == nextScore && richness > nextRichness)) {
