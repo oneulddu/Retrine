@@ -1,18 +1,68 @@
 # Changelog
 
-## [1.0.1](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.16...v1.0.1) (2026-12-11)
+## [1.0.1](https://github.com/oneulddu/Retrine/compare/v1.0.0...v1.0.1) (2026-12-11)
 
 
-### Chores
+### Features
 
-* 1.0.1 정식 출시 ([d486bad](https://github.com/oneulddu/Retrine/commit/d486bad7bfeb4cba642ae5cd3543b16ac1f3768f))
+* Apple Music 스타일의 재설계 플레이어, Fluid 배경, 가사 및 재생목록 구성과 배경·비주얼라이저 통합 시트, 회전 CD 커버, Nebula 강도 조절 추가
+* iOS 26 미만 기기용 Legacy Liquid Glass 지원(탭바 2.0, 미니플레이어 모프 전환, 컨트롤·시트·알림·드롭다운 메뉴) 추가
+* 탭 바 통합 편집(배치·숨김·이름·아이콘), 플레이어 메뉴 구성 편집, 저장 버튼 모양(별·체크·하트), 유리 재질·색조·터치 반응, 유해 콘텐츠 배지 스타일, 미니 플레이어 아티스트 표시 옵션 추가
+* 아티스트 커스텀 로고 및 비파괴 로고 편집기, 앨범 커버 길게 눌러 움직이는 커버 고르기, 목록·재생 바 로컬 움직이는 커버 및 재생 중 막대 표시 추가
+* 아티스트 프로필 개별 릴리스 숨기기, 아티스트 재생 버튼 길게 눌러 셔플, 앨범 트랙 번호 디스크별 표시, 플레이리스트 헤더 정보 표시 스위치 추가
+* 계정 설정 요금제 라벨 커스텀·숨김 옵션, 스모크 유리 등 추가 앱 아이콘 변형, Safari에서 Spotify 링크를 Retrine으로 여는 확장 추가
+* 알송 가사 제공자 및 수동 검색, 재설계 가사 줄별 개인 편집·저장, 백킹 보컬 타이밍 표시, 가사 버튼 길게 눌러 가사 소스·싱크 열기 추가
+* 모든 곡 가사 가져오기, 로컬 파일 내장 가사, Pixie 다운로드 곡 오프라인 가사 저장 및 오프라인 가사 열기, 잠금 화면 가사 글꼴 크기 선택 추가
+* AI DJ 대기열·Let DJ Pick, 일시정지 중 곡을 넘겨도 일시정지 유지, 출력별 좌우 밸런스 및 오디오 프리셋 백업 포함 추가
+* 플레이어와 Connect 시트에 연결된 Apple 기기 제품 그림 및 CarPlay 출력 아이콘 표시 추가
+* 설정 첫 화면 6구역 개편, 아래로 당겨 설정 검색, 업데이트 화면 앱 소스 추가(RyukSign 포함) 및 한국어 외 환경 영어 체인지로그 표시 지원
+* Spotify 9.2.2·9.2.4 호환 지원(Spotify 9.1.78·9.1.88 지원 종료)
+
+### Performance
+
+* 화면 꺼짐·백그라운드·비활성 중 가사 시계·조회, 오디오 경로, 네트워크, 플레이어 UI, 방향 센서 및 유휴 작업 대폭 절감
+* Smooth·Fluid 배경, 아티스트 블러, 애니메이션 커버, 가사 렌더링, Sing 모델, 무손실 엔진 및 컨볼버의 CPU·GPU·메모리 사용량 최적화
+* 설정 진입 시 메인 스레드 멈춤 제거, 설정·다국어·유리·훅·저장소·파서·Live Activity 핫패스 캐싱 및 WireGuard 비활성 시 런타임 지연 로드
+
+### Fixes
+
+* AI DJ·뮤직비디오·팟캐스트·일반 재생 전반의 재설계 플레이어 레이아웃 통일 및 모드 전환 시 버튼·커버·대기열 상태 복구 개선
+* 앨범·아티스트 커버 비율에 맞춘 헤더 공간 확보, 앨범 트랙 번호 및 이모지 제목 열 정렬, 작은 보관함 필터 바 초기 접기, 팟캐스트 챕터 제목 정렬 수정
+* 전체 화면·잠금 화면·믹스 전환 시 아트워크 및 애니메이션 커버 일관성, 미니 플레이어 인라인 배지 빈 공간, 재설계 노래방 아이콘·제스처·전환 애니메이션 개선
+* 대기열 드래그·재정렬·최근 재생 이력 보존, 1.2배속 초과 재생 끊김, 오디오 렌더링 안정성, Connect·AirPods·CarPlay 출력 표시 및 음량 바 수정
+* iOS 16·18 호환성, 글꼴·설정 가져오기, RTL 및 큰 글자 크기 레이아웃, QQ·NetEase·중국어 가사 매칭, 보안·개인정보 보호 보강
 
 <!-- en -->
 **English**
 
-### Chores
+### Features
 
-* 1.0.1 official release ([d486bad](https://github.com/oneulddu/Retrine/commit/d486bad7bfeb4cba642ae5cd3543b16ac1f3768f))
+* Redesigned player, Fluid background, lyrics, and playlist layouts inspired by Apple Music, plus a unified background and visualizer sheet, spinning CD cover style, and Nebula intensity control
+* Legacy Liquid Glass support for iOS versions below 26, including Tab Bar 2.0, mini-player morph transitions, controls, sheets, alerts, and dropdown menus
+* Expanded customization including unified tab bar editing, player menu editor, save button styles (star, checkmark, heart), glass material, tint, touch feedback, explicit badge styles, and mini-player artist display
+* Custom artist logos with a non-destructive editor, long-press album covers to pick animated artwork, local animated covers in lists and the playback bar, and live playing indicator bars
+* Hide individual releases on artist profiles, long-press artist Play to shuffle, show album track numbers by disc, and toggle playlist header details
+* Custom and hidden plan label options in Account Settings, additional alternate app icons including smoke glass, and a Safari extension to open Spotify links in Retrine
+* ALSong lyrics provider and manual search, per-line personal lyric editing in Redesign, backing vocals timing display, and long-press the lyrics button for sources and sync
+* Fetch lyrics for all tracks, embedded local file lyrics, offline lyrics saving and access for Pixie downloads, and lock screen lyrics font size options
+* AI DJ queue and Let DJ Pick support, keep paused when skipping tracks, per-output stereo balance, and audio presets included in settings backup
+* Product artwork for connected Apple devices and CarPlay icons in the player footer and Connect sheet
+* Reorganized Settings home into six categories, pull down to search settings, app source links on the Updates screen including RyukSign, and English changelogs for non-Korean locales
+* Compatibility with Spotify 9.2.2 and 9.2.4 (dropped support for Spotify 9.1.78 and 9.1.88)
+
+### Performance
+
+* Significantly reduced idle CPU, network, audio, sensor, lyric lookup, and player UI work in the background and while the screen is off
+* Reduced CPU, GPU, and memory usage across Smooth and Fluid backgrounds, artist blur, animated covers, lyric rendering, Sing models, lossless playback, and convolver buffers
+* Eliminated main-thread hangs when opening Settings, cached hot paths across preferences, localization, glass, hooks, storage, parsers, and Live Activities, and deferred WireGuard runtime loading until enabled
+
+### Fixes
+
+* Unified redesigned player layouts across normal playback, AI DJ, music videos, and podcasts, with reliable button, cover, and queue restoration when switching modes
+* Adjusted album and artist header spacing for cover aspect ratios, aligned album track numbers and emoji titles, restored compact library filter collapse, and aligned podcast chapter titles
+* Improved artwork and animated cover consistency across fullscreen, lock screen, and mix transitions, removed mini-player inline badge gaps, and refined karaoke icons, gestures, and transitions
+* Fixed queue dragging, reordering, and recently played history, playback above 1.2x speed, audio render stability, and Connect, AirPods, and CarPlay icon and volume bar behavior
+* Fixed iOS 16 and 18 compatibility, font and settings import, RTL and large text layouts, QQ, NetEase, and Chinese lyric matching, and security and privacy hardening
 
 ## [1.0.1-beta.16](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.15...v1.0.1-beta.16) (2026-12-11)
 
