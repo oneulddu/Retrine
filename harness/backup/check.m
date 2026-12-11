@@ -480,6 +480,11 @@ static void runChecks(void) {
             @"spotifyglass.lyrics.pip.pronunciation.size":@16, @"spotifyglass.lyrics.pip.pronunciation.weight":@0,
             @"spotifyglass.lyrics.pip.translation.size":@48, @"spotifyglass.lyrics.pip.translation.weight":@3,
             @"spotifyglass.redesign.fluid.renderer":@1, @"spotifyglass.redesign.haptics.controls.strength":@2,
+            @"spotifyglass.redesign.lyricsLook":@{@"size":@30.5, @"blur":@1}, @"spotifyglass.redesign.lyricsTextLook.translation.scale":@110,
+            @"spotifyglass.redesign.lyricsSize.player":@2, @"spotifyglass.redesign.lyricsStyle":@"neon", @"spotifyglass.lockscreen.background.blur":@40,
+            @"spotifyglass.lyrics.pip.background.mode":@2, @"spotifyglass.redesign.lyrics.autoTranslationOrder":@[@1, @0],
+            @"spotifyglass.redesign.playerMenuLayout":@{@"main":@[@"queue"], @"more":@[]}, @"spotifyglass.lyrics.alsongPins":@{@"track":@12},
+            @"spotifyglass.visualizer.params":@{@"builtin:halo":@{@"color":@"#FFFFFF"}}, @"spotifyglass.visualizer.shader":@"builtin:halo",
             @"spotifyglass.planLabel.mode":@1, @"spotifyglass.planLabel.color":@0xFFD700, @"spotifyglass.planLabel.text":@"Spotify Ultra",
             SGRKeyPlayerNoClipBackground:@(SGRPlayerBackgroundColours), SGRKeyPlayerHoldNoClip:@YES, @"spotifyglass.redesign.liveActivity":@YES, @"spotifyglass.flag.bad":@NO};
         NSMutableDictionary *snapshot = [choices mutableCopy];
@@ -493,6 +498,15 @@ static void runChecks(void) {
         NSMutableDictionary *restored = [choices mutableCopy];
         restored[stock] = @[@"Local install"];
         HARNESS_CHECK([full isEqual:choices] && [[store persistentDomainForName:suite] isEqual:restored]);
+        importSettings(@{@"spotifyglass.lyrics.alsongPins":@[], @"spotifyglass.redesign.lyricsLook":@{@"size":@"big"},
+                         @"spotifyglass.redesign.playerMenuLayout":@{@"main":@"queue"}, @"spotifyglass.visualizer.params":@{@"a":@1}}, store, choices);
+        HARNESS_CHECK([[store objectForKey:@"spotifyglass.lyrics.alsongPins"] isEqual:choices[@"spotifyglass.lyrics.alsongPins"]] &&
+            [[store objectForKey:@"spotifyglass.redesign.lyricsLook"] isEqual:choices[@"spotifyglass.redesign.lyricsLook"]] &&
+            [[store objectForKey:@"spotifyglass.redesign.playerMenuLayout"] isEqual:choices[@"spotifyglass.redesign.playerMenuLayout"]] &&
+            [[store objectForKey:@"spotifyglass.visualizer.params"] isEqual:choices[@"spotifyglass.visualizer.params"]]);
+        importSettings(@{}, store, choices);
+        HARNESS_CHECK([store objectForKey:@"spotifyglass.lyrics.alsongPins"] && ![store objectForKey:@"spotifyglass.redesign.lyricsLook"]);
+        importSettings(choices, store, @{});
         NSDictionary *boolWeights = [NSJSONSerialization JSONObjectWithData:
             [@"{\"spotifyglass.lyrics.pip.original.weight\":true,\"spotifyglass.lyrics.pip.translation.weight\":false}"
              dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
