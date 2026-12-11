@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.16...v1.0.1) (2026-12-11)
+
+
+### Chores
+
+* 1.0.1 정식 출시 ([d486bad](https://github.com/oneulddu/Retrine/commit/d486bad7bfeb4cba642ae5cd3543b16ac1f3768f))
+
 ## [1.0.1-beta.16](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.15...v1.0.1-beta.16) (2026-12-11)
 
 
