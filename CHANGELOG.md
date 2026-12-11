@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.0.1-beta.16](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.15...v1.0.1-beta.16) (2026-12-11)
+
+
+### Fixes
+
+* Redesign 가사를 줄별로 고쳐 저장 ([#164](https://github.com/oneulddu/Retrine/issues/164)) ([b19e055](https://github.com/oneulddu/Retrine/commit/b19e0553f3bc28701e8c2a10d11b96a2bb7c1939))
+* 계정 설정 요금제 라벨 커스텀·숨김 옵션 추가 ([#162](https://github.com/oneulddu/Retrine/issues/162)) ([4d7c48f](https://github.com/oneulddu/Retrine/commit/4d7c48fab7000fde1af7b419838c58b39995dca1))
+* 백그라운드에서 모든 트랙 가사 훅 유휴 작업 중단 ([#157](https://github.com/oneulddu/Retrine/issues/157)) ([5c42d26](https://github.com/oneulddu/Retrine/commit/5c42d265920486bb1f1e81e6fb46cef69d369ed6))
+* 아티스트 사진과 이름 사이 공간 확보 ([#165](https://github.com/oneulddu/Retrine/issues/165)) ([460dc20](https://github.com/oneulddu/Retrine/commit/460dc20cea5dc65a32c5a1fde34f6e9340284d21))
+* 아티스트 프로필에서 개별 릴리스 숨기기 지원 ([#163](https://github.com/oneulddu/Retrine/issues/163)) ([8c0f5dd](https://github.com/oneulddu/Retrine/commit/8c0f5ddc0735b1ef7feb99be7618305f553e188d))
+* 알송 가사 제공자 및 수동 검색 추가 ([#152](https://github.com/oneulddu/Retrine/issues/152)) ([d282d77](https://github.com/oneulddu/Retrine/commit/d282d7706e4069827c2018a9d77057b55a3f12be))
+* 앨범 커버 비율에 맞춰 헤더 공간 확보 ([#165](https://github.com/oneulddu/Retrine/issues/165)) ([e0c7e25](https://github.com/oneulddu/Retrine/commit/e0c7e259e883979c0f8b82eeb79515b2f1447569))
+* 앨범 트랙 번호를 고정 열에 가운데 정렬 ([#154](https://github.com/oneulddu/Retrine/issues/154)) ([66b76e1](https://github.com/oneulddu/Retrine/commit/66b76e185aca619837a7ee61712d19d6b0d9fdb1))
+* 이모지 제목과 현재 곡 줄도 같은 열에 맞춤 ([#154](https://github.com/oneulddu/Retrine/issues/154)) ([8dd74d2](https://github.com/oneulddu/Retrine/commit/8dd74d2aa62343f0f3c3d947901313d43c8d7a26))
+* 작은 보관함 필터 바 초기 접기 누락 및 헤더 순서 수정 ([#161](https://github.com/oneulddu/Retrine/issues/161)) ([971e08e](https://github.com/oneulddu/Retrine/commit/971e08e6620d0623eb53883c3a1ecf055da4a64a))
+* 잠금화면 곡 넘김 커버·플루이드 배경·배지 정리 ([#154](https://github.com/oneulddu/Retrine/issues/154)) ([3b89a38](https://github.com/oneulddu/Retrine/commit/3b89a38898381a8cbc9815a3998f62fb20a6f471))
+* 재생 바를 끌 때 굵어진 막대 윗모서리가 깎이지 않도록 ([#154](https://github.com/oneulddu/Retrine/issues/154)) ([9167486](https://github.com/oneulddu/Retrine/commit/91674860d396f3f0c07bd2c948bbda4c44c8ad98))
+* 재설계 노래방 아이콘·제스처·전환 애니메이션 개선 ([#158](https://github.com/oneulddu/Retrine/issues/158)) ([b28d0d0](https://github.com/oneulddu/Retrine/commit/b28d0d07e0c14b35f18a8b5a599d910d0f5413e6))
+* 재설계 미니 플레이어 아티스트 앞 인라인 배지 빈 공간 제거 ([#159](https://github.com/oneulddu/Retrine/issues/159)) ([46064ff](https://github.com/oneulddu/Retrine/commit/46064ffbf28aae6bbd3dc6b355a4ad9276199d64))
+* 전체 화면 커버·잠금 화면 애니메이션 아트워크 일관성 보강 ([#160](https://github.com/oneulddu/Retrine/issues/160)) ([42354f8](https://github.com/oneulddu/Retrine/commit/42354f8c3fa208a85273eaca9ee16b657a15e3a3))
+* 정지된 미리보기 움직이는 커버 디코더 즉시 해제 ([555e2f8](https://github.com/oneulddu/Retrine/commit/555e2f864ee56e17b355bc633c4a8f529c3c4913))
+* 팟캐스트 재생 시간 사이 챕터 제목 세로 높이 맞춤 ([#156](https://github.com/oneulddu/Retrine/issues/156)) ([8b5c5bf](https://github.com/oneulddu/Retrine/commit/8b5c5bf019776ce2caeff2680641804ba345e4c0))
+
 ## [1.0.1-beta.15](https://github.com/oneulddu/Retrine/compare/v1.0.1-beta.14...v1.0.1-beta.15) (2026-12-10)
 
 
