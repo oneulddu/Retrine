@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.0.2-beta.0](https://github.com/oneulddu/Retrine/compare/v1.0.1...v1.0.2-beta.0) (2026-12-12)
+
+
+### Fixes
+
+* AI DJ 옵저버 순서 경합 시 대기열 빈 화면 고착 방지 ([#149](https://github.com/oneulddu/Retrine/issues/149)) ([58d65b2](https://github.com/oneulddu/Retrine/commit/58d65b28f476a7d283cc6ab266333faebe2e6727))
+* AI DJ 푸터 대기열 스타일 연동 및 재생 스냅샷 표시 ([#149](https://github.com/oneulddu/Retrine/issues/149)) ([259a1bb](https://github.com/oneulddu/Retrine/commit/259a1bb65cdcf4ae7c7c1e24ec56190c18b53bf2))
+* AI DJ 형제 플레이어 대기열 전달 및 재생 스냅샷 추가 ([#149](https://github.com/oneulddu/Retrine/issues/149)) ([833e43c](https://github.com/oneulddu/Retrine/commit/833e43c5000de68b2ce5b3b926341d182940c715))
+* DJ 멘트 아트워크 복구 및 DJ 설정 페이지 분리 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([b32adc2](https://github.com/oneulddu/Retrine/commit/b32adc27eab13995948b312235fbdc3c874d0b5e))
+* Pixie 레이아웃 가드 길이 검증 및 단위 테스트 추가 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([ced4709](https://github.com/oneulddu/Retrine/commit/ced4709c8b94abc13d0184620fc5c56b555f041c))
+* Spotify 9.2.4·9.2.6 호환성 및 플래그 추출기 보정 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([ae2e55a](https://github.com/oneulddu/Retrine/commit/ae2e55a786ff36b7c5a4df25a7965c4bbfd2626c))
+* 레거시 글래스 시트·미니 플레이어 진행선·플레이리스트 칩 보정 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([fded22b](https://github.com/oneulddu/Retrine/commit/fded22b73e2450b00ca3a3055d5d785063a55dea))
+* 레거시 드롭다운 라이브 행 전환 및 라이브러리 생성 직접 열기 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([39c8dc3](https://github.com/oneulddu/Retrine/commit/39c8dc314f8b730a84158b3f86cc2b77fbdbabd2))
+* 배터리 소모 및 발열 원인 4개 경로 수정 ([#178](https://github.com/oneulddu/Retrine/issues/178)) ([5393e80](https://github.com/oneulddu/Retrine/commit/5393e80ee1016b5cb03ff2500ffffb687545d83f)), closes [#169](https://github.com/oneulddu/Retrine/issues/169)
+* 아티스트·앨범 스크롤 튐과 발매작 숨김 스크롤바 갱신 수정 ([#174](https://github.com/oneulddu/Retrine/issues/174), [#172](https://github.com/oneulddu/Retrine/issues/172)) ([786db1a](https://github.com/oneulddu/Retrine/commit/786db1aaf9ee5d19b8c5edd9e06976bfa03a4345)), closes [#169](https://github.com/oneulddu/Retrine/issues/169)
+* 영상 전환 중 플레이어 종료 방지 ([#149](https://github.com/oneulddu/Retrine/issues/149)) ([b7ecd82](https://github.com/oneulddu/Retrine/commit/b7ecd82fe89e18de63a370fa8eb0bca61dffc55d))
+* 요금제 라벨 배지 배경·텍스트 색상 분리 적용 ([#173](https://github.com/oneulddu/Retrine/issues/173)) ([333e80b](https://github.com/oneulddu/Retrine/commit/333e80b60971fc4e62c6b663ca2968be8a6af5f6)), closes [#169](https://github.com/oneulddu/Retrine/issues/169)
+* 잠금 화면 모션 가사 프리페치 우선순위 역전 및 유휴 복구 수정 ([#171](https://github.com/oneulddu/Retrine/issues/171)) ([525b870](https://github.com/oneulddu/Retrine/commit/525b87090545b12c093016ed130994ef43f94d10)), closes [#169](https://github.com/oneulddu/Retrine/issues/169)
+* 재생 모드 전환 시 커버와 컨트롤 위치 유지 ([#149](https://github.com/oneulddu/Retrine/issues/149)) ([43602c1](https://github.com/oneulddu/Retrine/commit/43602c170e03ad744c29c3d872407612bd2521d6))
+
+
+### Performance
+
+* 뷰 탐색·클래스 캐시·핫 훅 경량화 선별 이식 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([2f98a12](https://github.com/oneulddu/Retrine/commit/2f98a124a416b9760ce32aa8b30d91eff9583913))
+* 유체 배경 GPU 잉크 샘플링 전환 및 블러 탭 폴딩 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([9234614](https://github.com/oneulddu/Retrine/commit/9234614064f425b9085bd56515fdbb040a41340d)), closes [#150](https://github.com/oneulddu/Retrine/issues/150)
+* 유휴 재생 오디오 프로브·버퍼 훅 부하 절감 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([9776c0f](https://github.com/oneulddu/Retrine/commit/9776c0ffc0fb2fca5104de4388f428a1bbff7d5d)), closes [#150](https://github.com/oneulddu/Retrine/issues/150)
+* 패키징 단일 패스 통합 및 빌드·검증 파이프라인 최적화 ([#150](https://github.com/oneulddu/Retrine/issues/150)) ([77d3108](https://github.com/oneulddu/Retrine/commit/77d31080c0319005d9226ef6723bf308cc1a2e9d)), closes [#169](https://github.com/oneulddu/Retrine/issues/169)
+* 훅·타이머·Live Activity 유휴 작업 선별 제거 ([#169](https://github.com/oneulddu/Retrine/issues/169)) ([5173607](https://github.com/oneulddu/Retrine/commit/5173607629e517df13c28fb5e98c593917564eed))
+
 ## [1.0.1](https://github.com/oneulddu/Retrine/compare/v1.0.0...v1.0.1) (2026-12-11)
 
 
