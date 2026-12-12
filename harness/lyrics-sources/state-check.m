@@ -939,6 +939,25 @@ static void checkWalkTypes(void) {
     run(NO, SGLyricsTypesSynced, SGKaraokeTimingLine, SGKaraokeTimingWords, @[keys[0]], keys[0]);
     run(NO, SGLyricsTypesWords, SGKaraokeTimingWords, SGKaraokeTimingWords, @[keys[0]], keys[0]);
     run(YES, SGLyricsTypesAny, SGKaraokeTimingNone, SGKaraokeTimingLine, keys, keys[1]);
+    // A doubtful answer stands aside for the sources after it, and is shown when they have none.
+    for (NSNumber *mode in @[@0, @1, @2]) for (NSNumber *others in @[@YES, @NO]) {
+        SGLyricsSetOrder(keys);
+        SGSetInt(SGKeyLyricsAskMode, mode.integerValue);
+        SGLyricsSetSourceTypes(keys[0], SGLyricsTypesAny);
+        SGLyricsResult *nearest = madeUpLyrics(keys[0], SGKaraokeTimingLine);
+        nearest.doubtful = YES;
+        replies[keys[0]] = nearest;
+        replies[keys[1]] = others.boolValue ? madeUpLyrics(keys[1], SGKaraokeTimingLine) : nil;
+        replies[keys[2]] = nil;
+        NSString *track = NSUUID.UUID.UUIDString;
+        SGLyricsPlaybackChanged(track);
+        __block SGLyricsResult *shown = nil;
+        SGLyricsFetch(track, ^(SGLyricsResult *result) { shown = result; });
+        pumpUntil(^BOOL { return shown != nil; });
+        shown = SGLyricsKeptAnswer(track);
+        CHECK([shown.provider isEqual:others.boolValue ? keys[1] : keys[0]]);
+    }
+    SGSetInt(SGKeyLyricsAskMode, 1);
     [asked removeAllObjects];
     SGLyricsSetOrder(@[SGImportedLRCKey]);
     [NSUserDefaults.standardUserDefaults setObject:@{SGImportedLRCKey: @(SGLyricsTypesWords)} forKey:SGKeyLyricsSourceTypes];

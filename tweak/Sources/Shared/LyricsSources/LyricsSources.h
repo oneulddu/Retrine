@@ -141,6 +141,9 @@ void SGLrcLibGetIDIn(SGLyricsRequestContext *context, NSNumber *recordID, void (
 // over Spotify's own lines however either is timed. The walk's own answer never is, a pick standing or not.
 @property (nonatomic) BOOL picked;
 @property (nonatomic) BOOL provisional;
+// The source's nearest match rather than surely the track's: the sources after it are asked too, and
+// the walk shows it only when none of them, nor Spotify, has lyrics.
+@property (nonatomic) BOOL doubtful;
 @end
 
 SGLyricsResult *SGLyricsSnapshot(SGLyricsResult *result);

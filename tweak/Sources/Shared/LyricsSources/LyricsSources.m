@@ -138,7 +138,8 @@ SGLyricsRequestContext *SGLyricsAskDownloaded(NSString *key, SGLyricsQuery *quer
     context.bulk = YES;
     return invoke(context, provider, query, nil, ^(SGLyricsResult *result, BOOL failed) {
         SGBulkReply reply = SGBulkTemporary;
-        if (result.karaokeLines.count) {
+        if (result.doubtful) reply = SGBulkMiss;
+        else if (result.karaokeLines.count) {
             SGLyricsTypes filter = SGLyricsSourceTypes(key);
             SGKaraokeTiming timing = SGKaraokeLinesTiming(result.karaokeLines);
             reply = ((filter == SGLyricsTypesWords && timing != SGKaraokeTimingWords) ||
@@ -171,6 +172,7 @@ SGLyricsResult *SGLyricsSnapshot(SGLyricsResult *result) {
     copy.starts = result.starts; copy.texts = result.texts; copy.karaokeLines = result.karaokeLines;
     copy.title = result.title; copy.artist = result.artist; copy.album = result.album; copy.seconds = result.seconds;
     copy.instrumental = result.instrumental; copy.picked = result.picked; copy.provisional = result.provisional;
+    copy.doubtful = result.doubtful;
     copy.selection = result.selection; copy.fetchedAt = result.fetchedAt; copy.destination = result.destination;
     copy.walkLease = result.walkLease;
     copy.offlineCopy = result.offlineCopy;
@@ -192,6 +194,7 @@ static SGLyricsResult *pickedSnapshot(SGLyricsResult *result) {
     result.walkLease = nil;
     result.offlineCopy = NO;
     result.provisional = NO;
+    result.doubtful = NO;
     return result;
 }
 
@@ -761,6 +764,8 @@ void SGLyricsOpenCreditLinks(NSArray<SGLyricsLink *> *links, UIView *from) {
 @property (nonatomic, copy) NSString *picked;
 // The picked source answered with lines, which are the walk's answer however they are timed.
 @property (nonatomic) BOOL pickedAnswered;
+// Doubtful answers by source, out of the ranking until the walk ends with nothing else.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, SGLyricsResult *> *doubtful;
 @end
 
 @implementation SGLyricsWalk
@@ -1102,6 +1107,8 @@ void SGLyricsPlaybackChanged(NSString *track) {
 
 static void recoverLater(SGLyricsWalk *walk);
 
+static void fallBackOnDoubtful(SGLyricsWalk *walk);
+
 // Musixmatch's community translations are not waited for here: the lines take them as they are kept
 // for the lyrics view (Shared/Lyrics/KaraokeSource.x), whichever source won, Spotify included.
 static void finish(SGLyricsWalk *walk) {
@@ -1111,6 +1118,7 @@ static void finish(SGLyricsWalk *walk) {
     walk.finished = YES;
     walk.deferred = NO;
     NSString *trackID = walk.query.trackID;
+    if (!walk.merged.karaokeLines.count && !walk.merged.texts.count && !walk.merged.instrumental) fallBackOnDoubtful(walk);
     BOOL hasAnswer = walk.merged.karaokeLines.count || walk.merged.texts.count || walk.merged.instrumental;
     SGLyricsNoteLoadFailure(trackID, !hasAnswer && (walk.failures.count || walk.passedOver.count));
     if (!ownsWalk(walk)) return;
@@ -1260,10 +1268,28 @@ static SGLyricsResult *fetchedSnapshot(SGLyricsResult *fresh) {
     return answer;
 }
 
+// A source picked for the track answers for it however sure it is.
+static void keepReply(SGLyricsWalk *walk, NSString *key, SGLyricsResult *fresh) {
+    if (!fresh) return;
+    BOOL doubtful = fresh.doubtful && ![key isEqualToString:walk.picked];
+    if (!doubtful) {
+        for (NSString *guess in walk.doubtful) [walk.answers removeObjectForKey:guess];
+        [walk.doubtful removeObjectForKey:key];
+        walk.answers[key] = fetchedSnapshot(fresh);
+    } else if (!walk.answers[key]) walk.doubtful[key] = fetchedSnapshot(fresh);
+}
+
+// The walk is over: with no lyrics from any source or Spotify, the nearest match is better than none.
+static void fallBackOnDoubtful(SGLyricsWalk *walk) {
+    if (!walk.doubtful.count || walk.offline || walk.pinnedAnswered || SGKaraokeSpotifyLines(walk.query.trackID).count) return;
+    [walk.answers addEntriesFromDictionary:walk.doubtful];
+    reselect(walk);
+}
+
 static BOOL acceptReply(SGLyricsWalk *walk, SGLyricsProvider *provider, SGLyricsResult *fresh) {
     if (!currentWalk(walk) || !pruneWalk(walk)) return NO;
     if (walk.concurrent || ![walk.sequence containsObject:provider.key]) [walk.sequence addObject:provider.key];
-    if (fresh) walk.answers[provider.key] = fetchedSnapshot(fresh);
+    keepReply(walk, provider.key, fresh);
     reselect(walk);
     if (walk.terminal && (walk.concurrent || !walk.inFlight.count)) {
         if (!walk.concurrent && walk.answered) publishAnswer(walk, NO);
@@ -1331,7 +1357,7 @@ static void retryKeys(SGLyricsWalk *walk, NSArray<NSString *> *keys, NSUInteger 
                     walk.merged = SGLyricsSnapshot(fresh);
                 }
             } else {
-                if (fresh) walk.answers[key] = fetchedSnapshot(fresh);
+                keepReply(walk, key, fresh);
                 // A concurrent recovery enters the arrival race now, not in its original failure slot.
                 if (walk.concurrent && fresh) {
                     [walk.sequence removeObject:key];
@@ -1598,6 +1624,7 @@ static void launchWalk(SGLyricsWalk *walk, SGLyricsQuery *query) {
     walk.failures = [NSMutableSet set];
     walk.confirmedMisses = [NSMutableSet set];
     walk.answers = [NSMutableDictionary dictionary];
+    walk.doubtful = [NSMutableDictionary dictionary];
     walk.sequence = [NSMutableArray array];
     SGLyricsResult *kept = [sg_kept[trackID] isKindOfClass:SGLyricsResult.class] ? sg_kept[trackID] : nil;
     query.prefetchReplies = walk.offline ? nil : kept.prefetchReplies;
@@ -1849,7 +1876,8 @@ static void retireUnowned(NSString *trackID) {
         for (NSString *key in walk.sequence) {
             if ([walk.started containsObject:key] && ![walk.inFlight containsObject:key] &&
                 ![walk.failures containsObject:key]) {
-                if (walk.answers[key]) replies[key] = walk.answers[key];
+                SGLyricsResult *kept = walk.answers[key] ?: walk.doubtful[key];
+                if (kept) replies[key] = kept;
                 else if ([walk.confirmedMisses containsObject:key]) replies[key] = NSNull.null;
             }
         }

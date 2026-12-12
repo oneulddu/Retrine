@@ -246,18 +246,26 @@ static Class settingClass(NSString *key, NSDictionary *registered) {
             "sponsorblock.minDuration sponsorblock.overlay sponsorblock.respectManualSeek stats.recap.announce stats.record stock visualizer.ignoreHeat visualizer.shuffle "
             "dsp dsp.bass dsp.bass.gain dsp.compander dsp.compander.time dsp.convolver dsp.convolver.mode dsp.crossfeed dsp.crossfeed.mode dsp.ddc dsp.eq dsp.geq dsp.limiterRelease "
             "dsp.limiterThreshold dsp.liveprog dsp.postGain dsp.reverb dsp.reverb.amount dsp.reverb.preset dsp.tube dsp.tube.drive dsp.wide dsp.wide.level "
-            "headgestures.nodaction headgestures.shakeaction sing.model sing.level sing.spatial.distance sing.spatial.room sing.spatial.front sing.spatial.width lyrics.ai.timeout" componentsSeparatedByString:@" "]];
-        strings = [NSSet setWithArray:[@"font.family font.library lyrics.pip.font lyrics.openai.model lyrics.claude.model lyrics.gemini.model lyrics.gemini.thinking lyrics.translationPrompt planLabel.text redesign.home.topPicksFrom dsp.eq.gains dsp.compander.gains dsp.geq.nodes" componentsSeparatedByString:@" "]];
+            "headgestures.nodaction headgestures.shakeaction sing.model sing.level sing.spatial.distance sing.spatial.room sing.spatial.front sing.spatial.width lyrics.ai.timeout "
+            "localfiles.suggest lyrics.pixie.enabled lyrics.pixie.paused player.keepPausedOnSkip redesign.animatedCoversEverywhere redesign.explicitBadgeStyle "
+            "redesign.fullBleedCovers redesign.home.playingColor redesign.library.playingColor redesign.lyrics.keepMic redesign.lyrics.progressiveBacking "
+            "redesign.lyricsSize.fullScreen redesign.lyricsSize.player redesign.menuIcons redesign.navbar.minimize.expandOnScrollUp redesign.nowPlayingBar.artists "
+            "redesign.player.coverCD redesign.player.lyricLine.small redesign.player.musicClose redesign.player.queueStyle redesign.playingBars "
+            "redesign.playlist.fullCover redesign.search.resultColor redesign.search.spotifyCodes redesign.tabbar.accent" componentsSeparatedByString:@" "]];
+        strings = [NSSet setWithArray:[@"font.family font.library lyrics.pip.font lyrics.openai.model lyrics.claude.model lyrics.gemini.model lyrics.gemini.thinking lyrics.translationPrompt planLabel.text redesign.home.topPicksFrom dsp.eq.gains dsp.compander.gains dsp.geq.nodes "
+            "dsp.geq.headphone redesign.lyricsStyle visualizer.shader visualizer.shuffle.home" componentsSeparatedByString:@" "]];
         stringLists = [NSSet setWithArray:@[@"motion.sources", @"lyricsProviders", @"lyrics.knownProviders", @"redesign.lyricsTextOrder", @"navbar.split", @"redesign.navbar.split"]];
-        numberLists = [NSSet setWithArray:@[@"accent.recent", @"redesign.accent.recent"]];
+        numberLists = [NSSet setWithArray:@[@"accent.recent", @"redesign.accent.recent", @"redesign.lyrics.autoTranslationOrder"]];
     });
     if ([strings containsObject:name]) return NSString.class;
     if ([numberLists containsObject:name] || [stringLists containsObject:name] ||
         [@[@"artistBlock.list", @"navbar.layout", @"redesign.navbar.layout", @"redesign.navbar.apart"] containsObject:name]) return NSArray.class;
     if ([@[@"lyrics.sourceTypes", @"lyrics.trackLanguages", @"lyrics.trackOffsets", @"lyrics.routeOffsets",
-           @"gestures.zones", @"blockedSongs", @"lyrics.languageRules", @"redesign.artist.hiddenReleases"] containsObject:name]) return NSDictionary.class;
+           @"gestures.zones", @"blockedSongs", @"lyrics.languageRules", @"lyrics.pins", @"lyrics.alsongPins",
+           @"redesign.lyricsLook", @"redesign.playerMenuLayout", @"speedPitch.songs", @"visualizer.params", @"redesign.artist.hiddenReleases"] containsObject:name]) return NSDictionary.class;
     if ([numbers containsObject:name] || [name hasPrefix:@"hide."] || [name hasPrefix:@"sponsorblock.behavior."] ||
-        [name hasPrefix:@"sponsorblock.category."] || ([name hasPrefix:@"redesign."] && [name containsString:@".hide."])) return NSNumber.class;
+        [name hasPrefix:@"sponsorblock.category."] || [name hasPrefix:@"lyrics.pip.background."] ||
+        [name hasPrefix:@"lockscreen.background."] || [name hasPrefix:@"redesign.lyricsTextLook."] || ([name hasPrefix:@"redesign."] && [name containsString:@".hide."])) return NSNumber.class;
     return Nil;
 }
 
@@ -311,7 +319,7 @@ static BOOL importable(NSString *key, id value, NSDictionary *registered) {
             if (tab[@"hidden"] && ![tab[@"hidden"] isKindOfClass:NSNumber.class]) return NO;
         }
     } else if (kind == NSArray.class && !registered[key]) {
-        if (!listOf(value, [key hasSuffix:@".recent"] ? NSNumber.class : NSString.class)) return NO;
+        if (!listOf(value, [key hasSuffix:@".recent"] || [key hasSuffix:@".autoTranslationOrder"] ? NSNumber.class : NSString.class)) return NO;
     } else if (kind == NSDictionary.class && !registered[key]) {
         for (id entry in [value allValues]) {
             if ([key isEqual:@"spotifyglass.gestures.zones"]) {
@@ -321,6 +329,11 @@ static BOOL importable(NSString *key, id value, NSDictionary *registered) {
             } else if ([key isEqual:@"spotifyglass.lyrics.languageRules"]) {
                 if (![entry isKindOfClass:NSDictionary.class] || ![entry[@"translation"] isKindOfClass:NSNumber.class] ||
                     ![entry[@"pronunciation"] isKindOfClass:NSNumber.class]) return NO;
+            } else if ([key isEqual:@"spotifyglass.redesign.playerMenuLayout"]) {
+                if (!listOf(entry, NSString.class)) return NO;
+            } else if ([key isEqual:@"spotifyglass.speedPitch.songs"] || [key isEqual:@"spotifyglass.visualizer.params"]) {
+                // Their readers check what each entry holds.
+                if (![entry isKindOfClass:NSDictionary.class]) return NO;
             } else if (![entry isKindOfClass:[key isEqual:@"spotifyglass.lyrics.trackLanguages"] ? NSString.class : NSNumber.class]) return NO;
         }
     }
@@ -362,11 +375,16 @@ static NSDictionary *fromSpotiExport(NSDictionary *settings) {
     return ours;
 }
 
+// What the user chose song by song. Files exported before these were kept do not have them, which is no reason to lose them.
+static BOOL keptWhenMissing(NSString *key) {
+    return [@[@"spotifyglass.lyrics.pins", @"spotifyglass.lyrics.alsongPins", @"spotifyglass.speedPitch.songs"] containsObject:key];
+}
+
 static void importSettings(NSDictionary *settings, NSUserDefaults *store, NSDictionary *stored) {
     settings = fromSpotiExport(settings);
     NSDictionary *registered = [store volatileDomainForName:NSRegistrationDomain];
     for (NSString *key in stored)
-        if (!settings[key] && importable(key, stored[key], registered)) [store removeObjectForKey:key];
+        if (!settings[key] && !keptWhenMissing(key) && importable(key, stored[key], registered)) [store removeObjectForKey:key];
     NSUInteger skipped = 0;
     for (NSString *key in settings) {
         id value = settings[key];
