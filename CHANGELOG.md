@@ -23,6 +23,29 @@
 * 홈 바로가기·아티스트 시트 커스텀 아바타 반영 ([#250](https://github.com/oneulddu/Retrine/issues/250)) ([6c8449b](https://github.com/oneulddu/Retrine/commit/6c8449b61ad6542bdda63cf0b7da00f1b9487800))
 * 홈 스크롤 시 접힌 제목 상단 엣지 블러 적용 ([6bdf75b](https://github.com/oneulddu/Retrine/commit/6bdf75b2981ddc31592bcda80643e6ac2d9104bd))
 
+<!-- en -->
+**English**
+
+### Fixes
+
+* Scheduled scroll size readjustment after discography view-all batch updates ([6fec74d](https://github.com/oneulddu/Retrine/commit/6fec74d6083660736c094873a29c7cbedf2bee4d)), closes [#248](https://github.com/oneulddu/Retrine/issues/248)
+* Improved 'More' menu detection on the native playback screen for free accounts ([#253](https://github.com/oneulddu/Retrine/issues/253)) ([8dba398](https://github.com/oneulddu/Retrine/commit/8dba398217e3e65e8503e31d26bc1a45737dcd16))
+* Fixed visual bugs in the mini player progress bar and liked songs ([#252](https://github.com/oneulddu/Retrine/issues/252)) ([7f6f958](https://github.com/oneulddu/Retrine/commit/7f6f958d52114b594672f1fc49802e8f086e7a1e))
+* Removed double shrink margin from the mini-player expand transition mask ([efb0e94](https://github.com/oneulddu/Retrine/commit/efb0e940b673f85fe96c41b54005a57b486f0f74))
+* Removed unnecessary gray boxes from pinned Library grid items ([c74ae34](https://github.com/oneulddu/Retrine/commit/c74ae346c3f899cb9ec7f915437376c89c9b82b9)), closes [#246](https://github.com/oneulddu/Retrine/issues/246)
+* Saved artist search and sorting, pull-to-search toggle, and improved album search UI ([#249](https://github.com/oneulddu/Retrine/issues/249)) ([082e53c](https://github.com/oneulddu/Retrine/commit/082e53ce23b6852bfc64e9be81bf185e0107c2da))
+* Normalized artist avatar URL suffixes and corrected nested clipping ([#250](https://github.com/oneulddu/Retrine/issues/250)) ([5087ec2](https://github.com/oneulddu/Retrine/commit/5087ec2ecbb0cee1fad09ba4e6f7eb4b9b48ea03))
+* Expanded display of artist avatar custom profile pictures ([#250](https://github.com/oneulddu/Retrine/issues/250)) ([e7c4425](https://github.com/oneulddu/Retrine/commit/e7c4425ae8265df09bdbc3039e367c9f5206dadc))
+* Added an option to pin the search bar for artist liked songs ([#249](https://github.com/oneulddu/Retrine/issues/249)) ([6cccb04](https://github.com/oneulddu/Retrine/commit/6cccb04d7fb53f3f515ee502276e8a49a41ed845))
+* Neutralized album search bar tint and adjusted top alignment ([#249](https://github.com/oneulddu/Retrine/issues/249)) ([e694469](https://github.com/oneulddu/Retrine/commit/e6944699a2bec200b3ac9efcca4e9ffde187554f))
+* Added options to hide linked music videos and play in full screen ([#253](https://github.com/oneulddu/Retrine/issues/253)) ([15bcb12](https://github.com/oneulddu/Retrine/commit/15bcb12704370cb8adc8508be0603f3cf3d8d63c))
+* Adjusted lock screen still artwork to square and refined settings text. ([3acabaa](https://github.com/oneulddu/Retrine/commit/3acabaadeef4c938151a156d855d816e995d0b2f))
+* Restored the accent color for the following state on the redesigned artist follow button. ([#247](https://github.com/oneulddu/Retrine/issues/247)) ([85de40f](https://github.com/oneulddu/Retrine/commit/85de40f83f57ea0a5ca5e66e90412a2032841398))
+* Improved glass effect application on initial load for the Liked Songs add row ([#252](https://github.com/oneulddu/Retrine/issues/252)) ([24997e5](https://github.com/oneulddu/Retrine/commit/24997e5c1609ef041cc8b4a91aeb0e471ab58391))
+* Applied Liquid Glass to home shortcut cards ([#255](https://github.com/oneulddu/Retrine/issues/255)) ([433b776](https://github.com/oneulddu/Retrine/commit/433b776388124b0094a3594ccc170acdb90d6ff3))
+* Applied custom avatars to home shortcuts and artist sheets ([#250](https://github.com/oneulddu/Retrine/issues/250)) ([6c8449b](https://github.com/oneulddu/Retrine/commit/6c8449b61ad6542bdda63cf0b7da00f1b9487800))
+* Applied top edge blur to the collapsed title when scrolling Home ([6bdf75b](https://github.com/oneulddu/Retrine/commit/6bdf75b2981ddc31592bcda80643e6ac2d9104bd))
+
 ## [1.0.3-beta.3](https://github.com/oneulddu/Retrine/compare/v1.0.3-beta.2...v1.0.3-beta.3) (2026-12-18)
 
 
