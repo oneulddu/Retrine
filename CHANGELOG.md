@@ -32,6 +32,38 @@
 * 홈 단축 카드 아티스트 아바타 검은 사각 배경 제거 ([#277](https://github.com/oneulddu/Retrine/issues/277)) ([95c81c9](https://github.com/oneulddu/Retrine/commit/95c81c9dd9a761f18fb63b9ff7f93fb71c327b9f))
 * 홈 추천 숨김 시 스크롤바 크기 급변 및 데이터소스 추적 수정 ([#281](https://github.com/oneulddu/Retrine/issues/281)) ([943b6f0](https://github.com/oneulddu/Retrine/commit/943b6f01224eafb6cf79ba6442be7797ce78e92b))
 
+<!-- en -->
+**English**
+
+### Fixes
+
+* Fixed the other device playback banner not hiding in SwiftUI ([#286](https://github.com/oneulddu/Retrine/issues/286)) ([7fc5329](https://github.com/oneulddu/Retrine/commit/7fc5329f6001f9ff2e741a2b445d03b643db0fc6))
+* Fixed the custom background being obscured and excessively dimmed on the search screen. ([#283](https://github.com/oneulddu/Retrine/issues/283)) ([b7bc7aa](https://github.com/oneulddu/Retrine/commit/b7bc7aaf74447767f03c35c3e0f98a6b78dab90e))
+* Applied fallbacks for default tab Apple symbols and Korean title abbreviations ([#278](https://github.com/oneulddu/Retrine/issues/278)) ([383d331](https://github.com/oneulddu/Retrine/commit/383d3317ba1f42f4117dcc42957218a8b51dbb9a))
+* Display custom artist photos in the library and top 10 listening stats ([#281](https://github.com/oneulddu/Retrine/issues/281)) ([20383db](https://github.com/oneulddu/Retrine/commit/20383db94289eacc5701bae9db9230b6d2737bca)), closes [#250](https://github.com/oneulddu/Retrine/issues/250)
+* Adjusted status bar and title contrast when opening full-bleed playlists in light theme ([#279](https://github.com/oneulddu/Retrine/issues/279)) ([5febcf0](https://github.com/oneulddu/Retrine/commit/5febcf024a7bc72a93d983f4b70ae2c3a52ee1a5))
+* Fixed playlist crashes and visual glitches in light theme, and improved artist hero blur transitions ([#277](https://github.com/oneulddu/Retrine/issues/277)) ([8a0b542](https://github.com/oneulddu/Retrine/commit/8a0b5424fa21e694d1405c80a5077232da305dbc))
+* Remove black rectangular background on library items when using non-default backgrounds ([#281](https://github.com/oneulddu/Retrine/issues/281)) ([135284b](https://github.com/oneulddu/Retrine/commit/135284b6dba055bf41538078813002376d8420a7))
+* Fixed rightward shift when opening or closing the settings search bar ([#282](https://github.com/oneulddu/Retrine/issues/282)) ([ad944ae](https://github.com/oneulddu/Retrine/commit/ad944ae5cf0b12e0fc1264c78031cc249a28b023))
+* Clean up CoreDevice delta cache and temporary signed IPAs after installation ([fc105dd](https://github.com/oneulddu/Retrine/commit/fc105dd7d4a428bb810d98974bb878be5854aed2))
+* Fixed an issue where the search bar disappeared when switching to artist liked songs ([#290](https://github.com/oneulddu/Retrine/issues/290)) ([3e831b3](https://github.com/oneulddu/Retrine/commit/3e831b3f5f06565f99ea36c8aeb90635c914fa0f))
+* Maintained focus and preserved menu return state when clearing album search terms ([#282](https://github.com/oneulddu/Retrine/issues/282)) ([ab38c6a](https://github.com/oneulddu/Retrine/commit/ab38c6abf101d7bdcfd20cbff261606b88702328))
+* Fixed an infinite layout freeze when enabling album track numbers ([b364a33](https://github.com/oneulddu/Retrine/commit/b364a33c2dfd846e961148208c8f896679129f56))
+* Support for multi-speaker/group colors and alternating alignment in redesigned lyrics ([d77643b](https://github.com/oneulddu/Retrine/commit/d77643b586b88d6555c3c9675b5dbcb9caa6e329))
+* Added an option to display redesigned lyrics behind the mic ([#291](https://github.com/oneulddu/Retrine/issues/291)) ([61e3ac1](https://github.com/oneulddu/Retrine/commit/61e3ac1f5582a02ba9ec87b14963229a4f016d28))
+* Added an option to sync redesigned lyrics color with the cover art ([#280](https://github.com/oneulddu/Retrine/issues/280)) ([3642817](https://github.com/oneulddu/Retrine/commit/36428175101ec378443a6b71d7e19ba0e01e5c4b))
+* Fixed artwork disappearing and background misalignment when first expanding the redesigned mini player ([#286](https://github.com/oneulddu/Retrine/issues/286)) ([fd82d81](https://github.com/oneulddu/Retrine/commit/fd82d81503fb9889295150917a3a83c57d89f8e5))
+* Adjusted progress bar margins and endpoint fill in the redesigned mini and full players ([#286](https://github.com/oneulddu/Retrine/issues/286)) ([e06a833](https://github.com/oneulddu/Retrine/commit/e06a8335bbc9a3962a6191a76435eb895313802b))
+* Prevented duplicate large navigation titles on the redesigned detail screen ([f6e9a61](https://github.com/oneulddu/Retrine/commit/f6e9a61196b798b14130d6bc8b94ea2a0142e59a))
+* Fixed jitter and flickering when opening the artist sheet in the redesigned player. ([#285](https://github.com/oneulddu/Retrine/issues/285)) ([9af4a53](https://github.com/oneulddu/Retrine/commit/9af4a532a5e64a600ea5b121a99fa261f9d430a0))
+* Redesigned player elements: removed glass and background ([#256](https://github.com/oneulddu/Retrine/issues/256)) ([84736fd](https://github.com/oneulddu/Retrine/commit/84736fd2432ed978d6279cf95608c25d255b024c))
+* Moved artist subscription snapshots and sorting to the background when likes change ([#286](https://github.com/oneulddu/Retrine/issues/286)) ([9e74fb5](https://github.com/oneulddu/Retrine/commit/9e74fb5c394234d07e3fd755f995640a19124ff2))
+* Fix heart icon jitter when scrolling to the top of Liked Songs ([#281](https://github.com/oneulddu/Retrine/issues/281)) ([91dd096](https://github.com/oneulddu/Retrine/commit/91dd0968baa3d809e66dc81d3102058d318298bf))
+* Fixed missing search pill in collapsed tab bar and corrected default search tab detection ([#277](https://github.com/oneulddu/Retrine/issues/277)) ([e4fb0fc](https://github.com/oneulddu/Retrine/commit/e4fb0fc96b84788a758f047d41695d1fe47682f7))
+* Fix playlist play count scroll lag and search omissions ([#281](https://github.com/oneulddu/Retrine/issues/281)) ([eb1abac](https://github.com/oneulddu/Retrine/commit/eb1abac8ed532f4b34b6287eb54d00f4ed62b51e))
+* Removed black square background from artist avatars on home shortcut cards ([#277](https://github.com/oneulddu/Retrine/issues/277)) ([95c81c9](https://github.com/oneulddu/Retrine/commit/95c81c9dd9a761f18fb63b9ff7f93fb71c327b9f))
+* Fix sudden scrollbar resizing and data source tracking when hiding home recommendations ([#281](https://github.com/oneulddu/Retrine/issues/281)) ([943b6f0](https://github.com/oneulddu/Retrine/commit/943b6f01224eafb6cf79ba6442be7797ce78e92b))
+
 ## [1.0.4-beta.1](https://github.com/oneulddu/Retrine/compare/v1.0.3...v1.0.4-beta.1) (2026-12-20)
 
 
