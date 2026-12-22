@@ -1117,7 +1117,7 @@
 "settings.font.library.title" = "Безкоштовні шрифти";
 "settings.font.more.header" = "Більше шрифтів";
 "settings.font.row.title" = "Шрифт";
-"settings.font.style_count.format" = "Стилів: %lu%@";
+"settings.font.style_count.format" = "Стилів: %lu";
 "settings.font.title" = "Шрифт";
 "settings.font.yours.header" = "Ваші шрифти";
 "settings.gestures.action.next" = "Наступний трек";
@@ -1917,6 +1917,10 @@
 "settings.lyrics.study.setup" = "Налаштуйте сервіс у Тексти пісень › Переклад і ШІ для значень і нотаток про вживання.";
 "settings.lyrics.study.subtitle" = "Бачте читання поточного рядка. Утримуйте для контексту. З налаштованим ШІ кожен рядок надсилається за значеннями.";
 "settings.lyrics.study.title" = "Розбір слів";
+"settings.lyrics.study.title" = "Розбір слів";
+"settings.lyrics.tap_highlight.subtitle" = "Показувати фон позаду рядка при натисканні або дотику";
+"settings.lyrics.tap_highlight.title" = "Підсвічування дотиком";
+"settings.lyrics.timing.footer" = "Кожен рядок показується на стільки пізніше за пісню — для Bluetooth-навушників, що грають трохи позаду текстів. Діє одразу.";
 "settings.lyrics.timing.footer" = "Кожен рядок показується на стільки пізніше за пісню — для Bluetooth-навушників, що грають трохи позаду текстів. Діє одразу.";
 "settings.lyrics.timing.footer.redesigned" = "Кожен рядок показується на стільки пізніше за пісню — для Bluetooth-навушників, що грають трохи позаду текстів. «Синхронізація» в кутовому меню текстів додає зсув для однієї пісні та для навушників, через які вона грає. Діє одразу.";
 "settings.lyrics.timing.header" = "Синхронізація";
@@ -2217,6 +2221,7 @@
 "settings.mod.language.spanish" = "Español";
 "settings.mod.language.system" = "Системна";
 "settings.mod.language.title" = "Мова";
+"settings.mod.language.ukrainian" = "Українська";
 "settings.mod.language.vietnamese" = "Tiếng Việt";
 "settings.mod.licenses.autoeq.subtitle" = "Корекції навушників · ліцензія MIT";
 "settings.mod.licenses.bs2b.subtitle" = "Crossfeed · ліцензія MIT";
@@ -3791,9 +3796,9 @@
 "settings.stats.recap.card.total" = "Час прослуховування";
 "settings.stats.recap.days.line" = "з музикою в них";
 "settings.stats.recap.days.streak" = "Найдовша серія: %@ поспіль, %@.";
-"settings.stats.recap.discoveries.artists.plural" = "%@ нових виконавців";
+"settings.stats.recap.discoveries.artists.plural" = "Нових виконавців: %@";
 "settings.stats.recap.discoveries.artists.singular" = "%@ новий виконавець";
-"settings.stats.recap.discoveries.songs.plural" = "і %@ нових пісень, уперше відтворених цього року";
+"settings.stats.recap.discoveries.songs.plural" = "і нових пісень: %@, уперше відтворених цього року";
 "settings.stats.recap.discoveries.songs.singular" = "і %@ нова пісня, уперше відтворена цього року";
 "settings.stats.recap.discoveries.top" = "Ваше головне відкриття: %@, з %@.";
 "settings.stats.recap.empty" = "Роки, у які ви слухаєте, з'являються тут.";
