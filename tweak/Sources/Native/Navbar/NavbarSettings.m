@@ -28,25 +28,25 @@ static NSArray<NSDictionary *> *tabPresets(void) {
     ];
 }
 
-extern NSMutableArray<NSMutableDictionary *> *SGNavbarEditorEntries(void);
-
 // A tab of the mod's own carries an identity of its own, so the same page can sit on the bar twice
 // and renaming one does not shuffle the order.
 static void appendTab(NSDictionary *tab) {
     NSMutableDictionary *entry = [@{SGNavbarID: NSUUID.UUID.UUIDString, SGNavbarTitle: tab[SGTabTitle],
                                     SGNavbarURI: tab[SGTabURI], SGNavbarIcon: tab[SGTabIcon]} mutableCopy];
     entry[SGNavbarIconSet] = tab[SGTabIconSet];
-    SGSetNavbarLayout([SGNavbarEditorEntries() arrayByAddingObject:entry]);
-    SGRefreshTabBar();
+    NSMutableArray *split;
+    NSMutableArray *entries = SGNavbarEditorEntries(&split);
+    [entries addObject:entry];
+    SGSaveNavbarEditor(entries, split);
 }
 
 // Split tabs: a switch per tab of the bar, on to set it apart at the trailing end.
 @interface SGSplitTabsPage : SGPage
+@property(nonatomic, strong) NSArray<NSDictionary *> *entries;
+@property(nonatomic, strong) NSMutableArray<NSString *> *split;
 @end
 
 @implementation SGSplitTabsPage {
-    NSArray<NSDictionary *> *_entries;
-    NSMutableSet<NSString *> *_split;
     UIView *_intro;
 }
 
@@ -61,8 +61,6 @@ static void appendTab(NSDictionary *tab) {
     _intro = SGNote(SGL(@"settings.tabbar.split.intro", @"Tabs switched on here sit apart from the others at the right end of the bar, the way the Music "
                     "app sets Search apart. Hidden tabs stay hidden."));
     self.tableView.tableHeaderView = _intro;
-    _entries = SGNavbarEditorEntries();
-    _split = [NSMutableSet setWithArray:SGNavbarSplit()];
 }
 
 - (void)viewWillLayoutSubviews {
@@ -110,8 +108,7 @@ static void appendTab(NSDictionary *tab) {
     NSString *ident = _entries[(NSUInteger)toggle.tag][SGNavbarID];
     if (toggle.on) [_split addObject:ident];
     else [_split removeObject:ident];
-    SGSetNavbarSplit(_split.allObjects);
-    SGRefreshTabBar();
+    SGSaveNavbarEditor(_entries, _split);
     [self.tableView reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:toggle.tag inSection:0]] withRowAnimation:UITableViewRowAnimationNone];
 }
 
@@ -134,6 +131,7 @@ typedef NS_ENUM(NSInteger, SGNavbarSection) {
 
 @implementation SGNavbarPage {
     NSMutableArray<NSMutableDictionary *> *_entries;
+    NSMutableArray *_split;
     UIView *_intro;
 }
 
@@ -149,11 +147,13 @@ typedef NS_ENUM(NSInteger, SGNavbarSection) {
     self.tableView.editing = YES;
     _intro = SGNote(SGL(@"settings.tabbar.intro", @"Drag to reorder, tap to show or hide."));
     self.tableView.tableHeaderView = _intro;
-    _entries = SGNavbarEditorEntries();
+    [self reload];
 }
 
 - (void)reload {
-    _entries = SGNavbarEditorEntries();
+    NSMutableArray *split;
+    _entries = SGNavbarEditorEntries(&split);
+    _split = split;
     [self.tableView reloadData];
 }
 
@@ -168,8 +168,7 @@ typedef NS_ENUM(NSInteger, SGNavbarSection) {
 }
 
 - (void)save {
-    SGSetNavbarLayout(_entries);
-    SGRefreshTabBar();
+    SGSaveNavbarEditor(_entries, _split);
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)table {
@@ -263,9 +262,7 @@ typedef NS_ENUM(NSInteger, SGNavbarSection) {
 - (void)tableView:(UITableView *)table commitEditingStyle:(UITableViewCellEditingStyle)style forRowAtIndexPath:(NSIndexPath *)path {
     if (style != UITableViewCellEditingStyleDelete) return;
     NSString *removed = _entries[(NSUInteger)path.row][SGNavbarID];
-    NSMutableArray *split = [SGNavbarSplit() mutableCopy];
-    [split removeObject:removed];
-    SGSetNavbarSplit(split);
+    [_split removeObject:removed];
     [_entries removeObjectAtIndex:(NSUInteger)path.row];
     [self save];
     [table deleteRowsAtIndexPaths:@[path] withRowAnimation:UITableViewRowAnimationAutomatic];
@@ -285,7 +282,10 @@ typedef NS_ENUM(NSInteger, SGNavbarSection) {
             [weakSelf reload];
         });
     } else if (path.section == SGNavbarSectionSplit) {
-        [self.navigationController pushViewController:[SGSplitTabsPage new] animated:YES];
+        SGSplitTabsPage *page = [SGSplitTabsPage new];
+        page.entries = _entries;
+        page.split = _split;
+        [self.navigationController pushViewController:page animated:YES];
     } else if (path.section == SGNavbarSectionReset) {
         [self reset];
     }
@@ -302,11 +302,8 @@ typedef NS_ENUM(NSInteger, SGNavbarSection) {
                                                            preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:SGL(@"common.cancel", @"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:SGL(@"common.reset", @"Reset") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
-        SGSetNavbarLayout(@[]);
-        SGSetNavbarSplit(@[]);
-        SGRefreshTabBar();
-        self->_entries = SGNavbarEditorEntries();
-        [self.tableView reloadData];
+        SGSaveNavbarEditor(@[], @[]);
+        [self reload];
     }]];
     SGPresentDark(alert);
     [self presentViewController:alert animated:YES completion:nil];

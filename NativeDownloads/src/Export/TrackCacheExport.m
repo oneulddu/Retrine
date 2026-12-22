@@ -350,7 +350,7 @@ BOOL SAPExportTrackFromCache(NSDictionary *track,NSURL *folder,NSUInteger number
             }
         }
         memset_s(storageKey,sizeof(storageKey),0,sizeof(storageKey));
-        NSURL *scratch=[folder URLByAppendingPathComponent:@".working"];BOOL success=NO;
+        NSURL *scratch=[folder URLByAppendingPathComponent:@".working"];BOOL success=NO;SAPMediaPreviewCache *previewCache=NULL;
         uint8_t keyBlob[28]={0};BOOL haveKeyBlob=SAPExportKeyStoreCopyBlob(identifier,keyBlob);anyMediaKey|=(haveKey||haveKeyBlob);
         struct stat after;
         BOOL afterStatOK=(exportFstat(descriptor,&after)==0);
@@ -361,11 +361,12 @@ BOOL SAPExportTrackFromCache(NSDictionary *track,NSURL *folder,NSUInteger number
             if(fseeko(input,0,SEEK_SET)!=0){
                 if(!(cancelled&&cancelled()))ioFailed=YES;
             } else {
-                FILE *temporary=fopen(scratch.path.fileSystemRepresentation,"w+b");
+                BOOL needsSnapshot=input!=payload;
+                FILE *temporary=needsSnapshot?fopen(scratch.path.fileSystemRepresentation,"w+b"):payload;
                 if(!temporary) {
                     if(!(cancelled&&cancelled()))ioFailed=YES;
                 } else {
-                    BOOL copied=transformCancellable(input,temporary,NULL,cancelled);uint64_t start=0,length=0;
+                    BOOL copied=!needsSnapshot||transformCancellable(input,temporary,NULL,cancelled);uint64_t start=0,length=0;
                     BOOL diagnosing=SAPTraceIsActive();uint64_t diagnosticGeneration=diagnosing?SAPTraceGeneration():0;SAPOggExportDiagnostics details={0};
                     BOOL valid=copied&&SAPValidateOggExportDetailedCancellable(temporary,[track[@"duration_ms"]unsignedLongLongValue],&start,&length,&details,exportContinue,(__bridge void *)cancelled);
                     if(!copied&&!(cancelled&&cancelled()))ioFailed=YES;
@@ -379,8 +380,10 @@ BOOL SAPExportTrackFromCache(NSDictionary *track,NSURL *folder,NSUInteger number
                         @"pages_validated":@(details.pages_validated),@"failure_offset":@(details.failure_offset),@"sample_rate":@(details.sample_rate),
                         @"observed_duration_ms":@(details.observed_duration_ms),@"expected_duration_ms":track[@"duration_ms"]?:NSNull.null,@"key_in_log":@NO});
                     if(valid){BOOL writeIO=NO;success=writeExportFile(temporary,folder,number,track[@"name"],start,length,result,cancelled,&writeIO);if(writeIO){ioFailed=YES;outputWriteFailed=YES;}}
-                    if(fclose(temporary)!=0&&!success&&!(cancelled&&cancelled()))ioFailed=YES;
-                    [fm removeItemAtURL:scratch error:nil];
+                    if(needsSnapshot) {
+                        if(fclose(temporary)!=0&&!success&&!(cancelled&&cancelled()))ioFailed=YES;
+                        [fm removeItemAtURL:scratch error:nil];
+                    }
                 }
             }
         }
@@ -391,6 +394,7 @@ BOOL SAPExportTrackFromCache(NSDictionary *track,NSURL *folder,NSUInteger number
         if(!success&&!outputWriteFailed&&stable&&(haveKey||haveKeyBlob)&&exportContinue((__bridge void *)cancelled)) {
             SAPMediaVariant *variants=calloc(4096,sizeof(SAPMediaVariant));
             if(!variants){ioFailed=YES;memset_s(keyBlob,sizeof(keyBlob),0,sizeof(keyBlob));if(payload){fclose(payload);[fm removeItemAtURL:payloadURL error:nil];}fclose(physical);memset_s(key,sizeof(key),0,sizeof(key));continue;}
+            previewCache=SAPMediaPreviewCacheCreate(input,128*1024);
             // Exact native record from the key-setter tail:
             // [20-byte derived value][16-byte per-file key]. Try the two
             // observed layouts before the broader bounded matrix.
@@ -410,7 +414,7 @@ BOOL SAPExportTrackFromCache(NSDictionary *track,NSURL *folder,NSUInteger number
                     memcpy(rv.iv,recordIVs[ri],16);rv.little_endian=(int)endian;rv.skip=recordSkips[sm];rv.counter=recordCounters[sm];
                     rv.keyLabel=recordKeyLabels[rk];rv.ivLabel=recordIVLabels[ri];
                     if(cancelled&&cancelled())break;
-                    if(!SAPMediaPreview(input,&rv,128*1024))continue;
+                    if(!(previewCache?SAPMediaPreviewCached(previewCache,&rv):SAPMediaPreview(input,&rv,128*1024)))continue;
                     if(fseeko(input,0,SEEK_SET)!=0){if(!(cancelled&&cancelled()))ioFailed=YES;break;}
                     FILE *rtmp=fopen(scratch.path.fileSystemRepresentation,"w+b");if(!rtmp){if(!(cancelled&&cancelled()))ioFailed=YES;break;}
                     BOOL rcopied=SAPMediaDecryptFileCancellable(input,rtmp,&rv,exportContinue,(__bridge void *)cancelled);uint64_t rstart=0,rlength=0;
@@ -447,7 +451,7 @@ BOOL SAPExportTrackFromCache(NSDictionary *track,NSURL *folder,NSUInteger number
             NSUInteger previewHits=0;
             for(size_t i=0;i<variantCount&&!success&&!outputWriteFailed;i++) {
                 if(cancelled&&cancelled())break;
-                    if(!SAPMediaPreview(input,&variants[i],128*1024))continue;
+                    if(!(previewCache?SAPMediaPreviewCached(previewCache,&variants[i]):SAPMediaPreview(input,&variants[i],128*1024)))continue;
                 previewHits++;
                 if(fseeko(input,0,SEEK_SET)!=0){if(!(cancelled&&cancelled()))ioFailed=YES;break;}
                 FILE *temporary=fopen(scratch.path.fileSystemRepresentation,"w+b");if(!temporary){if(!(cancelled&&cancelled()))ioFailed=YES;break;}
@@ -505,7 +509,7 @@ BOOL SAPExportTrackFromCache(NSDictionary *track,NSURL *folder,NSUInteger number
                             memcpy(variant.iv,outputs+q*32,16);variant.little_endian=0;variant.skip=skip;variant.counter=0;
                             variant.keyLabel=keyLabel;variant.ivLabel="native_output";
                             if(cancelled&&cancelled())break;
-                    if(!SAPMediaPreview(input,&variant,128*1024))continue;
+                    if(!(previewCache?SAPMediaPreviewCached(previewCache,&variant):SAPMediaPreview(input,&variant,128*1024)))continue;
                             if(fseeko(input,0,SEEK_SET)!=0){if(!(cancelled&&cancelled()))ioFailed=YES;break;}
                             FILE *temporary=fopen(nativeScratch.path.fileSystemRepresentation,"w+b");if(!temporary){if(!(cancelled&&cancelled()))ioFailed=YES;break;}
                             BOOL copied=SAPMediaDecryptFileCancellable(input,temporary,&variant,exportContinue,(__bridge void *)cancelled);uint64_t start=0,length=0;
@@ -535,6 +539,7 @@ BOOL SAPExportTrackFromCache(NSDictionary *track,NSURL *folder,NSUInteger number
             }
         }
         memset_s(keyBlob,sizeof(keyBlob),0,sizeof(keyBlob));
+        SAPMediaPreviewCacheFree(previewCache);
         if(payload){fclose(payload);[fm removeItemAtURL:payloadURL error:nil];}
         fclose(physical);memset_s(key,sizeof(key),0,sizeof(key));if(success)return YES;
         }

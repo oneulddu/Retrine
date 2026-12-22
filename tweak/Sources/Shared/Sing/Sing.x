@@ -361,8 +361,8 @@ static void loaderChanged(void) {
     if (engine) SGSingEngineSetSeparator(engine, separatorNow());
     switch (SGSingLoaderFastState()) {
         case SGSingFastReady: [NSUserDefaults.standardUserDefaults setObject:neuralCompiled() forKey:kNeuralReadyOn]; break;
-        case SGSingFastFailed: neuralFailed(@"did not load"); break;
-        case SGSingFastTimedOut: neuralFailed([NSString stringWithFormat:@"did not load in %.0f minutes", SGSingLoaderNeuralDeadline / 60]); break;
+        case SGSingFastFailed: neuralFailed(SGL(@"settings.karaoke.note.neural_reason.not_loaded", @"did not load")); break;
+        case SGSingFastTimedOut: neuralFailed([NSString stringWithFormat:SGL(@"settings.karaoke.note.neural_reason.timed_out", @"did not load in %.0f minutes"), SGSingLoaderNeuralDeadline / 60]); break;
         default: break;
     }
     holdBudget(engine);
@@ -1193,7 +1193,7 @@ static void tick(void) {
     if (current && [current stats].fastFailed) {
         // Even with the screen locked: the CPU may no longer be resident in this running session.
         SGSingLoaderDropFast(@"failed a window");
-        neuralFailed(@"failed a window");
+        neuralFailed(SGL(@"settings.karaoke.note.neural_reason.failed_window", @"failed a window"));
     }
     if (engine && SGSingOn() && !sg_stopped && SGSingEngineGaveUp(engine)) {
         BOOL forGood = ++sg_giveUps >= kGiveUpsKept;

@@ -146,7 +146,17 @@ int main(void){@autoreleasepool {
     NSCAssert([[NSData dataWithContentsOfURL:result]isEqual:taggedAudio],@"invalid art destroyed export");
 
     [NSFileManager.defaultManager removeItemAtPath:path error:nil];NSString *persistent=cachePath(identifier,@"Library/Application Support/PersistentCache/Storage");store(persistent,plain);
-    NSCAssert(exportTrack(track,folder,2,&result,&error,NULL),@"plaintext persistent export");
+    __block BOOL snapshotReady=NO;
+    NSCAssert(SAPExportTrackFromCache(track,folder,2,&result,&error,NULL,^BOOL{
+        if(!snapshotReady&&[[NSFileManager.defaultManager attributesOfItemAtPath:workingPath error:nil][NSFileSize]unsignedLongLongValue]==plain.length) {
+            snapshotReady=YES;
+            NSCAssert(truncate(persistent.fileSystemRepresentation,0)==0,@"could not simulate cache eviction");
+        }
+        return NO;
+    }),@"plaintext persistent export");
+    NSCAssert(snapshotReady&&[[NSData dataWithContentsOfURL:result]isEqual:[plain subdataWithRange:NSMakeRange(167,plain.length-167)]],@"live cache was not snapshotted");
+    NSCAssert(![NSFileManager.defaultManager fileExistsAtPath:workingPath],@"physical snapshot retained");
+    store(persistent,plain);
     traceActive=YES;traceEvents=[NSMutableArray array];
     NSCAssert(exportTrack(track,folder,4,&result,&error,NULL),@"export with diagnostic details");
     BOOL sawDetails=NO;
@@ -415,6 +425,41 @@ int main(void){@autoreleasepool {
     }
     traceActive=NO;traceEvents=nil;
 
+    NSURL *payloadFolder=[NSURL fileURLWithPath:[SAPExportTestHome stringByAppendingPathComponent:@"plain-envelope"]];
+    NSURL *blockedScratch=[payloadFolder URLByAppendingPathComponent:@".working"];
+    NSString *payloadPath=[payloadFolder URLByAppendingPathComponent:@".cache-payload"].path;
+    NSCAssert([NSFileManager.defaultManager createDirectoryAtURL:blockedScratch withIntermediateDirectories:YES attributes:nil error:nil],@"block redundant snapshot");
+    NSURL *payloadResult=nil;NSString *payloadError=nil;NSDictionary *payloadEvidence=nil;
+    traceActive=YES;traceEvents=[NSMutableArray array];
+    NSCAssert(exportTrack(fstatTrack,payloadFolder,1,&payloadResult,&payloadError,NULL),@"private payload required .working: %@",payloadError);
+    NSCAssert([[NSData dataWithContentsOfURL:payloadResult]isEqual:[plain subdataWithRange:NSMakeRange(167,oggLen)]],@"private payload exported incorrect stream");
+    BOOL sawPayloadOffset=NO;
+    for(NSDictionary *event in traceEvents)if([event[@"stage"]isEqual:@"cache_candidate_validated"]&&[event[@"facts"][@"complete_ogg_validated"]boolValue])
+        sawPayloadOffset=[event[@"facts"][@"stream_offset"]unsignedLongLongValue]==167;
+    NSCAssert(sawPayloadOffset&&![NSFileManager.defaultManager fileExistsAtPath:payloadPath],@"missing payload offset or leaked payload");
+    traceActive=NO;traceEvents=nil;
+    NSCAssert([NSFileManager.defaultManager removeItemAtURL:payloadResult error:nil],@"remove successful export");
+    payloadResult=nil;
+    __block BOOL cancelPayload=NO;
+    NSCAssert(!SAPExportTrackFromCache(fstatTrack,payloadFolder,1,&payloadResult,&payloadError,&payloadEvidence,^BOOL{
+        cancelPayload=cancelPayload||[[NSFileManager.defaultManager attributesOfItemAtPath:payloadPath error:nil][NSFileSize]unsignedLongLongValue]==plain.length;
+        return cancelPayload;
+    }),@"decoded payload ignored cancellation");
+    NSCAssert(cancelPayload&&!payloadResult&&!payloadEvidence&&[payloadError containsString:@"cancelled"],@"payload cancellation misclassified");
+    NSCAssert(![NSFileManager.defaultManager fileExistsAtPath:payloadPath],@"cancelled payload retained");
+
+    NSURL *blockedOutput=[payloadFolder URLByAppendingPathComponent:@"Fstat _ track.ogg"];
+    NSCAssert([NSFileManager.defaultManager createDirectoryAtURL:blockedOutput withIntermediateDirectories:NO attributes:nil error:nil],@"block payload output");
+    NSCAssert(!exportTrack(fstatTrack,payloadFolder,1,&payloadResult,&payloadError,&payloadEvidence),@"blocked payload output succeeded");
+    NSCAssert(!payloadResult&&[payloadEvidence[@"stage"]isEqual:@"io_failed"]&&[payloadEvidence[@"io_failed"]boolValue],@"payload write failure misclassified: %@",payloadEvidence);
+    NSCAssert(![NSFileManager.defaultManager fileExistsAtPath:payloadPath]&&![NSFileManager.defaultManager fileExistsAtPath:[blockedOutput.path stringByAppendingString:@".export-tmp"]],@"failed payload output leaked files");
+    NSCAssert([NSFileManager.defaultManager removeItemAtURL:blockedOutput error:nil],@"blocked destination removed");
+
+    store(fstatCachePath,makePlainEnvelope([plain subdataWithRange:NSMakeRange(0,plain.length-1)],1));
+    payloadEvidence=nil;
+    NSCAssert(!exportTrack(fstatTrack,payloadFolder,1,&payloadResult,&payloadError,&payloadEvidence),@"truncated private payload accepted");
+    NSCAssert(!payloadResult&&[payloadEvidence[@"storage_decoded"]unsignedIntegerValue]==1&&[payloadEvidence[@"stage"]isEqual:@"no_media_key"],@"validation rejection misclassified: %@",payloadEvidence);
+    NSCAssert(([[NSFileManager.defaultManager contentsOfDirectoryAtPath:payloadFolder.path error:nil]isEqual:@[@".working"]]),@"payload rejection left files or removed unrelated scratch");
     [NSFileManager.defaultManager removeItemAtPath:SAPExportTestHome error:nil];puts("PASS encrypted/plaintext exports; original cache unchanged; truncation rejected; scratch cleanup; filename bounds; io_failed isolation; diagnostics off/on with exact reasons");
 }return 0;}
 

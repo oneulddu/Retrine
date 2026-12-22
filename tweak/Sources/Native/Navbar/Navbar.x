@@ -280,10 +280,12 @@ void SGComposeTabBar(UIView *tabBar) {
     NSMutableArray<UIView *> *wanted = [NSMutableArray array];
     NSMutableSet<NSString *> *placed = [NSMutableSet set];
     NSMutableSet<NSString *> *keep = [NSMutableSet set];
-    NSSet<NSString *> *split = [NSSet setWithArray:sg_split];
+    NSArray *layout = sg_layout, *apartIDs = sg_split;
+    SGResolveNavbar(labels, &layout, &apartIDs);
+    NSSet<NSString *> *split = [NSSet setWithArray:apartIDs];
     NSMutableSet<UIView *> *apart = [NSMutableSet set];
 
-    for (NSDictionary *entry in sg_layout) {
+    for (NSDictionary *entry in layout) {
         NSString *ident = entry[SGNavbarID];
         if (![ident isKindOfClass:NSString.class] || [placed containsObject:ident]) continue;
         [placed addObject:ident];

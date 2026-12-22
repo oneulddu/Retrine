@@ -4,24 +4,16 @@
 "album.countdown.time" = "%ldd · %02ldh · %02ldm · %02lds";
 
 "album.queue.add_failed" = "Spotify could not add the album to the queue.";
-
 "album.queue.busy" = "An album is already being added to the queue.";
-
 "album.queue.incomplete" = "Spotify did not return a complete album.";
-
 "album.queue.invalid" = "This is not a Spotify album.";
-
 "album.queue.load_failed" = "Spotify could not load the album. Try again.";
-
 "album.queue.no_result" = "Spotify did not return a queue result.";
-
 "album.queue.not_ready" = "Spotify's queue is not ready.";
-
 "album.queue.prepare_failed" = "Spotify could not prepare the album.";
-
 "album.queue.timeout" = "Spotify took too long to load the album. Try again.";
-
 "album.queue.unconfirmed" = "Spotify did not confirm the album was queued. Check the queue before trying again.";
+
 "album.search" = "Track title or artist";
 "album.search.like" = "Add to Liked Songs";
 "album.search.menu_failed" = "Can’t open track options. Try ⋯ next to the track on the album.";
@@ -80,7 +72,6 @@
 "clover.card.play" = "▶ PLAY";
 "clover.card.post" = "←   Post";
 "clover.card.rest" = "REST";
-
 
 "clover.draft.compile" = "WGSL compilation failed.";
 "clover.draft.export" = "This draft needs a Workshop export with generated Metal. Check libraries, images and labels.";
@@ -361,6 +352,7 @@
 "player.audio_quality.tier.very_high" = "Very high";
 "player.audio_quality.title" = "Audio Quality";
 "player.audio_quality.yes" = "Yes";
+
 "player.automix.crossfading" = "Crossfading";
 "player.automix.crossfading.accessibility" = "Crossfading into the next song";
 "player.automix.mixing" = "Mixing";
@@ -410,12 +402,19 @@
 "player.volume" = "Volume";
 
 "podcast.back" = "Back 15 seconds";
+
 "podcast.forward" = "Forward 15 seconds";
+
 "podcast.native" = "Open Spotify transcript";
+
 "podcast.no_matches" = "No matches.";
+
 "podcast.played" = "Played";
+
 "podcast.remaining" = "%@ left";
+
 "podcast.speed" = "Playback speed";
+
 "podcast.unavailable" = "No transcript is available for this episode.";
 
 "settings.addtab.action.use_link" = "Use Link";
@@ -673,7 +672,7 @@
 "settings.artist.hide_in_header.header" = "Hide in the header";
 "settings.artist.hide_on_page.footer" = "Videos and the tabs start hidden; switch one off to show it. The rest start shown.";
 "settings.artist.hide_on_page.header" = "Hide on an artist's page";
-"settings.artist.hide_on_page.note" = "Works only with Spotify in English.";
+"settings.artist.hide_on_page.note" = "Some sections may stay visible depending on Spotify’s language.";
 "settings.artist.listeners_in_about.subtitle" = "Spotify’s About shows the count. Hide About to keep it under the artist’s name.";
 "settings.artist.listeners_in_about.title" = "Monthly listeners in About";
 "settings.artist.logo.accent" = "Accent";
@@ -1057,6 +1056,7 @@
 "settings.edit_info.suggest.year" = "Year";
 "settings.edit_info.title" = "Edit info";
 
+"settings.environment.app_changes.and" = "and";
 "settings.environment.app_changes.message" = "Some of what Retrine does needs changes to the app that only its IPA build makes. Without them, %@. Build the IPA with Retrine instead of injecting its .deb.";
 "settings.environment.app_changes.title" = "Installed without Retrine's app changes";
 "settings.environment.current_version.subtitle" = "This is %@. Tap for what that does";
@@ -1136,7 +1136,6 @@
 "settings.font.library.title" = "Free fonts";
 "settings.font.more.header" = "More fonts";
 "settings.font.row.title" = "Font";
-"settings.font.style_count.format" = "%lu style%@";
 "settings.font.title" = "Font";
 "settings.font.yours.header" = "Your fonts";
 
@@ -1442,6 +1441,9 @@
 "settings.karaoke.note.low_memory_cpu" = "Too little memory is left for the Neural Engine copy, so Karaoke runs on the CPU alone.";
 "settings.karaoke.note.neural_engine_failed" = "The Neural Engine copy of the voice model %@, so Karaoke runs on the CPU until Spotify is opened again.";
 "settings.karaoke.note.neural_failed_cpu" = "The Neural Engine could not load the voice model, so Karaoke runs on the CPU alone.";
+"settings.karaoke.note.neural_reason.failed_window" = "failed a window";
+"settings.karaoke.note.neural_reason.not_loaded" = "did not load";
+"settings.karaoke.note.neural_reason.timed_out" = "did not load in %.0f minutes";
 "settings.karaoke.note.neural_timeout_cpu" = "The Neural Engine did not load the voice model in %.0f minutes, so Karaoke runs on the CPU alone.";
 "settings.karaoke.note.no_neural_engine" = "This iPhone has no Neural Engine Karaoke can use, so it runs on the CPU.";
 "settings.karaoke.note.not_a_song" = "Karaoke turns down the vocals of songs, and what plays now is not one, so it plays as it is.";
@@ -2250,6 +2252,7 @@
 "settings.mod.keychain.failed.title" = "Keychain not cleared";
 "settings.mod.keychain.title" = "Clear Keychain";
 "settings.mod.language.chinese" = "简体中文";
+"settings.mod.language.czech" = "Čeština";
 "settings.mod.language.english" = "English";
 "settings.mod.language.footer" = "Applies after you restart Spotify.";
 "settings.mod.language.korean" = "한국어";
@@ -3707,6 +3710,8 @@
 "settings.spatial.preview.a11y.degrees" = "The voice is %ld degrees to your %@";
 "settings.spatial.preview.a11y.infront" = "The voice is in front of you";
 "settings.spatial.preview.a11y.label" = "Spatial voice preview: you in the middle of a field of dots, the voice a point in front of you";
+"settings.spatial.preview.a11y.left" = "left";
+"settings.spatial.preview.a11y.right" = "right";
 "settings.spatial.preview.live" = "Following your head. Turn it, and the voice keeps its place in the room while the rest of the song turns with you; stay turned, and it comes round in front again.";
 "settings.spatial.preview.nopermission" = "Motion & Fitness is off for Spotify, so the voice stays ahead. Settings > Privacy & Security > Motion & Fitness turns it on.";
 "settings.spatial.preview.off" = "Following your head. Turn Spatial voice on to hear the voice keep its place as you turn.";
@@ -3813,6 +3818,7 @@
 "settings.stats.chart.run.months" = "%lu months in the top %lu";
 "settings.stats.chart.run.weeks" = "%lu weeks in the top %lu";
 "settings.stats.chart.run.years" = "%lu years in the top %lu";
+"settings.stats.days.few" = "%lu days";
 "settings.stats.days.plural" = "%lu days";
 "settings.stats.days.singular" = "%lu day";
 "settings.stats.empty" = "Nothing yet";
@@ -4413,22 +4419,41 @@
 "settings.wireguard.yes" = "yes";
 
 "studio.album_logo" = "Album logo";
+
 "studio.album_logos" = "Custom album logos";
+
 "studio.all" = "All";
+
 "studio.confirm" = "Delete selected artwork (%lu)?";
+
 "studio.edit_cover" = "Edit Cover";
+
 "studio.effect" = "Design effect";
+
 "studio.empty" = "Hold an album cover or artist name to add artwork.";
+
 "studio.folder_covers" = "Custom folder covers";
+
 "studio.glass" = "Glass Tint";
+
 "studio.glow" = "Soft Glow";
+
 "studio.keywords" = "custom album covers artist logos artwork photos design effects focus scale";
+
 "studio.monochrome" = "Monochrome Contrast";
+
 "studio.no_matches" = "No matching artwork";
+
 "studio.search" = "Title, artist, URI or effect";
+
 "studio.shadow" = "Clean Shadow";
+
 "studio.storage" = "Album logos (%lu) are kept. Manage them in Appearance → Cover & Logo Studio.";
+
 "studio.title" = "Cover & Logo Studio";
+
 "studio.vignette" = "Soft Vignette";
+
 "studio.x" = "Horizontal focus";
+
 "studio.y" = "Vertical focus";

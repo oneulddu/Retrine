@@ -69,6 +69,9 @@ NSString *SGStatsPlays(NSUInteger plays) {
     return [NSString stringWithFormat:plays == 1 ? SGL(@"settings.stats.plays.singular", @"%lu play") : SGL(@"settings.stats.plays.plural", @"%lu plays"), (unsigned long)plays];
 }
 NSString *SGStatsDays(NSUInteger days) {
+    // Czech counts two to four apart from five and up: 1 den, 3 dny, 5 dní.
+    if (days >= 2 && days <= 4 && [SGLanguage() isEqualToString:@"cs"])
+        return [NSString stringWithFormat:SGL(@"settings.stats.days.few", @"%lu days"), (unsigned long)days];
     return [NSString stringWithFormat:days == 1 ? SGL(@"settings.stats.days.singular", @"%lu day") : SGL(@"settings.stats.days.plural", @"%lu days"), (unsigned long)days];
 }
 static void present(UIViewController *controller) {
