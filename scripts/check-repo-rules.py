@@ -7,6 +7,7 @@ import json
 import os
 import re
 import runpy
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -573,22 +574,8 @@ def dynamic_alloc(code, text, report):
         report(call.start(), "keep dynamic alloc and init on void * and CFBridgingRelease the init result")
 
 
-def metadata(root, error):
-    def read(file):
-        try:
-            return (root / file).read_text()
-        except FileNotFoundError:
-            error(file, 1, "missing version metadata")
-            return ""
-
-    version = read("version.txt").strip()
-    manifest = ".release-please-manifest.json"
-    try:
-        if json.loads(read(manifest))["."] != version:
-            error(manifest, 1, "release version differs from version.txt")
-    except (ValueError, KeyError, TypeError):
-        error(manifest, 1, "expected a release manifest with a root version")
-    header = mask(read(ONBOARDING), keep_strings=True)
+def onboarding_version(text, error):
+    header = mask(text, keep_strings=True)
     header = re.sub(r"\\\n", " \n", header)
     made = re.search(r'(?m)^[ \t]*#\s*define\s+SGSpotifyMadeFor\s+@"([^"]+)"', header)
     if not made:
@@ -614,12 +601,39 @@ def metadata(root, error):
     if made[1] not in versions[0] or versions[0] & versions[1]:
         error(ONBOARDING, header.count("\n", 0, made.start()) + 1,
               "supported versions must include SGSpotifyMadeFor and not overlap likely-working versions")
+    return made[1]
+
+
+def metadata(root, error):
+    def read(file):
+        if first_symlink(root, file):
+            return None
+        try:
+            return (root / file).read_text()
+        except FileNotFoundError:
+            error(file, 1, "missing version metadata")
+            return ""
+
+    version = read("version.txt")
+    manifest = ".release-please-manifest.json"
+    if (text := read(manifest)) is not None:
+        try:
+            release = json.loads(text)["."]
+            if version is not None and release != version.strip():
+                error(manifest, 1, "release version differs from version.txt")
+        except (ValueError, KeyError, TypeError):
+            error(manifest, 1, "expected a release manifest with a root version")
+    header = read(ONBOARDING)
+    made = onboarding_version(header, error) if header is not None else None
     make = read("Makefile")
-    ipa = re.search(r"(?m)^IPA\s*\?=\s*\$\(firstword\s+\$\(wildcard\s+ipa/Spotify-([^)$\s]+)\.ipa\)", make)
-    if not ipa or ipa[1] != made[1]:
-        error("Makefile", make.count("\n", 0, ipa.start()) + 1 if ipa else 1,
-              f"primary Spotify IPA must match SGSpotifyMadeFor ({made[1]})")
+    if make is not None and made is not None:
+        ipa = re.search(r"(?m)^IPA\s*\?=\s*\$\(firstword\s+\$\(wildcard\s+ipa/Spotify-([^)$\s]+)\.ipa\)", make)
+        if not ipa or ipa[1] != made:
+            error("Makefile", make.count("\n", 0, ipa.start()) + 1 if ipa else 1,
+                  f"primary Spotify IPA must match SGSpotifyMadeFor ({made})")
     pixie = Path("NativeDownloads/tools/pixie_target.py")
+    if first_symlink(root, pixie):
+        return
     if (root / pixie).is_file():
         stdout, stderr = io.StringIO(), io.StringIO()
         saved_argv = sys.argv
@@ -637,9 +651,9 @@ def metadata(root, error):
             sys.argv = saved_argv
         if failed is not None:
             error(pixie, 1, f"cannot resolve --primary-ipa: {failed}")
-        elif Path(stdout.getvalue().strip()).name != f"Spotify-{made[1]}.ipa":
-            error(pixie, 1, f"Pixie primary IPA must match SGSpotifyMadeFor ({made[1]})")
-    else:
+        elif made is not None and Path(stdout.getvalue().strip()).name != f"Spotify-{made}.ipa":
+            error(pixie, 1, f"Pixie primary IPA must match SGSpotifyMadeFor ({made})")
+    elif make is not None:
         for line, statement in enumerate(make.splitlines(), 1):
             if str(pixie) in statement.partition("#")[0]:
                 error("Makefile", line, f"missing Pixie primary profile tool {pixie}")
@@ -650,12 +664,15 @@ def harness_headers(root, file, text):
     for directive in IMPORT.finditer(text):
         for base in (file.parent, Path("harness"), Path(".")):
             target = Path(os.path.normpath(base / directive[1]))
-            if target.is_relative_to("harness") and target.suffix == ".h" and (root / target).is_file():
+            if (target.is_relative_to("harness") and target.suffix == ".h"
+                    and not first_symlink(root, target) and (root / target).is_file()):
                 yield root / target
                 break
 
 
 def english_key_order(root, error):
+    if first_symlink(root, EN_TABLE):
+        return
     path = root / EN_TABLE
     text = mask(path.read_text(), keep_strings=True)
     previous = None
@@ -726,6 +743,8 @@ DOC_LINK = re.compile(r"^ {0,3}(?P<fence>(?P<mark>[`~])(?P=mark){2,})[^\n]*\n"
 
 def documentation_links(root, error):
     for name in ("README.md", "README.en.md", "AGENTS.md"):
+        if first_symlink(root, name):
+            continue
         text = (root / name).read_text()
         for link in DOC_LINK.finditer(text):
             target = link["html"] or link["angle"] or link["bare"]
@@ -734,7 +753,10 @@ def documentation_links(root, error):
             url = urlsplit(target)
             if url.scheme or url.netloc or not url.path:
                 continue
-            path = root / unquote(re.sub(r"\\([()])", r"\1", url.path))
+            target_path = Path(unquote(re.sub(r"\\([()])", r"\1", url.path)))
+            if first_symlink(root, target_path):
+                continue
+            path = root / target_path
             if not path.resolve().is_relative_to(root.resolve()) or not path.is_file():
                 error(name, text.count("\n", 0, link.start()) + 1, f"missing local link target: {target}")
 
@@ -832,11 +854,46 @@ def catalyst_launches(text, report):
             report(m.start(1), "do not execute a Catalyst scene binary directly; use launch-catalyst.sh")
 
 
+def first_symlink(root, path):
+    path = Path(path)
+    for part in (*reversed(path.parents), path):
+        if (root / part).is_symlink():
+            return part
+
+
+def repository_symlinks(root):
+    if not (root / ".git").exists():
+        return sorted(path.relative_to(root) for path in root.rglob("*") if path.is_symlink())
+
+    entries = subprocess.check_output(
+        ["git", "ls-files", "-z", "-t", "--stage", "--others", "--exclude-standard"], cwd=root
+    )
+    links = set()
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        tag, data = entry.split(b" ", 1)
+        if tag == b"?":
+            name = data
+        else:
+            metadata, name = data.split(b"\t", 1)
+            if metadata.startswith(b"120000 "):
+                links.add(Path(os.fsdecode(name)))
+        path = Path(os.fsdecode(name))
+        if link := first_symlink(root, path):
+            links.add(link)
+    return sorted(links)
+
+
 def check(root, *, tweak_only=False):
     errors = []
 
     def error(path, line, message):
         errors.append(f"{path}:{line}: {message}")
+
+    if not tweak_only:
+        for link in repository_symlinks(root):
+            error(link, 1, "symlinks prevent Mixdog from removing managed worktrees")
 
     metadata(root, error)
     english_key_order(root, error)
@@ -850,7 +907,10 @@ def check(root, *, tweak_only=False):
     if not tweak_only:
         roots.append((Path("harness"), {".m", ".mm", ".swift", ".sh"}))
     for base, suffixes in roots:
-        files = sorted(p for p in (root / base).rglob("*") if p.suffix in suffixes and p.is_file())
+        if first_symlink(root, base):
+            continue
+        files = sorted(p for p in (root / base).rglob("*")
+                       if p.suffix in suffixes and not p.is_symlink() and p.is_file())
         seen = set()
         for path in files:
             if path in seen:
@@ -923,7 +983,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--tweak-only", action="store_true",
-                        help="check tweak sources and metadata only; skip harness/ and documentation links")
+                        help="check tweak sources and metadata only; skip symlinks, harness/ and documentation links")
     args = parser.parse_args()
     problems = check(args.root, tweak_only=args.tweak_only)
     for problem in problems:

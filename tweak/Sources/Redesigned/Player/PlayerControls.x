@@ -91,7 +91,7 @@ void SGRPlayerPlaceGlyph(UIView *view, UIView *host, CGFloat dy) {
         [host bringSubviewToFront:view];
     }
     view.center = CGPointMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds) + dy);
-    if (SGRThemeStyle) SGRThemeStyle(view, SGRThemeForPage(@"player").primary, nil);
+    SGRBindPlayerGlyph(view);
 }
 
 #pragma mark - previous and next

@@ -21,6 +21,9 @@
 #import "Redesigned/Kit/SGRPress.h"
 #import "Redesigned/Kit/SGRPass.h"
 #import "Redesigned/Kit/SGRField.h"
+#import "Redesigned/Kit/SGRPlayingColour.h"
+#import "Redesigned/Navbar/BarTint.h"
+#import "Redesigned/Player/PlayerTheme.h"
 #import <objc/message.h>
 #import "bar-colors.inc"
 #import "Redesigned/Library/Library.h"
@@ -264,11 +267,62 @@ static void checkRails(void) {
 static void checkBar(BOOL opaque) {
     UIColor *film = SGRBarFilmColor(UIColor.blackColor);
     CGFloat r, g, b, a;
-    HARNESS_CHECK([film getRed:&r green:&g blue:&b alpha:&a] && r == 0 && g == 0 && b == 0);
+    HARNESS_CHECK([film getRed:&r green:&g blue:&b alpha:&a] && MIN(r, MIN(g,b)) > .85);
     HARNESS_CHECK((a == 1) == opaque);
-    double worst = brightness([UIColor colorWithWhite:1-a alpha:1]);
+    double worst = brightness([UIColor colorWithRed:r*a green:g*a blue:b*a alpha:1]);
     for (UIColor *color in @[SGRBarTextInk(NO), SGRBarTextInk(YES), SGRBarSelectedInk()])
-        HARNESS_CHECK(brightness(color) / worst >= 4.5);
+        HARNESS_CHECK(worst / brightness(color) >= 4.5);
+}
+
+static UIColor *filmOnBlack(UIView *host) {
+    UIImageView *film = (id)host.subviews.firstObject;
+    HARNESS_CHECK([film isKindOfClass:UIImageView.class] && film.image);
+    uint8_t pixel[4] = {};
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef ctx = CGBitmapContextCreate(pixel, 1, 1, 8, 4, space, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGContextDrawImage(ctx, CGRectMake(0,0,1,1), film.image.CGImage);
+    CGContextRelease(ctx);
+    CGColorSpaceRelease(space);
+    return [UIColor colorWithRed:pixel[0]/255.0 green:pixel[1]/255.0 blue:pixel[2]/255.0 alpha:1];
+}
+
+static void checkAutomaticBars(UIView *page) {
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    id saved = [defaults objectForKey:SGRKeyAccentAuto];
+    [defaults setBool:YES forKey:SGRKeyAccentAuto];
+    SGRAccentPreferencesChanged();
+    UITabBar *bar = [UITabBar new];
+    UIView *platter = [[UIView alloc] initWithFrame:CGRectMake(0,0,240,60)];
+    UIVisualEffectView *mini = [[UIVisualEffectView alloc] initWithFrame:platter.bounds];
+    platter.traitOverrides.displayScale = mini.traitOverrides.displayScale = 2;
+    sg_cardGlass = mini;
+    for (NSNumber *hue in @[@0.93, @0.76]) {
+        SGRAccentPublishPageColor(page, [UIColor colorWithHue:hue.doubleValue saturation:.90 brightness:.35 alpha:1]);
+        HARNESS_CHECK(SGRThemeSelect(@"light"));
+        SGRStyleTabBar(bar);
+        SGRTintTabPane(platter, YES);
+        refreshMiniTint();
+        HARNESS_CHECK(bar.overrideUserInterfaceStyle == UIUserInterfaceStyleLight && mini.overrideUserInterfaceStyle == UIUserInterfaceStyleLight);
+        CGFloat h, s;
+        HARNESS_CHECK([bar.tintColor getHue:&h saturation:&s brightness:NULL alpha:NULL]);
+        HARNESS_CHECK(fabs(h-hue.doubleValue) < .02 && s > .8);
+        UIColor *tab = filmOnBlack(platter), *card = filmOnBlack(mini.contentView);
+        HARNESS_CHECK(brightness(tab) > .7 && brightness(card) > .7);
+        HARNESS_CHECK(brightness(tab)/brightness(bar.tintColor) >= 4.5 && brightness(tab)/brightness(bar.unselectedItemTintColor) >= 4.5);
+        HARNESS_CHECK(brightness(card)/brightness(SGRBarTextInk(YES)) >= 4.5);
+        HARNESS_CHECK(SGRThemeSelect(@"dark"));
+        SGRStyleTabBar(bar);
+        SGRTintTabPane(platter, YES);
+        refreshMiniTint();
+        HARNESS_CHECK(bar.overrideUserInterfaceStyle == UIUserInterfaceStyleDark && mini.overrideUserInterfaceStyle == UIUserInterfaceStyleDark);
+        HARNESS_CHECK(!platter.subviews.count && !mini.contentView.subviews.count);
+        HARNESS_CHECK([bar.tintColor getHue:&h saturation:&s brightness:NULL alpha:NULL]);
+        HARNESS_CHECK(fabs(h-hue.doubleValue) < .02 && s > .25 && brightness(bar.tintColor)/.12 >= 4.5);
+    }
+    SGRAccentPublishPageColor(page, nil);
+    [defaults setObject:saved forKey:SGRKeyAccentAuto];
+    SGRAccentPreferencesChanged();
+    puts("theme: vivid pink and purple Auto tab contrast, Light card and tab films, Dark restoration passed");
 }
 
 @interface ReuseTable : UITableView
@@ -732,6 +786,16 @@ static void checkSearchInk(UIWindow *window) {
 
 static void checkHeaderScrim(UIWindow *window) {
     UIView *header = [_TtC28YourLibrary_YourLibraryXImpl21YourLibraryHeaderView new];
+    UIButton *search = [UIButton buttonWithType:UIButtonTypeCustom];
+    search.accessibilityIdentifier = @"YourLibraryHeader.search";
+    UIImage *original = whiteIcon(20);
+    [search setImage:original forState:UIControlStateNormal];
+    UIView *plus = [UIControl new];
+    plus.accessibilityIdentifier = @"YourLibraryHeader.plus";
+    UIImageView *add = [[UIImageView alloc] initWithImage:original];
+    search.tintColor = add.tintColor = UIColor.whiteColor;
+    [header addSubview:search];
+    [header addSubview:plus];
     CAGradientLayer *fade = libraryFade(header);
     NSArray *stock = fade.colors;
     UIView *scrim = [_TtCO22Reprise_LiquidGlassKit11LiquidGlass12GradientView new];
@@ -742,6 +806,9 @@ static void checkHeaderScrim(UIWindow *window) {
     [scrim.layer addSublayer:native];
     HARNESS_CHECK(SGRThemeSelect(@"light"));
     [window addSubview:header];
+    [plus addSubview:add];
+    HARNESS_CHECK(search.currentImage.renderingMode == UIImageRenderingModeAlwaysTemplate && rgb(search.tintColor) == 0x15171A);
+    HARNESS_CHECK(add.image.renderingMode == UIImageRenderingModeAlwaysTemplate && rgb(add.tintColor) == 0x15171A);
     for (CAGradientLayer *layer in @[fade, native]) {
         HARNESS_CHECK(rgb([UIColor colorWithCGColor:(__bridge CGColorRef)layer.colors.firstObject]) == 0xF2F4F8);
         HARNESS_CHECK(CGColorGetAlpha((__bridge CGColorRef)layer.colors.lastObject) == 0);
@@ -754,6 +821,12 @@ static void checkHeaderScrim(UIWindow *window) {
     HARNESS_CHECK(rgb([UIColor colorWithCGColor:(__bridge CGColorRef)native.colors.firstObject]) == 0xF2F4F8);
     HARNESS_CHECK(SGRThemeSelect(@"dark"));
     HARNESS_CHECK([fade.colors isEqual:stock] && [native.colors isEqual:stops]);
+    HARNESS_CHECK(search.currentImage == original && add.image == original);
+    HARNESS_CHECK(SGRThemeSelect(@"light"));
+    HARNESS_CHECK(rgb(search.tintColor) == 0x15171A && rgb(add.tintColor) == 0x15171A);
+    HARNESS_CHECK(search.currentImage.renderingMode == UIImageRenderingModeAlwaysTemplate && add.image.renderingMode == UIImageRenderingModeAlwaysTemplate);
+    HARNESS_CHECK(SGRThemeSelect(@"dark"));
+    puts("theme: Library Search and Add template ink on attachment and live switch passed");
     [header removeFromSuperview];
     puts("theme: detached Library header, native scrim and owned fade, layout repaint and exact Dark reset passed");
 }
@@ -1294,6 +1367,14 @@ static void checkLiveAccent(void) {
 }
 
 static void checkPlayerControls(UIWindow *window) {
+    UIView *retained = [UIView new];
+    UIButton *more = [UIButton buttonWithType:UIButtonTypeCustom];
+    [retained addSubview:more];
+    configureMoreGlyph(more);
+    for (NSString *name in @[@"backward.fill", @"forward.fill"]) {
+        SGRGlyphView *glyph = [[SGRGlyphView alloc] initWithSymbol:name pointSize:30 weight:UIImageSymbolWeightRegular];
+        SGRPlayerPlaceGlyph(glyph, retained, 0);
+    }
     UIVisualEffectView *bar = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]];
     UIButton *play = [UIButton buttonWithType:UIButtonTypeCustom], *next = [UIButton buttonWithType:UIButtonTypeCustom];
     play.accessibilityIdentifier = @"SPTNowPlayingPlayButton";
@@ -1328,6 +1409,8 @@ static void checkPlayerControls(UIWindow *window) {
     [player.view addSubview:repeat];
     [window addSubview:player.view];
     HARNESS_CHECK(SGRThemeSelect(@"light"));
+    [window addSubview:retained];
+    for (UIView *control in retained.subviews) HARNESS_CHECK(rgb(control.tintColor) == 0x15171A);
     HARNESS_CHECK(rgb(mini.tintColor) == 0xFFFFFF && rgb(next.tintColor) == 0xFFFFFF);
     [marquee addSubview:copy];
     copy.attributedText = colored(@"Copy", UIColor.whiteColor);
@@ -1357,6 +1440,7 @@ static void checkPlayerControls(UIWindow *window) {
     HARNESS_CHECK(SGRThemeSetColor(key, @"player", @"accent", @0x405060));
     HARNESS_CHECK(SGRThemeSetColor(key, @"player", @"primary", @0x203040));
     HARNESS_CHECK(rgb(title.textColor) == 0x203040 && rgb(copy.textColor) == 0x203040);
+    for (UIView *control in retained.subviews) HARNESS_CHECK(rgb(control.tintColor) == 0x203040);
     for (SGRGlyphView *glyph in transport) HARNESS_CHECK(rgb(glyph.tintColor) == 0x203040);
     HARNESS_CHECK(rgb(mini.tintColor) == 0xFFFFFF && rgb(next.tintColor) == 0xFFFFFF);
     HARNESS_CHECK(rgb(native.foregroundColor) == 0x203040);
@@ -1366,10 +1450,13 @@ static void checkPlayerControls(UIWindow *window) {
     [transport.firstObject removeFromSuperview];
     HARNESS_CHECK(SGRThemeSelect(@"dark"));
     [player.view addSubview:transport.firstObject];
+    for (UIView *control in retained.subviews) HARNESS_CHECK(rgb(control.tintColor) == 0xFFFFFF);
+    [retained removeFromSuperview];
+    puts("theme: retained More, Previous and Next after live Light switch, player override and Dark reset passed");
     for (SGRGlyphView *glyph in transport) HARNESS_CHECK([glyph.tintColor isEqual:UIColor.whiteColor]);
     HARNESS_CHECK(rgb(mini.tintColor) == 0xFFFFFF && rgb(next.tintColor) == 0xFFFFFF);
     [bar removeFromSuperview];
-    puts("theme: Mini-Player Play/Next stay white on dark glass, full-screen transport follows Light, override and Dark");
+    puts("theme: full-screen transport styling leaves unrelated Play and Next controls alone");
     HARNESS_CHECK([native.foregroundColor isEqual:UIColor.whiteColor]);
     HARNESS_CHECK(rgb(title.textColor) == 0xFFFFFF && runColor(copy.attributedText, 0) == 0xFFFFFF);
     HARNESS_CHECK(shuffle.currentImage == image && rgb(shuffle.tintColor) == 0xFFFFFF && rgb(icon.foregroundColor) == 0xFFFFFF);
@@ -2323,6 +2410,7 @@ static void checkLive(UIView *home, UICollectionView *search) {
     checkPlayerLyricsPanel(home.window);
     checkQueueAccent(home.window);
     checkPlayerControls(home.window);
+    checkAutomaticBars(home);
     checkPlayerBackgroundInk(home.window);
     UILabel *title = [UILabel new];
     title.text = @"Example";

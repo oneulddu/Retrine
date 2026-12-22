@@ -35,6 +35,8 @@ PLIST
 sed -n -e '/^void SGRPlayerPlaceGlyph(/,/^}/p' \
     -e '/^static const CGFloat kBarFillAlpha =/,/^static char kBarKey,/{ /^static char kBarKey,/!p; }' \
     "$SRC/Redesigned/Player/PlayerControls.x" > "$OUT/bar-colors.inc"
+sed -n '/^static const CGFloat kMoreGlyphSize =/,/^}/p' "$SRC/Redesigned/Player/PlayerMenu.m" >> "$OUT/bar-colors.inc"
+sed -n '/^static __weak UIView \*sg_cardGlass;/,/^}/p' "$SRC/Redesigned/NowPlayingBar/NowPlayingBar.x" >> "$OUT/bar-colors.inc"
 "${THEOS:-$HOME/theos}/bin/logos.pl" -c generator=internal "$SRC/Redesigned/Library/LibraryRows.x" > "$OUT/LibraryRows.gen.m"
 sed -n -e '/^static NSString \*const kSortID =/p' -e '/^static NSString \*const kViewID =/p' -e '/^static NSString \*const kChipsID =/p' \
     -e '/^static NSString \*const kClearChipMarker =/p' \

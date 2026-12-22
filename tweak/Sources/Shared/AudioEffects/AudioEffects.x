@@ -424,7 +424,7 @@ static void tend(void) {
     }
 }
 
-// The engine is read out once a second while it runs. With the switch off there is nothing in it to
+// The engine is read out periodically while it runs. With the switch off there is nothing in it to
 // read, so the source is suspended rather than left ticking for the rest of the app's life: the engine
 // is never freed, and a timer tied to its making would outlive every use of it. Only ever touched from
 // applyMaster, which is to say on applyQueue().
@@ -471,7 +471,8 @@ static BOOL applyMaster(void) {
         atomic_store(&sg_engine, engine);
         // A source comes up suspended; setTending below is what starts it.
         sg_tendTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, applyQueue());
-        dispatch_source_set_timer(sg_tendTimer, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), NSEC_PER_SEC, NSEC_PER_SEC / 4);
+        const uint64_t interval = 5 * NSEC_PER_SEC;
+        dispatch_source_set_timer(sg_tendTimer, dispatch_time(DISPATCH_TIME_NOW, interval), interval, NSEC_PER_SEC);
         dispatch_source_set_event_handler(sg_tendTimer, ^{
             tend();
         });

@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -44,6 +45,63 @@ class RepoRulesTests(unittest.TestCase):
                 self.write(file, text)
                 self.assertRegex("\n".join(rules.check(self.root)), rf"(?m)^{re.escape(file)}:{line}: ")
         self.write(file, valid)
+
+    def test_file_symlink(self):
+        self.assertEqual(rules.check(self.root), [])
+        (self.root / "alias").symlink_to("README.md")
+        self.assertRegex("\n".join(rules.check(self.root)), r"^alias:1: .*symlink")
+        self.assertEqual(rules.check(self.root, tweak_only=True), [])
+
+    def test_doc_symlink_loop_preserves_other_link_errors(self):
+        readme = self.root / "README.md"
+        readme.unlink()
+        readme.symlink_to("README.md")
+        self.write("README.en.md", "[loop](README.md)\n[missing](missing.md)\n")
+        self.assertCountEqual([e.split(": ")[0] for e in rules.check(self.root)],
+                              ["README.md:1", "README.en.md:2"])
+
+    def test_linked_tweak_directory_skips_fixed_inputs(self):
+        (self.root / "tweak").rename(self.root / "original")
+        (self.root / "tweak").symlink_to("tweak")
+        self.write(".release-please-manifest.json", "{}")
+        self.assertCountEqual([e.split(":")[0] for e in rules.check(self.root)],
+                              ["tweak", ".release-please-manifest.json"])
+
+    def test_directory_symlink_does_not_scan_target(self):
+        with tempfile.TemporaryDirectory() as target:
+            (Path(target) / "loop").symlink_to(self.root)
+            (Path(target) / "bad.m").write_text("void run(void) { abort(); }\n")
+            (self.root / "harness").symlink_to(target)
+            self.assertEqual([e.split(":")[0] for e in rules.check(self.root)], ["harness"])
+
+    def test_symlinked_sources_are_not_read(self):
+        self.write("bad.txt", "void run(void) { abort(); }\n")
+        self.write("harness/check.m", '#import "linked.h"\n')
+        for name in ("linked.m", "linked.h"):
+            (self.root / "harness" / name).symlink_to("../bad.txt")
+        self.assertCountEqual([e.split(":")[0] for e in rules.check(self.root)],
+                              ["harness/linked.m", "harness/linked.h"])
+
+    def test_index_symlink_removed_only_from_disk(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        link = self.root / "removed"
+        link.symlink_to("README.md")
+        subprocess.run(["git", "add", "--", "removed"], cwd=self.root, check=True)
+        link.unlink()
+        self.assertRegex("\n".join(rules.check(self.root)), r"^removed:1: .*symlink")
+
+    def test_git_symlinks_exclude_only_ignored_untracked_paths(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        (self.root / "tracked").symlink_to("README.md")
+        subprocess.run(["git", "add", "--", "tracked"], cwd=self.root, check=True)
+        self.write(".gitignore", "tracked\ntweak/.theos/\n")
+        cache = self.root / "tweak/.theos"
+        cache.mkdir()
+        (cache / "ignored").symlink_to("missing")
+        (self.root / "broken").symlink_to("missing")
+        (self.root / "directory").symlink_to("tweak")
+        self.assertCountEqual([e.split(":")[0] for e in rules.check(self.root)],
+                              ["tracked", "broken", "directory"])
 
     def test_header_strings(self):
         self.write(SRC + "Shared/Page.h", 'SGL(@"page.title", @"Page");')
@@ -470,12 +528,14 @@ class RepoRulesTests(unittest.TestCase):
         (self.root / PIXIE_TOOL).unlink()
         self.assertRegex("\n".join(rules.check(self.root)), r"Makefile:2: .*missing .*pixie_target\.py")
 
-    def test_tweak_only_checks_tweak_rules_and_skips_harness_and_docs(self):
+    def test_tweak_only_checks_tweak_rules_and_skips_harness_docs_and_symlinks(self):
+        (self.root / "alias").symlink_to("README.md")
         self.write("README.md", "[broken](docs/missing.md)\n")
         self.write("harness/ui/check.m", "void run(void) { abort(); }\n")
         self.write("harness/ui/check.sh", 'clang ../scene.m -o "$APP/Contents/MacOS/UI"\n')
         self.assertEqual(rules.check(self.root, tweak_only=True), [])
         full = "\n".join(rules.check(self.root))
+        self.assertRegex(full, r"(?m)^alias:1: .*symlink")
         self.assertRegex(full, r"(?m)^README\.md:1: ")
         self.assertRegex(full, r"(?m)^harness/ui/check\.m:1: ")
         self.assertRegex(full, r"(?m)^harness/ui/check\.sh:1: ")

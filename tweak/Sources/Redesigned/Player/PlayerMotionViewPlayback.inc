@@ -4,6 +4,7 @@
     if (_liveTimer) return;
     __weak SGRPlayerMotionView *weakSelf = self;
     _liveTimer = [NSTimer timerWithTimeInterval:kLiveEvery repeats:YES block:^(NSTimer *timer) { [weakSelf liveTick]; }];
+    _liveTimer.tolerance = 0.04;
     [NSRunLoop.mainRunLoop addTimer:_liveTimer forMode:NSRunLoopCommonModes];
 }
 

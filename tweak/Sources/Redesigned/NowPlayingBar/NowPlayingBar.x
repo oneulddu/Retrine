@@ -40,6 +40,7 @@
 #import "Redesigned/Kit/SGRAccent.h"
 #import "Redesigned/Kit/SGRRestyle.h"
 #import "Redesigned/Player/Player.h"
+#import "Redesigned/Player/PlayerTheme.h"
 #import "Redesigned/Player/PlayerQueue.h"
 #import "Settings/SGModPage.h"
 #import "Shared/Navigation/Links.h"
@@ -69,6 +70,8 @@ static CGFloat sg_glassRadius;
 static void refreshMiniTint(void) {
     UIView *pane = sg_cardGlass;
     if (!pane) return;
+    UIUserInterfaceStyle style = SGRBarStyle();
+    if (pane.overrideUserInterfaceStyle != style) pane.overrideUserInterfaceStyle = style;
     NSInteger mode = SGInt(SGRKeyMiniTintMode, SGRMiniTintDefault);
     UIColor *color = mode == SGRMiniTintCustom ? SGColorRGB(SGRMiniTintRGB()) :
                      mode == SGRMiniTintArtwork ? SGRPalette.playingColour : nil;
@@ -622,7 +625,6 @@ static SGRBarNextButton *makeNextButton(void) {
     SGRBarNextButton *next = [SGRBarNextButton buttonWithType:UIButtonTypeSystem];
     UIImageSymbolConfiguration *glyph = [UIImageSymbolConfiguration configurationWithPointSize:kNextGlyphSize weight:UIImageSymbolWeightRegular];
     [next setImage:[UIImage systemImageNamed:@"forward.fill" withConfiguration:glyph] forState:UIControlStateNormal];
-    next.tintColor = SGRBarTextInk(NO);
     next.accessibilityIdentifier = kNextId;
     next.accessibilityLabel = SGL(@"settings.gestures.action.next", @"Next track");
     [next setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
@@ -668,6 +670,8 @@ static void placeNextButton(UIView *bar, SGRBarButtons layout) {
         objc_setAssociatedObject(bar, &kNextKey, next, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     sg_nextButton = next;
+    UIColor *ink = SGRBarTextInk(NO);
+    if (![next.tintColor isEqual:ink]) next.tintColor = ink;
     if (item.bounds.size.width >= 1) next.itemSize = item.bounds.size;
     NSArray<UIView *> *arranged = row.arrangedSubviews;
     NSUInteger at = [arranged indexOfObject:buttons] + 1;
@@ -983,7 +987,6 @@ static void placeCapsuleButtons(UIView *bar, SGRBarButtons layout, BOOL capsule)
         for (UIView *button in buttons) [button removeFromSuperview];
         return;
     }
-    layout.play.tintColor = SGRBarTextInk(NO);
     if (!buttons) {
         buttons = makeCapsuleButtons();
         objc_setAssociatedObject(bar, &kCapsuleKey, buttons, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -994,6 +997,8 @@ static void placeCapsuleButtons(UIView *bar, SGRBarButtons layout, BOOL capsule)
     NSUInteger at = [arranged indexOfObject:before] + 1;
     BOOL placed = NO;
     for (SGRBarCapsuleButton *button in buttons) {
+        if (button != sg_shuffle && button != sg_repeat && ![button.tintColor isEqual:SGRBarTextInk(NO)])
+            button.tintColor = SGRBarTextInk(NO);
         if (at >= row.arrangedSubviews.count || row.arrangedSubviews[at] != button) {
             [UIView performWithoutAnimation:^{ [row insertArrangedSubview:button atIndex:at]; }];
             placed = YES;
@@ -1911,6 +1916,9 @@ static void styleNowPlayingBar(UIViewController *container) {
         SGLog(@"now playing bar: %@", capsule ? @"the iPad capsule" : @"the card");
     }
     SGRBarButtons layout = buttonRow(bar);
+    if (SGRThemeStyle && SGRBarStyle() == UIUserInterfaceStyleLight)
+        SGRThemePlayerButton(layout.play, SGRBarTextInk(NO));
+    else if (capsule) layout.play.tintColor = SGRBarTextInk(NO);
     placeNextButton(bar, layout);
     placeCapsuleButtons(bar, layout, capsule);
     placeInline(container, layout);
@@ -1956,9 +1964,6 @@ static void styleNowPlayingBar(UIViewController *container) {
     BOOL made = objc_getAssociatedObject(container.view, &kGlassKey) != nil;
     UIView *glass = SGGlassFor(container.view, &kGlassKey);
     if (!made && [glass isKindOfClass:UIVisualEffectView.class] && !SGBelowiOS26()) ((UIVisualEffectView *)glass).effect = SGRGlassEffect();
-    // Dark whatever the system is set to: the bar is outside the navigation stacks Spotify makes dark, and
-    // took the system's light glass on a phone in light mode (TabBar.x).
-    if (glass.overrideUserInterfaceStyle != UIUserInterfaceStyleDark) glass.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     sg_cardGlass = glass;
     glass.frame = frame;
     placeListeningBanner();
@@ -2091,6 +2096,7 @@ static SGRBarOptionsWatcher *sg_optionsWatcher;
         }
         showPlayerOptions();
         refreshMiniTint();
+        [sgr_nowPlayingRoot setNeedsLayout];
     }];
     for (NSString *name in @[SGRKeyMiniTintMode, SGRPlayingColourDidChangeNotification,
                              UIAccessibilityReduceTransparencyStatusDidChangeNotification]) {

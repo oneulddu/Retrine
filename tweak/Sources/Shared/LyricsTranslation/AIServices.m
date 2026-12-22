@@ -197,10 +197,14 @@ NSString *SGLyricsAIConnectionProblem(NSError *error) {
     return SGL(@"settings.translation.models.error.unreachable", @"The service could not be reached.");
 }
 
-// How a model list page failed by its transport result, before its JSON is looked at.
-static NSString *modelListFailure(SGLyricsAI service, NSInteger status, NSError *error) {
+static NSString *modelListFailure(SGLyricsAI service, NSData *data, NSInteger status, NSError *error) {
     if (error) return SGLyricsAIConnectionProblem(error);
-    if (status == 401 || status == 403 || (service == SGLyricsAIGemini && status == 400))
+    BOOL rejected = status == 401 || status == 403;
+    if (service == SGLyricsAIGemini && (status == 400 || status == 403)) {
+        id root = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+        rejected = SGGeminiKeyRejected(root, status);
+    }
+    if (rejected)
         return SGL(@"settings.translation.models.error.keyinvalid", @"The service turned the key down. Check the API key.");
     if (status == 404 || status == 405)
         return SGL(@"settings.translation.models.error.unlisted", @"This service does not list its models. Enter one by hand.");
@@ -285,14 +289,13 @@ SGLyricsAIModelLoad *SGLyricsAIFetchModels(SGLyricsAI service, BOOL fresh,
     };
     received = ^(NSData *data, NSInteger status, NSError *error) {
         if (load.cancelled) { send = nil; received = nil; return; }
-        NSString *failure = modelListFailure(service, status, error);
-        if (failure) { finish(status, nil, failure); return; }
         dispatch_async(worker, ^{
+            NSString *failure = modelListFailure(service, data, status, error);
             NSString *next = nil;
-            NSArray *page = modelPage(service, data, &next);
+            NSArray *page = failure ? nil : modelPage(service, data, &next);
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (load.cancelled || !page || (next && (pages >= 10 || [cursors containsObject:next]))) {
-                    finish(status, nil, nil);
+                    finish(status, nil, failure);
                     return;
                 }
                 [entries addObjectsFromArray:page];

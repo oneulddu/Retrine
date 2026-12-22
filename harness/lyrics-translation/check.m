@@ -732,6 +732,10 @@ int main(int argc, const char **argv) {
         CHECK(!readReply(@"{\"error\":{}}", 403, 2, &problem) && [problem containsString:@"key"]);
         CHECK(!readReply(@"{\"error\":{\"message\":\"API key not valid. Please pass a valid API key.\"}}", 400, 2, &problem) && [problem containsString:@"key"]);
         CHECK(!readReply(@"{\"error\":{\"message\":\"Invalid JSON payload\"}}", 400, 2, &problem) && [problem containsString:@"Invalid JSON payload"]);
+        CHECK(!readReply(@"{\"error\":{\"status\":\"INVALID_ARGUMENT\",\"message\":\"Model unavailable for this API key tier\"}}", 400, 2, &problem) && [problem containsString:@"Model unavailable"]);
+        CHECK(!readReply(@"{\"error\":{\"status\":\"PERMISSION_DENIED\",\"details\":[{\"reason\":\"SERVICE_DISABLED\"}]}}", 403, 2, &problem) && [problem containsString:@"403"]);
+        CHECK(!readReply(@"{\"error\":{\"status\":\"PERMISSION_DENIED\",\"message\":\"Requests from this iOS application are blocked.\",\"details\":[{\"reason\":\"API_KEY_IOS_APP_BLOCKED\"}]}}", 403, 2, &problem) && [problem containsString:@"Requests from this iOS application are blocked."]);
+        CHECK(!readReply(@"{\"error\":{\"status\":\"INVALID_ARGUMENT\",\"details\":[{\"reason\":\"API_KEY_INVALID\"}]}}", 400, 2, &problem) && [problem containsString:@"key"]);
         CHECK(!readReply(@"{\"error\":{}}", 503, 2, &problem) && [problem containsString:@"busy"]);
         CHECK(!readReply(@"{\"error\":{\"status\":\"UNAUTHENTICATED\"}}", 401, 2, &problem) && [problem containsString:@"key"]);
         CHECK(!readReply(@"{\"error\":{}}", 429, 2, &problem) && [problem containsString:@"limit"]);

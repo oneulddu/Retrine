@@ -469,6 +469,25 @@ static void checkModelPagination(void) {
     modelPageDeliver(2, nil, 0, nil);
     modelPagesDone();
 
+    for (NSDictionary *fixture in @[
+        @{@"reason": @"INVALID_PAGE_TOKEN", @"code": @400, @"expected": @"400"},
+        @{@"reason": @"API_KEY_INVALID", @"code": @400, @"expected": @"key"},
+        @{@"reason": @"API_KEY_IP_ADDRESS_BLOCKED", @"code": @403, @"expected": @"403"}
+    ]) {
+        modelPagesReset();
+        calls = 0; models = nil; failure = nil;
+        load = SGLyricsAIFetchModels(SGLyricsAIGemini, YES, ^(NSArray *list, NSString *problem) {
+            CHECK(NSThread.isMainThread && ++calls == 1);
+            models = list; failure = problem;
+        });
+        NSInteger code = [fixture[@"code"] integerValue];
+        modelPageDeliver(0, @{@"error": @{@"status": code == 403 ? @"PERMISSION_DENIED" : @"INVALID_ARGUMENT",
+                                          @"details": @[@{@"reason": fixture[@"reason"]}]}}, code, nil);
+        waitFor(^BOOL { return calls > 0; });
+        CHECK(!models && [failure containsString:fixture[@"expected"]]);
+        modelPagesDone();
+    }
+
     // Gemini: a pageToken needing percent-encoding survives the query intact.
     NSString *token = @"tok en/+=&?";
     modelPagesReset();

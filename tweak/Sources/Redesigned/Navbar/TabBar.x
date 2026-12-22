@@ -619,10 +619,7 @@ static UITabBarItem *itemOfButton(UITabBar *bar, UIView *button) {
 }
 
 - (void)refreshTint:(NSNotification *)note {
-    if ([note.name isEqual:SGPageThemeDidChange]) {
-        self.tintColor = SGRBarSelectedInk();
-        self.unselectedItemTintColor = SGRThemeEnabled() ? SGRBarTextInk(NO) : nil;
-    }
+    if ([note.name isEqual:SGPageThemeDidChange]) SGRStyleTabBar(self);
     [self setNeedsLayout];
 }
 
@@ -907,13 +904,8 @@ static UIViewController *containerOf(UIView *stockBar) {
 
 static SGRSystemTabBar *makeBar(UIView *stockBar) {
     SGRSystemTabBar *bar = [[SGRSystemTabBar alloc] initWithFrame:stockBar.bounds];
-    // UIKit draws the glass in the appearance the bar inherits, and the bar is outside the navigation
-    // stacks Spotify makes dark itself (-[SPNavigationController viewDidLoad] while +[SPTLiquidGlass
-    // isEnabled]), so a phone in light mode had it light over Spotify's black. Spotify is dark whatever
-    // the system is, and so is the bar.
-    bar.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    SGRStyleTabBar(bar);
     bar.delegate = bar;
-    if (SGRThemeEnabled()) bar.unselectedItemTintColor = SGRBarTextInk(NO);
     for (NSString *name in @[SGRKeyTabTint, UIAccessibilityReduceTransparencyStatusDidChangeNotification, SGPageThemeDidChange])
         [NSNotificationCenter.defaultCenter addObserver:bar selector:@selector(refreshTint:) name:name object:nil];
     bar.stockBar = stockBar;

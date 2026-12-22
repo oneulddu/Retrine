@@ -368,7 +368,7 @@ static void runChecks(void) {
     BOOL automatic=SGFlag(SGRKeyAccentAuto,NO), follow=SGRPlayerFollowsCover();
     [NSUserDefaults.standardUserDefaults setVolatileDomain:@{SGRKeyAccentAuto:@(automatic),SGRKeyPlayerFollowsCover:@(follow),SGRKeyAccent:@0xFFFF00} forName:NSArgumentDomain];
     SGPrefsChanged(); SGRAccentStart(); SGRAccentPublishPageColor(front.view,color(0x402020));
-    NSInteger first=automatic?0xC3B9B9:0xFFFF00;
+    NSInteger first=automatic?0xFFA3A3:0xFFFF00;
     expectRGB(SGRAccentRGB(),first,@"resolved page accent");
     if (!automatic) expect(SGRPlayerAccentLike(color(0xFFFF00)),@"Picked preserves the footer's existing lit-control classification");
     UIStackView *stack=[[UIStackView alloc] initWithFrame:CGRectMake(0,0,300,200)]; [front.view addSubview:stack];

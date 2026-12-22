@@ -202,8 +202,8 @@ enum { kVeilColumns = 32, kVeilRows = 48, kVeilSamples = 16 };
 // The foot follows the playing clip, not its poster: this often the clip's current frame is read for the colors of its
 // last rows (AVPlayerItemVideoOutput), and the colors on screen close this share of the way to them each time, so they
 // glide with the clip, as the Music app's lower part moves with its cover.
-static const NSTimeInterval kLiveEvery = 1.0 / 15;
-static const float kLiveFollow = 0.35f;
+static const NSTimeInterval kLiveEvery = 1.0 / 5;
+static const float kLiveFollow = 0.725375f; // 1 - (1 - 0.35)^3 preserves the 15 Hz easing.
 // The material blur under the controls tints the bottom of the player gray, which the Music app's player does not
 // have: its colors run on to the bottom untouched. NO leaves the blur's view in place with no effect on it.
 static const BOOL kSeamBlur = NO;

@@ -723,6 +723,30 @@ int main(void) { @autoreleasepool { @try {
     times.label.bounds = CGRectMake(20, 100, 80, 20);
     mounted();
     HARNESS_CHECK([times.label.text isEqual:@"101"] && [t second] == 20);
+    SGRProgressPlaybackChanged(0, 0);
+    playback = [TrackerPlayback new];
+    playback.duration = 300;
+    playback.playbackSpeed = 1;
+    SGRProgressVisibilityChanged();
+    HARNESS_CHECK([t second] == 20);
+    times.slider = railIn(surface);
+    [times displayLinkFired:t];
+    HARNESS_CHECK([t second] == 5);
+    SGRProgressPlaybackChanged(300, 2);
+    HARNESS_CHECK([t second] == 10);
+    SGRProgressPlaybackChanged(150, 0.5);
+    HARNESS_CHECK([t second] == 5 && t.preferredFrameRateRange.preferred == 20);
+    SGRProgressPlaybackChanged(90, 0.5);
+    HARNESS_CHECK([t second] == 10 && t.preferredFrameRateRange.preferred == 20);
+    SGRProgressRailChanged((UISlider *)times.slider, YES);
+    HARNESS_CHECK([t second] == 20);
+    SGRProgressRailChanged((UISlider *)times.slider, NO);
+    HARNESS_CHECK([t second] == 10);
+    SGRProgressPlaybackChanged(60, 1);
+    t.preferredFrameRateRange = CAFrameRateRangeDefault;
+    HARNESS_CHECK([t second] == 20 && CAFrameRateRangeIsEqualToRange(t.preferredFrameRateRange, CAFrameRateRangeDefault));
+    [t setPreferredFramesPerSecond:20];
+    playback = nil;
     surface.accessibilityIdentifier = @"SPTNowPlayingViewContainerViewController";
     settled(surface.bounds);
     // A held property animator has written the overlay's final model alpha. Neither the
@@ -730,7 +754,6 @@ int main(void) { @autoreleasepool { @try {
     [NSNotificationCenter.defaultCenter postNotificationName:SGPlayerTransitionNotification object:nil];
     surface.alpha = 0;
     SGRProgressVisibilityChanged();
-    times.slider = railIn(surface);
     [t addToRunLoop:NSRunLoop.mainRunLoop forMode:NSDefaultRunLoopMode];
     position = 102;
     HARNESS_CHECK([t trackingSecond] == 20 && times.slider.value == 102 && [times.label.text isEqual:@"102"] && [times.remaining.text isEqual:@"102"]);

@@ -144,14 +144,35 @@ static void discardAlbumAnswer(NSString *key, id records) {
     saveAlbumAnswers();
 }
 
+static NSString *identifierKey(NSString *uri);
+
+static NSString *playerStillPrefix(NSString *uri) {
+    return [NSString stringWithFormat:@"album\nnone1\n%@\n", uri];
+}
+
+static void storeStillAnswer(NSString *key) {
+    sg_albumAnswers[key] = @{@"url": @"", @"identified": @YES, @"at": NSDate.date};
+}
+
 static void keepAlbumAnswer(NSString *key, id value, NSString *scopeURI) {
     if ([value isKindOfClass:NSArray.class])
         sg_albumAnswers[key] = @{@"records": value, @"at": NSDate.date};
-    else if ([value isKindOfClass:NSURL.class])
+    else if ([value isKindOfClass:NSURL.class]) {
+        NSString *verifiedPrefix = identifierKey(@"");
+        if ([key hasPrefix:verifiedPrefix]) {
+            NSString *prefix = playerStillPrefix([key substringFromIndex:verifiedPrefix.length]);
+            for (NSString *candidate in sg_albumAnswers.allKeys)
+                if ([candidate hasPrefix:prefix]) [sg_albumAnswers removeObjectForKey:candidate];
+            for (NSString *candidate in sg_kept.allKeys) {
+                if (![candidate hasPrefix:prefix]) continue;
+                [sg_kept removeObjectForKey:candidate];
+                [sg_keptOrder removeObject:candidate];
+            }
+        }
         sg_albumAnswers[key] = scopeURI ? @{@"url": [value absoluteString], @"at": NSDate.date, @"scopeURI":scopeURI}
                                        : @{@"url": [value absoluteString], @"at": NSDate.date};
-    else if (isStillAnswer(value))
-        sg_albumAnswers[key] = @{@"url": @"", @"identified": @YES, @"at": NSDate.date};
+    } else if (isStillAnswer(value))
+        storeStillAnswer(key);
     else
         return;
     pruneAlbumAnswers();
@@ -704,10 +725,18 @@ static SGMotionTicket *requestCover(NSString *artist, NSString *album, NSString 
         deliver(nil, NO);
         return ticket;
     }
+    NSString *playerStill = nil;
     if (!year) {
         if (wantsIdentifiers) {
             if ([sg_kept[key] isKindOfClass:NSURL.class]) {
                 deliver(sg_kept[key], NO);
+                return ticket;
+            }
+            playerStill = [playerStillPrefix(albumURI) stringByAppendingFormat:@"%@\n%@\n%@\n%@\n%@",
+                           storefront, trackURI ?: @"", artistKey, albumKey, songKey];
+            NSDate *stored = sg_albumAnswers[playerStill][@"at"];
+            if (stored && isStillAnswer(sg_kept[playerStill]) && [NSDate.date timeIntervalSinceDate:stored] <= kAlbumAnswerLife) {
+                deliver(@NO, NO);
                 return ticket;
             }
         } else if (sg_kept[key] && sg_kept[key] != NSNull.null && !(albumURI && isStillAnswer(sg_kept[key]))) {
@@ -762,6 +791,10 @@ static SGMotionTicket *requestCover(NSString *artist, NSString *album, NSString 
                     if (releaseDependent) cacheKey = releaseScopedKey(cacheKey, albumURI);
                     else if (several) cacheKey = editionKeyForTracks(cacheKey, tracks);
                     keepValue(cacheKey, result);
+                    if (playerStill && isStillAnswer(result)) {
+                        keepValue(playerStill, result);
+                        storeStillAnswer(playerStill);
+                    }
                     keepAlbumAnswer(cacheKey, result, (releaseDependent || several || wantYear) && (!needsSong || albumMatch) ? albumURI : nil);
                 }
                 deliver(result, NO);
