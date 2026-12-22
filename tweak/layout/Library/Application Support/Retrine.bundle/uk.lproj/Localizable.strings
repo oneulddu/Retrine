@@ -1117,7 +1117,6 @@
 "settings.font.library.title" = "Безкоштовні шрифти";
 "settings.font.more.header" = "Більше шрифтів";
 "settings.font.row.title" = "Шрифт";
-"settings.font.style_count.format" = "Стилів: %lu";
 "settings.font.title" = "Шрифт";
 "settings.font.yours.header" = "Ваші шрифти";
 "settings.gestures.action.next" = "Наступний трек";
