@@ -175,6 +175,11 @@ static NSString *attributeEnding(NSDictionary<NSString *, NSString *> *attribute
     return nil;
 }
 
+static NSString *localElementName(NSString *element) {
+    NSRange colon = [element rangeOfString:@":"];
+    return colon.location == NSNotFound ? element : [element substringFromIndex:NSMaxRange(colon)];
+}
+
 static NSArray<NSString *> *uniqueLyricists(NSArray<NSString *> *names) {
     NSMutableOrderedSet<NSString *> *out = [NSMutableOrderedSet orderedSet];
     for (NSString *name in names) {
@@ -205,20 +210,21 @@ static NSArray<NSString *> *uniqueLyricists(NSArray<NSString *> *names) {
         [parser abortParsing];
         return;
     }
-    if ([element isEqualToString:@"lyricists"]) {
+    NSString *creditElement = localElementName(element);
+    if ([creditElement isEqualToString:@"lyricists"]) {
         _inLyricists = YES;
         return;
     }
-    if ([element isEqualToString:@"lyricist"] && _inLyricists) {
+    if ([creditElement isEqualToString:@"lyricist"] && _inLyricists) {
         if (!_lyricistText) _lyricistText = [NSMutableString string];
         [_lyricistText setString:@""];
         return;
     }
-    if ([element isEqualToString:@"songwriters"]) {
+    if ([creditElement isEqualToString:@"songwriters"]) {
         _inSongwriters = YES;
         return;
     }
-    if ([element isEqualToString:@"songwriter"] && _inSongwriters) {
+    if ([creditElement isEqualToString:@"songwriter"] && _inSongwriters) {
         if (!_songwriterText) _songwriterText = [NSMutableString string];
         [_songwriterText setString:@""];
         return;
@@ -325,23 +331,24 @@ static NSArray<NSString *> *uniqueLyricists(NSArray<NSString *> *names) {
 - (void)parser:(NSXMLParser *)parser didEndElement:(NSString *)element namespaceURI:(NSString *)uri
  qualifiedName:(NSString *)qualified {
     _elementDepth--;
-    if (_lyricistText && [element isEqualToString:@"lyricist"]) {
+    NSString *creditElement = localElementName(element);
+    if (_lyricistText && [creditElement isEqualToString:@"lyricist"]) {
         NSString *text = [_lyricistText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (text.length && text.length <= 160 && self.lyricists.count < 32) [self.lyricists addObject:text];
         _lyricistText = nil;
         return;
     }
-    if (_songwriterText && [element isEqualToString:@"songwriter"]) {
+    if (_songwriterText && [creditElement isEqualToString:@"songwriter"]) {
         NSString *text = [_songwriterText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (text.length && text.length <= 160 && self.songwriters.count < 32) [self.songwriters addObject:text];
         _songwriterText = nil;
         return;
     }
-    if ([element isEqualToString:@"lyricists"]) {
+    if ([creditElement isEqualToString:@"lyricists"]) {
         _inLyricists = NO;
         return;
     }
-    if ([element isEqualToString:@"songwriters"]) {
+    if ([creditElement isEqualToString:@"songwriters"]) {
         _inSongwriters = NO;
         return;
     }

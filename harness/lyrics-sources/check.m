@@ -769,6 +769,13 @@ static void checkNewSources(void) {
     NSArray<NSString *> *appleWriters = nil;
     NSArray<SGKaraokeLine *> *appleLines = SGTTMLRead(appleTTML, &appleWriters);
     CHECK(appleLines.count == 1 && [appleWriters isEqual:@[@"李焯雄"]]);
+    NSString *prefixedTTML = @"<tt xmlns=\"http://www.w3.org/ns/ttml\"><head><metadata>"
+        @"<amll:lyricists xmlns:amll=\"http://amll.example\"><amll:lyricist>Alice</amll:lyricist></amll:lyricists>"
+        @"<iTunesMetadata><songwriters><songwriter>Composer Only</songwriter></songwriters></iTunesMetadata>"
+        @"</metadata></head><body dur=\"30s\"><div><p begin=\"1s\" end=\"2s\">Hello</p></div></body></tt>";
+    NSArray<NSString *> *prefixedWriters = nil;
+    NSArray<SGKaraokeLine *> *prefixedLines = SGTTMLRead(prefixedTTML, &prefixedWriters);
+    CHECK(prefixedLines.count == 1 && [prefixedWriters isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWriterNames(@[@"Chris Martin / Brian Eno", @"Chris Martin", @"Brian Eno, Jonny Buckland"])
         isEqual:(@[@"Chris Martin", @"Brian Eno", @"Jonny Buckland"])]);
     CHECK([SGLyricsWriterNamesExact(@[@"AC/DC", @" AC/DC ", @"AC/DC"]) isEqual:@[@"AC/DC"]]);
