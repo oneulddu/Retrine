@@ -143,8 +143,15 @@
 "common.add" = "Thêm";
 "common.cancel" = "Hủy";
 "common.delete" = "Xóa";
+"library.pin.move_earlier" = "Chuyển lên trước";
+"library.pin.move_later" = "Chuyển ra sau";
 "player.landscape.exit" = "Thoát toàn màn hình";
 "player.track.position" = "Vị trí phát";
+"settings.album.disc.vinyl" = "Đĩa than";
+"settings.album.resting_covers.subtitle" = "Từng ảnh một khi bạn ngừng cuộn hoặc nhập, chỉ qua Wi-Fi";
+"settings.album.resting_covers.title" = "Ảnh bìa động ở Trang chủ và Tìm kiếm";
+"settings.appearance.glass.tab_bar_note" = "Chọn màu kính cho thanh tab trong phần cài đặt Thanh tab.";
+"settings.library.pin_order.note" = "Để di chuyển mục đã ghim trong Thư viện, hãy nhấn giữ cho đến khi mục nhấc lên rồi kéo ngay. Thứ tự chỉ lưu trên thiết bị này.";
 "settings.library.pinned_row" = "Mục đã ghim thành hàng";
 "settings.library.pinned_row.subtitle" = "Bìa lớn phía trên danh sách trong Thư viện, cuộn ngang";
 "settings.look.bubbles" = "Bong bóng";
@@ -159,6 +166,11 @@
 "settings.player.style.subtitle" = "Dành cho bài hát trên iPhone cầm dọc. Trang lời bài hát và mọi thứ khác giữ trình phát tiêu chuẩn";
 "settings.player.style.title" = "Kiểu trình phát";
 "settings.player.style.water" = "Nước sâu";
+"settings.tabbar.system.labels" = "Tên hiển thị khi thanh tab nằm ở cuối màn hình.";
+"studio.logo.color" = "Màu tùy chỉnh";
+"studio.logo.large" = "Hình ảnh này quá lớn. Hãy thử hình ảnh nhỏ hơn hoặc ảnh động ngắn hơn.";
+"studio.logo.position" = "Vị trí ngang";
+"studio.logo.size" = "Kích thước logo";
 "studio.title" = "Phòng chỉnh sửa ảnh bìa và logo";
 "studio.keywords" = "tùy chỉnh ảnh bìa album nghệ sĩ logo hình ảnh thiết kế hiệu ứng tiêu điểm tỷ lệ";
 "studio.all" = "Tất cả";
@@ -168,6 +180,12 @@
 "folder.cover.error" = "Không thể cập nhật ảnh bìa thư mục. Hãy kiểm tra ảnh và dung lượng trống.";
 "studio.album_logo" = "Logo album";
 "studio.edit_cover" = "Chỉnh sửa ảnh bìa";
+"studio.trim" = "Cắt logo";
+"studio.trim.amount" = "Đã cắt %.0f%%";
+"studio.trim.bottom" = "Cạnh dưới";
+"studio.trim.left" = "Cạnh trái";
+"studio.trim.right" = "Cạnh phải";
+"studio.trim.top" = "Cạnh trên";
 "studio.x" = "Tiêu điểm ngang";
 "studio.y" = "Tiêu điểm dọc";
 
@@ -329,7 +347,7 @@
 "player.speed_pitch.collapsed" = "Thu gọn";
 "player.speed_pitch.expanded" = "Mở rộng";
 "player.speed_pitch.follows_speed" = "Theo tốc độ";
-"player.speed_pitch.keep_song" = "Giữ cho bài hát này";
+"player.speed_pitch.keep_song" = "Tốc độ & cao độ theo bài";
 "player.speed_pitch.off" = "Tắt";
 "player.speed_pitch.original_pitch" = "Cao độ gốc";
 "player.speed_pitch.percent" = "%.0f phần trăm";
@@ -393,7 +411,7 @@
 "settings.album.animated_covers.subtitle" = "Ở đầu album nếu có, khoảng 5 MB mỗi ảnh";
 "settings.album.animated_covers.title" = "Ảnh bìa động";
 "settings.album.apple_music.header" = "Apple Music";
-"settings.album.apple_music.note" = "Tên nghệ sĩ và tên album được gửi tới Apple Music. Ảnh bìa đứng yên khi bật Chế độ nguồn điện thấp.";
+"settings.album.apple_music.note" = "Apple Music nhận tên album và tên nghệ sĩ, đồng thời cũng có thể nhận mã định danh album hoặc bài hát. Ảnh bìa động ở Trang chủ và Tìm kiếm bao gồm các album đang hiển thị và kết quả tìm kiếm đầu tiên. Ảnh bìa đứng yên khi bật Chế độ nguồn điện thấp.";
 "settings.album.artist_picture.subtitle" = "Hiển thị ảnh nghệ sĩ bên cạnh tên của họ.";
 "settings.album.artist_picture.title" = "Ảnh nghệ sĩ";
 "settings.album.artwork_background.title" = "Nền ảnh bìa";
@@ -2056,7 +2074,7 @@
 "settings.lyrics.credit.from" = "Lời bài hát từ %@";
 "settings.lyrics.written_by" = "Lời: %@";
 "settings.lyrics.delay.format" = "%ld ms";
-"settings.lyrics.delay.title" = "Độ trễ";
+"settings.lyrics.delay.title" = "Độ trễ chung";
 "settings.lyrics.display.header" = "Hiển thị";
 "settings.lyrics.files.header" = "Lời bài hát ngoại tuyến & đã nhập";
 "settings.lyrics.fill_words.subtitle" = "Tìm từ bị che bằng dấu sao hoặc dấu gạch ngang trong các nguồn khác đang bật";
@@ -2200,8 +2218,8 @@
 "settings.lyrics.sources.header" = "Nguồn";
 "settings.lyrics.sources.row.title" = "Nguồn";
 "settings.lyrics.sources.summary.format" = "%@ +%lu";
-"settings.lyrics.timing.footer" = "Mỗi dòng hiển thị trễ hơn bài hát từng này, dành cho tai nghe Bluetooth bị trễ tiếng nhẹ so với lời. Áp dụng ngay.";
-"settings.lyrics.timing.footer.redesigned" = "Mỗi dòng hiển thị trễ hơn bài hát từng này, dành cho tai nghe Bluetooth bị trễ tiếng nhẹ so với lời. Mục Đồng bộ trong menu góc lời bài hát cho phép đặt độ lệch riêng cho từng bài và từng thiết bị nghe. Áp dụng ngay.";
+"settings.lyrics.timing.footer" = "Hiện lời bài hát trễ hơn, dành cho tai nghe Bluetooth phát chậm hơn lời. Độ trễ tùy chỉnh thay cho độ trễ chung mỗi khi đầu ra đó phát.";
+"settings.lyrics.timing.footer.redesigned" = "Độ trễ tùy chỉnh thay thế độ trễ chung mỗi khi đầu ra đó phát. Đồng bộ trong menu lời bài hát thêm độ lệch cho bài hát và tai nghe.";
 "settings.lyrics.timing.header" = "Đồng bộ thời gian";
 "settings.lyrics.title" = "Lời bài hát";
 "settings.lyrics.translation_ai.automatic.header" = "Dịch tự động";
@@ -2511,7 +2529,6 @@
 "settings.mod.export_settings.title" = "Xuất cài đặt";
 "settings.mod.import_settings.title" = "Nhập cài đặt";
 "settings.mod.include_betas.subtitle" = "Đề xuất các bản thử nghiệm trước mỗi bản phát hành";
-"settings.mod.include_betas.title" = "Bao gồm bản beta";
 "settings.mod.keychain.action.clear" = "Xóa Chuỗi khóa";
 "settings.mod.keychain.alert.message" = "Gỡ bỏ các khóa lời bài hát và dịch thuật, Deezer ARL, hồ sơ WireGuard và thông tin đăng nhập proxy. Cài đặt WireGuard và proxy sẽ bị xóa. Spotify sẽ khởi động lại nếu một trong hai kết nối đang hoạt động.";
 "settings.mod.keychain.alert.title" = "Xóa Chuỗi khóa?";
@@ -4081,7 +4098,6 @@
 "settings.stats.a11y.next_month" = "Tháng sau";
 "settings.stats.a11y.next_week" = "Tuần sau";
 "settings.stats.a11y.next_year" = "Năm sau";
-"settings.stats.a11y.no_plays" = "Không có lượt phát nào trong giai đoạn này";
 "settings.stats.a11y.open_chart" = "Mở bảng xếp hạng cho giai đoạn này";
 "settings.stats.a11y.period" = "Giai đoạn";
 "settings.stats.a11y.preparing_export" = "Đang chuẩn bị xuất";
@@ -4938,3 +4954,386 @@
 "settings.stage.voice_only" = "Chỉ giọng hát";
 "settings.stage.width" = "Độ rộng âm thanh nổi";
 "settings.stage.you" = "Bạn";
+
+/* W3-2 */
+"playback.resume.album" = "Quay lại album";
+"playback.resume.continue_album" = "Nghe tiếp album này";
+"playback.resume.episode" = "Quay lại tập podcast";
+"playback.resume.hint" = "Phát tiếp từ chỗ bạn đã dừng.";
+"playback.resume.playlist" = "Quay lại danh sách phát";
+"playback.resume.song" = "Quay lại bài hát";
+"playback.resume.timer.detail" = "Nơi bạn đặt hẹn giờ";
+"playback.resume.timer.title" = "Quay lại %@";
+"settings.audioeffects.error.stopped" = "Hiệu ứng này đã ngừng hoạt động nên đã bị tắt. Hãy đổi một cài đặt của nó để thử lại";
+"settings.audioeffects.library.error.ddc" = "%@ không phải là tệp DDC";
+"settings.audioeffects.library.error.file" = "Tệp";
+"settings.audioeffects.library.error.impulse" = "%@ không phải là đáp ứng xung";
+"settings.audioeffects.library.error.liveprog" = "%@ không phải là tập lệnh Liveprog";
+"settings.audioeffects.library.error.read" = "Không thể đọc %@";
+"settings.episode_step.title" = "Tua lại sau khi tạm dừng";
+"settings.episode_step.subtitle" = "Podcast và sách nói tua lại 5 giây sau khi tạm dừng 5 phút, 10 giây sau một giờ và 15 giây sau sáu giờ. Nếu hẹn giờ ngủ dừng một tập, Retrine vẫn đề nghị quay lại vị trí bạn đặt hẹn giờ ngay cả khi tắt tùy chọn này.";
+"settings.lyrics.delay.custom" = "Độ trễ tùy chỉnh";
+"settings.lyrics.delay.mode" = "Độ trễ cho đầu ra này";
+"settings.lyrics.delay.mode.general" = "Chung";
+"settings.lyrics.delay.output" = "Đang phát trên";
+"settings.stats.one" = "Lượt phát của bạn";
+"settings.vibrations.preview.covered" = "iOS đang phát Haptic nhạc cho bài hát này. Bật Điều khiển để cảm nhận một lần chạm";
+"settings.stats.menu" = "Lượt phát của bạn trong menu";
+"settings.stats.menu.note" = "Hiển thị Lượt phát của bạn trong menu bài hát, nghệ sĩ và album.";
+"settings.stats.others" = "Lượt phát từ thiết bị khác";
+"settings.stats.others.note" = "Kiểm tra lượt phát gần đây của Spotify tối đa một lần mỗi giờ khi bạn mở Thống kê nghe. Các lượt phát lại có thể bị thiếu. Thời gian nghe chỉ tính cho các bài hát có vẻ đã phát trọn vẹn. Các lượt phát này không được xuất.";
+"settings.stats.period.dates" = "Chọn ngày";
+"settings.stats.period.seven" = "7 ngày qua";
+"settings.stats.period.thirty" = "30 ngày qua";
+"settings.stats.period.today" = "Hôm nay";
+"settings.stats.period.year" = "365 ngày qua";
+"settings.audioeffects.error.curve_memory" = "Không đủ bộ nhớ cho đường cong";
+"settings.audioeffects.error.ddc_format" = "Không phải tệp ViPER DDC: tệp cần có bộ lọc cho SR_44100 và SR_48000, mỗi bộ năm số";
+"settings.audioeffects.error.ddc_memory" = "Không đủ bộ nhớ cho tệp DDC";
+"settings.audioeffects.error.ddc_read" = "Không thể đọc tệp DDC";
+"settings.audioeffects.error.ddc_unstable" = "Bộ lọc của tệp DDC không ổn định dù đọc phản hồi theo dấu nào";
+"settings.audioeffects.error.graphic_format" = "Không đúng định dạng GraphicEQ của AutoEq (\"GraphicEQ: 20 -1.2; 21 -1.1; ...\")";
+"settings.audioeffects.error.impulse_empty" = "Đáp ứng xung trống";
+"settings.audioeffects.error.impulse_memory" = "Không đủ bộ nhớ cho đáp ứng xung";
+"settings.audioeffects.error.impulse_read" = "Không thể đọc đáp ứng xung: cần tệp WAV hoặc FLAC có 1, 2 hoặc 4 kênh";
+"settings.audioeffects.error.impulse_silent" = "Đáp ứng xung không có âm thanh";
+"settings.audioeffects.error.sample_missing" = "Không có phần @sample: Liveprog chạy @sample của tập lệnh cho từng mẫu";
+"settings.audioeffects.error.script_memory" = "Không đủ bộ nhớ cho tập lệnh";
+"settings.audioeffects.error.script_read" = "Không thể đọc tập lệnh";
+"player.sleep_timer.chapter" = "Cuối chương";
+"settings.karaoke.note.saved" = "Karaoke dùng kết quả đã lưu lần cuối bạn hát bài này, nên mô hình giọng nói không cần chạy lại.";
+"settings.karaoke.saved.delete" = "Xóa Karaoke đã lưu?";
+"settings.karaoke.saved.footer" = "Lưu kết quả của mô hình giọng nói, không lưu âm thanh. Vượt quá 500 MB, các bài hát bạn lâu chưa hát nhất sẽ bị xóa trước.";
+"settings.karaoke.saved.message" = "Mô hình giọng nói sẽ xử lý lại từng bài hát vào lần tới bạn hát. Các bài hát trong Spotify của bạn vẫn giữ nguyên.";
+"settings.karaoke.saved.none" = "Không có";
+"settings.karaoke.saved.subtitle" = "Những bài hát bạn đã hát trước đây bắt đầu nhanh hơn và tiết kiệm pin hơn.";
+"settings.karaoke.saved.title" = "Karaoke đã lưu";
+"settings.karaoke.status.saved" = "Bật, đã lưu";
+"settings.stats.chart.by_year" = "Thời gian nghe theo năm";
+"settings.stats.first" = "Lần phát đầu";
+"settings.stats.from" = "Từ";
+"settings.stats.last" = "Lần phát cuối";
+"settings.stats.list" = "Danh sách hàng đầu";
+"settings.stats.no_time" = "Không có thời gian nghe";
+"settings.stats.plays_over_time" = "Lượt phát theo thời gian";
+"settings.stats.previous" = "Kỳ trước: %@";
+"settings.stats.ranks" = "Thay đổi thứ hạng";
+"settings.stats.ranks.from" = "Có từ %@.";
+"settings.stats.since" = "Lịch sử bắt đầu từ %@.";
+"settings.stats.sort" = "Sắp xếp theo";
+"settings.stats.through" = "Đến";
+"settings.stats.weekdays" = "Thời gian nghe trung bình theo ngày trong tuần";
+"sponsorblock.vote_unknown_note" = "Không rõ phiếu đã đến nơi hay chưa.";
+
+"settings.mod.update.show_betas" = "Hiển thị bản beta";
+"update.ota.consent" = "Cài đặt cục bộ cần chứng chỉ gốc đáng tin cậy. Lưu hồ sơ sẽ tạo chứng chỉ trên thiết bị này cho HTTPS cục bộ. Tin cậy hoàn toàn ảnh hưởng đến toàn bộ thiết bị. Chỉ tiếp tục nếu bạn hiểu thay đổi này. Để bỏ qua thiết lập, hãy chia sẻ IPA đã ký.";
+"update.ota.guide" = "Lưu vào Tệp rồi mở hồ sơ tại đó. Trong Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị, chỉ cài đặt “%@”. Trong Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng chỉ, bật tin cậy hoàn toàn cho tên đó. Quay lại đây và kiểm tra độ tin cậy. Xóa hồ sơ khi không còn cần nữa.";
+"update.ota.install" = "Kiểm tra tin cậy và yêu cầu cài đặt";
+"update.ota.ready" = "IPA của bạn đã được ký. Yêu cầu cài đặt qua máy chủ HTTPS tạm thời trên thiết bị này hoặc chia sẻ tệp.";
+"update.ota.requested" = "Đã gửi yêu cầu, chưa được xác nhận. Giữ màn hình này mở trong khi truyền. Kiểm tra Màn hình chính để xem cài đặt. Xong sẽ dừng chia sẻ cục bộ.";
+"update.ota.setup" = "Lưu hồ sơ tin cậy";
+"update.ota.share" = "Chia sẻ IPA đã ký";
+"update.ota.unavailable" = "Cài đặt cục bộ không khả dụng hoặc yêu cầu đã hết hạn. Kiểm tra Màn hình chính trước khi thử lại hoặc chia sẻ IPA đã ký.";
+"updater.add" = "Thêm chứng chỉ";
+"updater.adhoc" = "Ad Hoc";
+"updater.beta" = "Beta";
+"updater.bundle" = "Bundle ID";
+"updater.cancelling" = "Đang hủy…";
+"updater.certificate" = "Chứng chỉ ký";
+"updater.cleanup_error" = "Không thể xóa tệp tạm. Hãy khởi động lại Retrine để thử lại.";
+"updater.copy" = "Đổi Bundle ID sẽ cài đặt thêm một bản sao.";
+"updater.details" = "%@ · Hết hạn %@\nBundle ID: %@";
+"updater.development" = "Development";
+"updater.enterprise" = "Enterprise";
+"updater.expired" = "Chứng chỉ ký hoặc hồ sơ đã hết hạn.";
+"updater.files" = "Chọn tệp .p12 và tệp .mobileprovision tương ứng";
+"updater.import_error" = "Kiểm tra mật khẩu .p12 và chọn hồ sơ hợp lệ phù hợp.";
+"updater.importing" = "Đang kiểm tra chứng chỉ…";
+"updater.inspect" = "Đang kiểm tra Spotify…";
+"updater.install" = "Trượt để cài đặt";
+"updater.installed" = "Đã cài đặt (%@)";
+"updater.invalid" = "Dùng ID có dấu chấm như com.example.app. Mỗi phần chỉ được dùng chữ cái, số và dấu gạch nối.";
+"updater.ipa_error" = "Chọn tệp .ipa Spotify đã giải mã và đọc được.";
+"updater.mismatch" = "Bundle ID này không khớp với hồ sơ ở trên.";
+"updater.no_release" = "Hãy kiểm tra bản phát hành trước";
+"updater.package_error" = "Không thể mở IPA đã ký. Kiểm tra dung lượng trống và thử lại.";
+"updater.packaging" = "Đang đóng gói Retrine…";
+"updater.password" = "Mật khẩu chứng chỉ";
+"updater.pick_ipa" = "Chọn tệp .ipa Spotify đã giải mã";
+"updater.preparing" = "Đang chuẩn bị Retrine…";
+"updater.ready" = "IPA đã ký sẵn sàng";
+"updater.reinstall" = "Trượt để cài đặt lại";
+"updater.release" = "Phiên bản Retrine";
+"updater.remove" = "Xóa chứng chỉ đã chọn";
+"updater.remove_error" = "Không thể xóa chứng chỉ.";
+"updater.removing" = "Đang xóa chứng chỉ…";
+"updater.sign_error" = "Ký thất bại. Kiểm tra chứng chỉ, hồ sơ và Bundle ID.";
+"updater.signing" = "Đang ký Retrine…";
+"updater.space" = "Không thể chuẩn bị bộ nhớ tạm. Kiểm tra dung lượng trống.";
+"updater.spotify" = "Phiên bản Spotify";
+"updater.stable" = "Ổn định";
+"updater.stage_error" = "Không thể chuẩn bị bản phát hành này. Kiểm tra kết nối và dung lượng trống, hoặc thử phiên bản khác.";
+"updater.store" = "App Store";
+"updater.store_error" = "Không thể cài đặt trực tiếp bằng hồ sơ App Store.";
+"updater.widgets" = "Hồ sơ này cài đặt Retrine không có tiện ích.";
+"updater.continue" = "Tiếp tục mà không có các tính năng này";
+"updater.no_spotify_widget" = "Bản cài đặt này sẽ không bao gồm tiện ích Spotify.";
+"updater.omitted" = "Các tiện ích mở rộng không được bao gồm: %@";
+
+"settings.dj.retrine.a_few_sets_for_christmas_and_halloween_close_to_the_day_automatic_waits_until_you_play_or_ask_for_such_songs" = "Vài set nhạc cho Giáng sinh và Halloween, khi gần đến ngày. Chế độ tự động chờ đến khi bạn phát hoặc yêu cầu những bài như vậy.";
+
+"settings.dj.retrine.add_an_artist" = "Thêm nghệ sĩ";
+
+"settings.dj.retrine.added_to_the_queue" = "Đã thêm vào danh sách chờ";
+
+"settings.dj.retrine.an_ai_can_put_each_introduction_in_new_words_if_you_choose_one_with_your_own_key_it_gets_the_song_the_artist_and_why_they_were_picked" = "AI có thể diễn đạt mỗi lời giới thiệu theo cách mới. Nếu bạn chọn AI dùng khóa của riêng bạn, AI đó nhận bài hát, nghệ sĩ và lý do chọn.";
+
+"settings.dj.retrine.back_to_name" = "Quay lại “{name}”";
+
+"settings.dj.retrine.because_you_liked_seed" = "Vì bạn thích {seed}";
+
+"settings.dj.retrine.because_you_queued_seed" = "Vì bạn đã thêm {seed} vào danh sách chờ";
+
+"settings.dj.retrine.calm_songs" = "Những bài êm dịu";
+
+"settings.dj.retrine.christmas" = "Giáng sinh";
+
+"settings.dj.retrine.christmas_music" = "Nhạc Giáng sinh";
+
+"settings.dj.retrine.classical_music" = "Nhạc cổ điển";
+
+"settings.dj.retrine.close_to_request" = "Tương tự {request}";
+
+"settings.dj.retrine.close_to_what_you_asked_for" = "Tương tự điều bạn đã yêu cầu";
+
+"settings.dj.retrine.continue_when_your_music_ends" = "Tiếp tục khi nhạc của bạn kết thúc";
+
+"settings.dj.retrine.dark_songs" = "Những bài u tối";
+
+"settings.dj.retrine.did_you_hear_these_genre_songs_in_year" = "Bạn đã nghe những bài {genre} này trong năm {year} chưa?";
+
+"settings.dj.retrine.dj_s_words" = "Lời của DJ";
+
+"settings.dj.retrine.do_you_remember_these" = "Bạn còn nhớ những bài này không?";
+
+"settings.dj.retrine.energetic_songs" = "Những bài sôi động";
+
+"settings.dj.retrine.fast_songs" = "Những bài nhanh";
+
+"settings.dj.retrine.finding_out_what_you_re_in_the_mood_for" = "Đang tìm xem bạn muốn nghe gì";
+
+"settings.dj.retrine.forget_everything" = "Quên tất cả";
+
+"settings.dj.retrine.forget_everything_confirm" = "Quên tất cả?";
+
+"settings.dj.retrine.forget_this" = "Quên mục này";
+
+"settings.dj.retrine.from_your_liked_songs" = "Từ Bài hát đã thích của bạn";
+
+"settings.dj.retrine.genre_songs" = "Những bài {genre}";
+
+"settings.dj.retrine.good_pick_seed_let_s_stay_with_that" = "Chọn hay lắm, {seed}. Mình tiếp tục như vậy nhé.";
+
+"settings.dj.retrine.halloween" = "Halloween";
+
+"settings.dj.retrine.halloween_is_close_so_here_are_some_songs_for_it" = "Sắp đến Halloween, đây là vài bài hát cho dịp này.";
+
+"settings.dj.retrine.halloween_music" = "Nhạc Halloween";
+
+"settings.dj.retrine.happy_songs" = "Những bài vui";
+
+"settings.dj.retrine.hello_name_this_is_retrine_your_dj_nice_of_you_to_stop_by" = "Xin chào {name}, đây là Retrine, DJ của bạn. Cảm ơn bạn đã ghé qua.";
+
+"settings.dj.retrine.here_are_some_of_the_best_genre_songs_of_year" = "Đây là một số bài {genre} hay nhất năm {year}.";
+
+"settings.dj.retrine.here_are_some_of_your_liked_songs" = "Đây là vài bài trong Bài hát đã thích của bạn.";
+
+"settings.dj.retrine.here_are_some_songs_you_used_to_play_a_lot" = "Đây là những bài trước đây bạn nghe rất nhiều.";
+
+"settings.dj.retrine.here_s_more_that_goes_with_request" = "Đây là thêm nhạc hợp với {request}.";
+
+"settings.dj.retrine.here_s_something_for_right_now" = "Đây là nhạc dành cho lúc này.";
+
+"settings.dj.retrine.hey_name_it_s_retrine_your_dj_good_to_have_you_here" = "Này {name}, Retrine đây, DJ của bạn. Thật vui vì có bạn ở đây.";
+
+"settings.dj.retrine.hi_name_i_m_retrine_your_dj_glad_you_re_here" = "Chào {name}, tôi là Retrine, DJ của bạn. Rất vui vì bạn đã đến.";
+
+"settings.dj.retrine.holiday_music" = "Nhạc ngày lễ";
+
+"settings.dj.retrine.how_about_some_christmas_songs" = "Nghe vài bài hát Giáng sinh nhé?";
+
+"settings.dj.retrine.how_about_some_halloween_music" = "Nghe nhạc Halloween nhé?";
+
+"settings.dj.retrine.i_played_you_this_first_one_before_after_it_songs_you_know" = "Bài đầu tiên mình từng mở cho bạn. Sau đó là những bài bạn biết.";
+
+"settings.dj.retrine.i_saw_you_liked_seed_here_s_more_of_that" = "Mình thấy bạn thích {seed}. Đây là thêm nhạc như vậy.";
+
+"settings.dj.retrine.in_the_dj_s_own_sets_a_song_with_a_long_intro_starts_a_few_seconds_before_the_singing_not_with_crossfade_on" = "Trong các set do DJ tự chọn, bài có đoạn dạo đầu dài sẽ bắt đầu vài giây trước khi hát. Không áp dụng khi bật Crossfade.";
+
+"settings.dj.retrine.it_adds_a_playlist_with_lu_songs_to_your_library" = "Thêm một danh sách phát có %lu bài hát vào Thư viện của bạn.";
+
+"settings.dj.retrine.it_s_december_so_here_s_some_christmas_music" = "Tháng 12 rồi, đây là nhạc Giáng sinh.";
+
+"settings.dj.retrine.latin_songs" = "Những bài Latin";
+
+"settings.dj.retrine.learn_from_what_i_play" = "Học từ những gì tôi nghe";
+
+"settings.dj.retrine.leave_it_empty_and_the_dj_uses_no_name" = "Để trống thì DJ không gọi tên.";
+
+"settings.dj.retrine.leave_out" = "Loại ra";
+
+"settings.dj.retrine.less_often" = "Ít hơn";
+
+"settings.dj.retrine.let_s_go_back_to_songs_you_played_a_lot_before" = "Hãy quay lại những bài trước đây bạn nghe rất nhiều.";
+
+"settings.dj.retrine.let_s_look_back_at_the_genre_songs_of_year" = "Hãy nhìn lại những bài {genre} của năm {year}.";
+
+"settings.dj.retrine.let_s_play_some_songs_you_liked" = "Hãy nghe vài bài bạn đã thích.";
+
+"settings.dj.retrine.let_s_put_on_some_christmas_music" = "Hãy bật nhạc Giáng sinh.";
+
+"settings.dj.retrine.let_s_put_on_some_halloween_music" = "Hãy bật nhạc Halloween.";
+
+"settings.dj.retrine.let_s_start_with_one_i_played_you_before" = "Bắt đầu với một bài mình từng mở cho bạn nhé.";
+
+"settings.dj.retrine.let_the_dj_decide" = "Để DJ quyết định";
+
+"settings.dj.retrine.let_the_dj_pick_it_again" = "Để DJ chọn lại bài này";
+
+"settings.dj.retrine.liked_songs" = "Bài hát đã thích";
+
+"settings.dj.retrine.more_often" = "Thường xuyên hơn";
+
+"settings.dj.retrine.more_songs_close_to_what_you_asked_for" = "Thêm những bài tương tự điều bạn đã yêu cầu.";
+
+"settings.dj.retrine.new_music" = "Nhạc mới";
+
+"settings.dj.retrine.no_holiday_music" = "Không phát nhạc ngày lễ";
+
+"settings.dj.retrine.no_preference" = "Không có sở thích riêng";
+
+"settings.dj.retrine.one_from_an_earlier_set_first_then_songs_you_know" = "Trước tiên là một bài từ một set trước đây, rồi đến những bài bạn biết.";
+
+"settings.dj.retrine.picked_for_right_now" = "Chọn cho lúc này";
+
+"settings.dj.retrine.press_play_to_try_again" = "Nhấn phát để thử lại";
+
+"settings.dj.retrine.radios" = "Radio";
+
+"settings.dj.retrine.ready_made" = "Soạn sẵn";
+
+"settings.dj.retrine.refuse" = "Không phải bài này";
+
+"settings.dj.retrine.retrine_here_your_dj_great_to_have_you_along_name" = "Retrine đây, DJ của bạn. Thật tuyệt khi có bạn cùng nghe, {name}.";
+
+"settings.dj.retrine.romantic_songs" = "Những bài lãng mạn";
+
+"settings.dj.retrine.sad_songs" = "Những bài buồn";
+
+"settings.dj.retrine.save_as_playlist" = "Lưu thành danh sách phát";
+
+"settings.dj.retrine.save_this_set_as_a_playlist" = "Lưu loạt bài này thành danh sách phát?";
+
+"settings.dj.retrine.saved_to_your_library" = "Đã lưu vào Thư viện";
+
+"settings.dj.retrine.shown_while_retrine_dj_is_on" = "Hiển thị khi Retrine DJ đang bật";
+
+"settings.dj.retrine.since_you_liked_seed_try_these" = "Vì bạn thích {seed}, hãy thử những bài này.";
+
+"settings.dj.retrine.slow_songs" = "Những bài chậm";
+
+"settings.dj.retrine.songs_at_a_medium_tempo" = "Những bài có nhịp độ vừa";
+
+"settings.dj.retrine.songs_liked_or_added_to_a_playlist_lu" = "Số bài đã thích hoặc thêm vào playlist: %lu";
+
+"settings.dj.retrine.songs_played_lu_skipped_lu" = "Số bài đã phát: %lu, đã bỏ qua: %lu";
+
+"settings.dj.retrine.songs_the_dj_no_longer_picks" = "Bài hát DJ không chọn nữa";
+
+"settings.dj.retrine.songs_you_used_to_play_a_lot" = "Những bài trước đây bạn nghe rất nhiều";
+
+"settings.dj.retrine.songs_you_ve_heard_before" = "Những bài bạn từng nghe";
+
+"settings.dj.retrine.spotify_did_not_make_the_playlist" = "Spotify chưa tạo danh sách phát";
+
+"settings.dj.retrine.spotify_is_not_playing_this_song_right_now" = "Spotify hiện không phát bài hát này";
+
+"settings.dj.retrine.start_near_the_singing" = "Bắt đầu gần đoạn hát";
+
+"settings.dj.retrine.staying_close_to_request" = "Mình tiếp tục với nhạc giống {request} nhé.";
+
+"settings.dj.retrine.stop_after_this_set" = "Dừng sau set này";
+
+"settings.dj.retrine.tap_one_to_change_it" = "Chạm vào một mục để thay đổi.";
+
+"settings.dj.retrine.that_was_seed_and_these_go_well_with_it" = "Vừa rồi là {seed}, và những bài này rất hợp.";
+
+"settings.dj.retrine.that_was_seed_here_s_more_like_it" = "Vừa rồi là {seed}. Đây là thêm nhạc tương tự.";
+
+"settings.dj.retrine.the_best_genre_songs_of_year" = "Những bài {genre} hay nhất năm {year}";
+
+"settings.dj.retrine.the_best_of_the_year" = "Hay nhất trong năm";
+
+"settings.dj.retrine.the_dj_goes_on" = "DJ tiếp tục";
+
+"settings.dj.retrine.the_dj_goes_on_when_a_song_plays_again" = "DJ sẽ tiếp tục khi có bài hát phát được trở lại";
+
+"settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "Thỉnh thoảng DJ chào bạn bằng tên này. Tên chỉ nằm trên iPhone này.";
+
+"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "DJ học từ những bài bạn nghe hết, bỏ qua, thích, ẩn hoặc thêm vào playlist. DJ học nghệ sĩ, thể loại, tâm trạng và nhịp độ của chúng. Thông tin này ở lại trên iPhone này. Khi tắt, DJ vẫn dùng những gì đã học trước đó.";
+
+"settings.dj.retrine.the_dj_stops_after_it" = "DJ sẽ dừng sau set này";
+
+"settings.dj.retrine.these_genre_songs_stood_out_in_year" = "Những bài {genre} này nổi bật trong năm {year}.";
+
+"settings.dj.retrine.these_go_well_with_what_you_asked_for" = "Những bài này hợp với điều bạn đã yêu cầu.";
+
+"settings.dj.retrine.this_deletes_what_the_dj_learned_and_what_you_told_it_this_cannot_be_undone" = "Thao tác này xóa những gì DJ đã học và những gì bạn đã nói với DJ. Không thể hoàn tác.";
+
+"settings.dj.retrine.this_is_the_last_set" = "Đây là set cuối";
+
+"settings.dj.retrine.this_one_fits_the_moment" = "Những bài này hợp với lúc này.";
+
+"settings.dj.retrine.time_for_a_few_christmas_songs" = "Đến lúc nghe vài bài hát Giáng sinh.";
+
+"settings.dj.retrine.time_for_a_few_halloween_songs" = "Đến lúc nghe vài bài hát Halloween.";
+
+"settings.dj.retrine.unknown_song" = "Bài hát không rõ";
+
+"settings.dj.retrine.what_it_thinks_you_like_and_why" = "Những gì DJ nghĩ bạn thích, và lý do";
+
+"settings.dj.retrine.what_the_dj_learned" = "Những gì DJ đã học";
+
+"settings.dj.retrine.what_you_told_the_dj" = "Những gì bạn đã nói với DJ";
+
+"settings.dj.retrine.when_an_album_or_playlist_is_over_the_dj_plays_songs_like_it_in_place_of_spotify_s_autoplay_it_stays_out_if_autoplay_is_off_in_spotify_in_a_jam_while_a_sleep_timer_runs_and_with_crossfade_on" = "Khi một album hoặc playlist kết thúc, DJ phát các bài tương tự thay cho Tự động phát của Spotify. DJ không phát nếu Tự động phát đang tắt trong Spotify, khi đang ở trong Jam, khi hẹn giờ ngủ đang chạy hoặc khi bật Crossfade.";
+
+"settings.dj.retrine.you_can_turn_it_on_again_in_the_dj_s_settings" = "Bạn có thể bật lại trong cài đặt DJ";
+
+"settings.dj.retrine.you_chose_seed_and_these_go_well_with_it" = "Bạn đã chọn {seed}, và những bài này rất hợp.";
+
+"settings.dj.retrine.you_have_no_liked_songs_yet" = "Bạn chưa có Bài hát đã thích nào";
+
+"settings.dj.retrine.you_heard_this_first_one_from_me_before_the_rest_you_know" = "Bài đầu tiên bạn từng nghe ở đây. Những bài còn lại bạn đều biết.";
+
+"settings.dj.retrine.you_hid_these_songs_or_tapped_the_x_on_them_the_dj_still_plays_one_when_you_ask_for_the_song_or_its_album_tap_one_to_change_it" = "Bạn đã ẩn các bài hát này hoặc chạm vào dấu X. DJ vẫn phát một bài khi bạn yêu cầu bài đó hoặc album của nó. Chạm vào một bài để thay đổi.";
+
+"settings.dj.retrine.you_just_heard_seed_let_s_stay_with_that_sound" = "Bạn vừa nghe {seed}. Mình tiếp tục với chất nhạc đó nhé.";
+
+"settings.dj.retrine.you_liked_all_of_these" = "Bạn đã thích tất cả những bài này.";
+
+"settings.dj.retrine.you_liked_seed_so_here_s_more_like_it" = "Bạn thích {seed}, nên đây là thêm nhạc tương tự.";
+
+"settings.dj.retrine.you_put_on_seed_so_here_s_more_like_it" = "Bạn đã bật {seed}, nên đây là thêm nhạc tương tự.";
+
+"settings.dj.retrine.you_seem_to_like" = "Có vẻ bạn thích";
+
+"settings.dj.retrine.you_seem_to_like_less" = "Có vẻ bạn ít thích hơn";
+
+"settings.dj.retrine.your_choices_go_before_what_the_dj_learns_an_artist_you_leave_out_plays_only_when_you_ask_for_that_artist" = "Lựa chọn của bạn được ưu tiên hơn những gì DJ học được. Nghệ sĩ bị loại ra chỉ được phát khi bạn yêu cầu nghệ sĩ đó.";
+
+"settings.dj.retrine.your_daylist" = "Daylist của bạn";
+
+"settings.dj.retrine.your_mixes" = "Các bản mix của bạn";
+
+"settings.dj.retrine.your_name" = "Tên của bạn";

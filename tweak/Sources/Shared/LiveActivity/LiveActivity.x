@@ -12,6 +12,8 @@
 #import <stdatomic.h>
 #import "Core/SGCore.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Player/PlayerVoice.h"
+#import "Shared/VitrineDJ/VitrineDJ.h"
 #import "Shared/Player/NowPlayingExtras.h"
 #import "Shared/Player/SpeedPitch.h"
 #import "Shared/Player/SleepTimer.h"
@@ -516,7 +518,7 @@ static void resetPlayback(void) {
 
 static void tick(void) API_AVAILABLE(ios(17.0)) {
     if (!sg_timer) return;
-    SPTPlayerState *state = SGPlayerState() ?: [(id<SPTPlayer>)SGKaraokePlayer() state];
+    SPTPlayerState *state = SGPlayerVoiceShown(SGPlayerState() ?: [(id<SPTPlayer>)SGKaraokePlayer() state]);
     SPTPlayerTrack *track = state.track;
     BOOL empty = sg_armedTrack && state && !track &&
         !([state respondsToSelector:@selector(isLoading)] && state.isLoading) &&
@@ -566,7 +568,8 @@ static void tick(void) API_AVAILABLE(ios(17.0)) {
             return;
         }
     }
-    NSString *trackID = SGKaraokePlayingTrack();
+    BOOL voice = SGPlayerVoice();
+    NSString *trackID = voice ? nil : SGKaraokePlayingTrack();
 
     NSInteger view = SGInt(SGKeyLiveActivityView, SGLiveActivityLyrics);
     BOOL paused = state.isPaused;
@@ -575,8 +578,8 @@ static void tick(void) API_AVAILABLE(ios(17.0)) {
     BOOL noLyrics = NO;
     NSDate *positionDate = NSDate.date;
     dispatch_time_t sampledAt = dispatch_time(DISPATCH_TIME_NOW, 0);
-    NSInteger position = SGKaraokePositionMs(), until = -1;
-    if (view == SGLiveActivityLyrics) line = lyricsLine(trackID, position, paused, &next, &translation, &noLyrics, &until);
+    NSInteger position = voice ? -1 : SGKaraokePositionMs(), until = -1;
+    if (!voice && view == SGLiveActivityLyrics) line = lyricsLine(trackID, position, paused, &next, &translation, &noLyrics, &until);
     NSInteger textSize = view == SGLiveActivityLyrics ? SGInt(SGKeyLiveActivityTextSize, SGLiveActivityTextMedium) : SGLiveActivityTextMedium;
     NSInteger alignment = SGInt(SGKeyLiveActivityAlignment, SGLiveActivityAlignCenter);
     NSInteger withoutLyrics = SGInt(SGKeyLiveActivityWithoutLyrics, SGLiveActivityWithoutLyricsNote);
@@ -751,6 +754,11 @@ static NSString *sleepTimerText(void) {
 // with "said" or "failed"; left unanswered while the player has no track, which a launch in the background
 // takes a moment to load, and the intent asks again.
 static void runShortcut(NSString *action, NSMutableDictionary *reply) API_AVAILABLE(ios(17.0)) {
+    if ([action hasPrefix:@"dj:"]) {
+        SGVitrineDJShortcut([action substringFromIndex:3], reply);
+        if (reply.count) SGLog(@"shortcut: dj -> %@", reply[@"failed"] ? @"failed" : @"done");
+        return;
+    }
     id<SPTPlayer> player = SGKaraokePlayer();
     NSString *title = player.state.track.trackTitle;
     if ([action hasPrefix:@"sing:"]) {
@@ -814,6 +822,7 @@ static void runShortcut(NSString *action, NSMutableDictionary *reply) API_AVAILA
     if (@available(iOS 17.0, *)) {
         if (!sg_timer || self.pending || sg_absentInBackground) return;
         if (SGLyricsPiPActive()) return;
+        state = SGPlayerVoiceShown(state);
         if (!state.track.trackTitle.length) {
             if (sg_armedTrackMark || (!state.track && sg_armedTrack)) [self tickSoon];
             return;
@@ -902,7 +911,8 @@ void SGSetLiveActivityEnabled(BOOL on) {
                     tick();
                 }];
             }
-            for (NSNotificationName name in @[SGNowPlayingInfoDidChangeNotification, SGPlayerSpeedDidChangeNotification, SGPlayerSilenceTrimmedNotification]) {
+            for (NSNotificationName name in @[SGNowPlayingInfoDidChangeNotification, SGPlayerSpeedDidChangeNotification,
+                                               SGPlayerSilenceTrimmedNotification, SGPlayerVoiceDidChangeNotification]) {
                 [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) { tick(); }];
             }
             static atomic_bool defaultsPending;

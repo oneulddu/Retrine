@@ -25,14 +25,16 @@ ssize_t (*SGConnectRealRecvfrom)(int, void *, size_t, int, struct sockaddr *, so
 
 // A readiness-driven round ends at one deadline or after kMaxReplies answers. Answers handed over are kept for
 // recvfrom kRecordLife at most, kMaxRecords of them.
-static const uint64_t kMillisecond = NSEC_PER_MSEC;
-static const uint64_t kRoundLength = 1200 * kMillisecond;
+static const uint64_t kRoundLength = 700 * NSEC_PER_MSEC;
 static const uint64_t kRecordLife = 15 * NSEC_PER_SEC;
 // The same question is relayed for an address family at most once in this long. Spotify asks it from four sockets
 // every two seconds or so while it plays, and on a busy Wi-Fi each round brings dozens of answers: with no limit
 // the relay passed about fifty a second, keeping the radio awake for a list that changes rarely. A different
 // question (a device's own record) is never held back.
 static const uint64_t kRepeatGap = 3 * NSEC_PER_SEC;
+static const uint64_t kBehindGap = 60 * NSEC_PER_SEC;
+static atomic_bool sg_behind;
+void SGConnectSetBehind(BOOL behind) { atomic_store(&sg_behind, behind); }
 enum { kMaxRounds = 4, kMaxAddresses = 64, kMaxReplies = 32, kMaxRecords = 64 };
 
 static uint64_t now(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW); }
@@ -266,8 +268,8 @@ static int openSocket(int family) {
         BOOL known = NO;
         for (int i = 0; i < sentCount && !known; i++) known = sameAddress((const struct sockaddr *)&sent[i], to);
         if (s < 0 || known) continue;
-        memcpy(&sent[sentCount++], to, lengthOf(to->sa_family));
-        sendto(s, query.bytes, query.length, 0, to, lengthOf(to->sa_family));
+        if (sendto(s, query.bytes, query.length, 0, to, lengthOf(to->sa_family)) >= 0)
+            memcpy(&sent[sentCount++], to, lengthOf(to->sa_family));
     }
 }
 - (void)receive:(int)socket {
@@ -358,6 +360,10 @@ BOOL SGConnectRelayQuery(int socket, const void *query, size_t length) {
     else if (address.ss_family == AF_INET6) port = ((struct sockaddr_in6 *)&address)->sin6_port;
     else return NO;
     if (!port) return NO;
+    os_unfair_lock_lock(&sg_lock);
+    BOOL known = sg_receivers.count != 0;
+    os_unfair_lock_unlock(&sg_lock);
+    if (!known) return generation == atomic_load(&sg_generation);
 
     NSData *bytes = [NSData dataWithBytes:query length:length];
     NSMutableData *key = [NSMutableData dataWithBytes:&socket length:sizeof socket];
@@ -389,7 +395,7 @@ static BOOL allowQuestion(int family, const void *query, size_t length) {
     NSMutableData *question = [NSMutableData dataWithBytes:&family length:sizeof family];
     if (length > 2) [question appendBytes:(const uint8_t *)query + 2 length:length - 2];
     uint64_t was = [lastRun[question] unsignedLongLongValue];
-    BOOL allowed = !was || time - was >= kRepeatGap;
+    BOOL allowed = !was || time - was >= (atomic_load(&sg_behind) ? kBehindGap : kRepeatGap);
     if (allowed) {
         lastRun[question] = @(time);
         ran++;

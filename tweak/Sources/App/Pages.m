@@ -257,10 +257,9 @@ static UIViewController *translationPage(BOOL redesigned) {
 static UIViewController *lyricsPage(void) {
     BOOL redesigned = SGRedesignedUIStored();
     NSMutableArray<SGModSection *> *sections = [NSMutableArray array];
-    SGModSection *timing = SGNotedSection(SGL(@"settings.lyrics.timing.header", @"Timing"), @[SGLyricsDelayRow()],
-        redesigned ? SGL(@"settings.lyrics.timing.footer.redesigned", @"Every line shows this much later than the song, for Bluetooth headphones that play a little behind the lyrics. "
-                         @"Sync in the lyrics' corner menu adds an offset for one song, and one for the headphones it plays through. Applies at once.")
-                   : SGL(@"settings.lyrics.timing.footer", @"Every line shows this much later than the song, for Bluetooth headphones that play a little behind the lyrics. Applies at once."));
+    SGModSection *timing = SGNotedSection(SGL(@"settings.lyrics.timing.header", @"Timing"), SGLyricsDelayRows(),
+        redesigned ? SGL(@"settings.lyrics.timing.footer.redesigned", @"A custom delay replaces the general delay whenever that output plays. Sync in the lyrics menu adds offsets for the song and headphones.")
+                   : SGL(@"settings.lyrics.timing.footer", @"Shows lyrics later, for Bluetooth headphones that play behind them. A custom delay replaces the general one whenever that output plays."));
     if (redesigned) {
         SGModRow *backing = SGOptionRow(SGL(@"settings.lyrics.progressive_backing.title", @"Show backing vocals on cue"),
                                         SGL(@"settings.lyrics.progressive_backing.subtitle", @"Keep sub-lyrics hidden until they are sung"), SGRKeyLyricsProgressiveBacking);

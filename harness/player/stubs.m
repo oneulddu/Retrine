@@ -8,6 +8,7 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Headers/SPTPlayer.h"
 #import "Shared/Player/PlayerState.h"
+#import "../prefs/last-track-account.h"
 #import "Shared/Player/DJQueue.h"
 #import "Shared/Lyrics/PixieLyricsQueue.h"
 #import "Shared/Player/SGMusicSpectrum.h"
@@ -458,6 +459,10 @@ BOOL SGEeveeLyricsOn(void) { return NO; }
 NSInteger SGLyricsTrackOffsetMs(NSString *trackID) { return 0; }
 void SGLyricsSetTrackOffsetMs(NSString *trackID, NSInteger ms) {}
 NSString *SGLyricsRouteName(void) { return nil; }
+NSString *SGLyricsOutputName(void) { return nil; }
+NSInteger SGLyricsOutputDelayMs(void) { return -1; }
+NSInteger SGLyricsDelayMs(void) { return SGKaraokeDelayMs(); }
+void SGLyricsSetOutputDelayMs(NSInteger ms) {}
 NSInteger SGLyricsRouteOffsetMs(void) { return 0; }
 void SGLyricsSetRouteOffsetMs(NSInteger ms) {}
 void SGLyricsReload(NSString *trackID) {
@@ -484,6 +489,14 @@ void SGRShownTitleRestyle(void) {
 BOOL SGRPlayerTitleSetVideoSwitch(UIControl *control, BOOL videoActive, BOOL (^onTap)(void)) { return NO; }
 void SGRPlayerTitleSetFloatingObserver(void (^observer)(void)) {}
 void SGRPlayerTitleBindDJ(UIView *footerHost, UIView *djHolder, void (^place)(void)) {}
+void SGRPlayerTitleSetDJRefuse(UIControl *button) {}
+BOOL SGVitrineDJOn(void) { return NO; }
+BOOL SGVitrineDJPlays(void) { return NO; }
+BOOL SGVitrineDJCanRefuse(void) { return NO; }
+void SGVitrineDJRefuse(void) {}
+BOOL SGPlayerVoice(void) { return NO; }
+UIImage *SGPlayerVoiceArtwork(void) { return nil; }
+NSNotificationName const SGPlayerVoiceDidChangeNotification = @"fixture.djVoice";
 BOOL SGRPlayerTitleDJSlotRectIn(UIView *host, CGRect *rectOut) { if (rectOut) *rectOut = CGRectNull; return NO; }
 
 // Speed and pitch: a number the harness keeps, with no audio behind it.

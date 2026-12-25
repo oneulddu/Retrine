@@ -216,10 +216,10 @@ static void mountInfo(SGRHeaderInfo *info, UIView *container, UIView *host, UIVi
 }
 
 static void placeInfo(SGRHeaderInfo *info, UIView *container, UIView *host, UIView *tabs,
-                      CGFloat width, CGFloat height, CGFloat offsetY, BOOL withoutAnimation) {
+                      CGRect room, CGFloat height, CGFloat offsetY, BOOL withoutAnimation) {
     mountInfo(info, container, host, tabs);
     CGPoint origin = host == container ? CGPointZero : container.frame.origin;
-    setFrame(info, CGRectMake(origin.x, origin.y + offsetY, width, height), withoutAnimation);
+    setFrame(info, CGRectMake(origin.x + CGRectGetMinX(room), origin.y + offsetY, room.size.width, height), withoutAnimation);
 }
 
 static SGRArtistTabsShift *tabsShiftState(UIView *header, UIView *container, SGRHeaderInfo *info) {
@@ -512,15 +512,18 @@ static BOOL adaptivePhotoOn(void) {
 
 - (void)sgr_place {
     if (self.sideways) {
+        SGRFadeUnderPlayer(self, nil);
         [super sgr_place];
         return;
     }
     if (!self.superview || self.restHeight <= 0) return;
     CGFloat pull = self.pull;
     CGFloat offset = pull > 0 ? 0 : _collapseOffset;
-    CGRect frame = CGRectMake(0, -pull - self.topOverhang + offset,
-                              self.superview.bounds.size.width, self.restHeight + pull);
+    CGRect across = SGRCoverAcross(self.superview);
+    CGRect frame = CGRectMake(CGRectGetMinX(across), -pull - self.topOverhang + offset,
+                              across.size.width, self.restHeight + pull);
     if (!CGRectEqualToRect(self.frame, frame)) self.frame = frame;
+    SGRFadeUnderPlayer(self, self.superview);
 }
 
 - (void)layoutSubviews {
@@ -910,11 +913,12 @@ static void applyHeader(UIView *header, BOOL full) {
     SGRArtistTabsShift *shiftState = tabsShiftState(header, container, info);
     [shiftState setStackHosted:host != container];
     mountInfo(info, container, host, tabs);
+    CGRect room = SGRHeaderRoom(container);
     if (sideways) {
-        setFrame(info, [container convertRect:SGRSidewaysHeaderIn(container).text toView:host], firstPlacement);
-    } else if (container.bounds.size.width > 0 && container.bounds.size.height > 0 && info.bounds.size.width != container.bounds.size.width) {
+        setFrame(info, [container convertRect:room toView:host], firstPlacement);
+    } else if (room.size.width > 0 && room.size.height > 0 && info.bounds.size.width != room.size.width) {
         CGFloat offsetY = firstPlacement ? 0 : (info.frame.origin.y - (host == container ? 0 : container.frame.origin.y));
-        placeInfo(info, container, host, tabs, container.bounds.size.width,
+        placeInfo(info, container, host, tabs, room,
                   MAX(container.bounds.size.height, info.bounds.size.height), offsetY, firstPlacement);
     }
 
@@ -979,7 +983,7 @@ static void applyHeader(UIView *header, BOOL full) {
     // Only content below the dissolve needs additional space before the tabs.
     NSNumber *rest = objc_getAssociatedObject(container, &kContainerHeightKey);
     UIScrollView *list = SGRStretchHeroScrollAbove(container);
-    CGFloat width = container.bounds.size.width;
+    CGFloat width = room.size.width;
     if (width <= 0) {
         detachProfile(header);
         setTabsShift(shiftState, tabs, 0);
@@ -994,7 +998,7 @@ static void applyHeader(UIView *header, BOOL full) {
     if (!rest) {
         detachProfile(header);
         setTabsShift(shiftState, tabs, 0);
-        placeInfo(info, container, host, tabs, width, container.bounds.size.height, 0, firstPlacement);
+        placeInfo(info, container, host, tabs, room, container.bounds.size.height, 0, firstPlacement);
         return;
     }
     CGFloat nativeH = rest.doubleValue;
@@ -1022,7 +1026,7 @@ static void applyHeader(UIView *header, BOOL full) {
     CGFloat shift = round(extra * (1 - progress));
     CGFloat collapseOffset = shift - extra;
     setTabsShift(shiftState, tabs, shift);
-    if (!sideways) placeInfo(info, container, host, tabs, width, totalH, collapseOffset, firstPlacement);
+    if (!sideways) placeInfo(info, container, host, tabs, room, totalH, collapseOffset, firstPlacement);
     CGFloat bottom = tabs ? targetArt : MIN(targetArt, nativeH - SGRHeaderInfoBottom - contentH + SGRHeaderInfoTitleRise);
     BOOL shaped = style != SGRArtistPhotoClassic;
     SGRArtistHero *hero = applyHero(container, artwork, style, shaped ? totalH : bottom, totalH, collapseOffset, !shaped && targetArt < fullArt, fieldColor);
@@ -1030,7 +1034,8 @@ static void applyHeader(UIView *header, BOOL full) {
         CGFloat titleTop = totalH - SGRHeaderInfoBottom - contentH;
         // A header taller than all this needs leaves the shape in the middle of what is over the name.
         CGFloat slack = MAX(0, titleTop - kShapeBelow - shape.height - foot - kShapeAbove);
-        CGRect frame = CGRectMake(round((width - shape.width) / 2), foot + kShapeAbove + round(slack / 2), shape.width, shape.height);
+        CGFloat middle = CGRectGetMidX(room) - CGRectGetMinX(hero.frame);
+        CGRect frame = CGRectMake(round(middle - shape.width / 2), foot + kShapeAbove + round(slack / 2), shape.width, shape.height);
         CGFloat scrolled = MAX(0, nativeH - header.bounds.size.height);
         CGFloat whole = (CGRectGetMaxY(frame) + collapseOffset - scrolled - foot) / shape.height;
         [hero standShape:frame whole:whole titleTop:titleTop];

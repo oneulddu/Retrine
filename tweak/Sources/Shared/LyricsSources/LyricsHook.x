@@ -735,7 +735,8 @@ static void completed(id delegate, NSURLSession *session, NSURLSessionTask *task
 // Spotify's own verdict is noted before it is overridden, for the donor to go by. The getter runs for
 // every track in every list many times a second, so it skips all work when inactive with no background reader.
 static NSDictionary *forcedTrackMetadata(SPTPlayerTrack *trackObject, NSDictionary *metadata) {
-    if (!offersNativeCard()) return metadata;
+    // A DJ projection keeps the song URI but says nothing about its lyrics or title.
+    if (!offersNativeCard() || [@"true" isEqual:metadata[@"is_narration"]]) return metadata;
     NSString *track = trackOf(trackObject);
     if (!track) return metadata;
     BOOL has = [@"true" isEqual:metadata[@"has_lyrics"]];

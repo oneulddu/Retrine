@@ -22,7 +22,7 @@ sed -n '/^static BOOL appleMusicMarks(/,/^}/p' "$HERE/../lyrics-page/main.m" >> 
 xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -g -O0 -isysroot "$SDK" \
     -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" -I"$OUT" -I"$SRC" -I"$SRC/Redesigned/Lyrics" -I"$SRC/Shared/Player" -Wall -Wno-deprecated-declarations \
     "$HERE/main.m" "$HERE/../scene.m" "$HERE/stubs.m" "$HERE/writers-stubs.m" "$HERE/translation-check.m" "$HERE/../sing/button/sing-stubs.m" \
-    "$HERE/../catalyst-start.c" $ACTIVITY -DSG_HARNESS_LYRICS_TOOLS "$OUT/tools.m" "$HERE/tools-stubs.m" \
+    "$HERE/../catalyst-start.c" $ACTIVITY -DSG_HARNESS_LYRICS_TOOLS "$OUT/tools.m" "$HERE/tools-stubs.m" "$SRC/Shared/Player/PlayerVoice.m" \
     "$SRC"/Shared/LyricsSources/LyricsRequest.m "$SRC"/Shared/LyricsSources/LyricsHosts.m \
     "$SRC"/Redesigned/Lyrics/LyricsSourceControl.m -framework UniformTypeIdentifiers \
     "$SRC"/Redesigned/Lyrics/AutoTranslatorName.m \

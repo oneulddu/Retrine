@@ -3,7 +3,8 @@
 `SGUpdatePage()` and the launch notice on the simulator, running the real check against the repo's
 GitHub Releases: the state rows, the changelog of every release newer than the build, the page
 rebuilding itself when a check lands, and the sheet `SGWatchForUpdates()` brings up over a plain
-screen. Only `Update.m`, `UpdatePage.m`, `UpdateNotice.m` and the page style are compiled; nothing of
+screen. `page-check.sh` also drives the install controls with cached releases and stand-ins for
+the Keychain, staging, signing and delivery; it never downloads or signs an app. Nothing of
 Spotify's is needed, so the page looks as it does on the phone apart from the fonts, which Mod
 Settings takes off Spotify's own list at runtime.
 

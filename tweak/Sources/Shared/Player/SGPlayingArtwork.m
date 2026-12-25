@@ -2,6 +2,7 @@
 #import "Shared/LocalFiles/LocalFiles.h"
 #import "Shared/AnimatedArtwork/SGAlbumCovers.h"
 #import "SGPlayingArtwork.h"
+#import "PlayerVoice.h"
 #include <stdatomic.h>
 
 #pragma mark - now playing artwork
@@ -112,10 +113,15 @@ NSString *SGPlayingArtworkSource(SPTPlayerTrack *track, NSURL **url) {
     return nil;
 }
 
-UIImage *SGCurrentArtwork(void) {
+// A DJ introduction masks the picture, not the backing track's fetch or quality decisions.
+static UIImage *currentSongArtwork(void) {
     if (displayed.availability == SGArtworkWithdrawn) return nil;
     if (![displayed.track isEqual:wanted.track] || ![displayed.source isEqual:wanted.source]) return nil;
     return displayed.image;
+}
+
+UIImage *SGCurrentArtwork(void) {
+    return follower && SGPlayerVoice() ? SGPlayerVoiceArtwork() : currentSongArtwork();
 }
 
 static void currentChanged(void) {
@@ -129,7 +135,7 @@ static void display(SGRDisplayedArtwork *next) {
 }
 static void publish(UIImage *image, NSString *key, SGArtworkQuality quality, SGArtworkAvailability availability) {
     if (![wanted.source isEqual:key]) return;
-    if (SGCurrentArtwork() &&
+    if (currentSongArtwork() &&
         (quality < displayed.quality || (quality == displayed.quality && image == displayed.image))) return;
     SGRDisplayedArtwork *next = [SGRDisplayedArtwork new];
     next.track = wanted.track;
@@ -227,7 +233,7 @@ static void publishLocalCover(void) {
     if (cover) {
         publish(cover, wanted.source, isMetadata ? SGArtworkQualityExact : SGArtworkQualityLow,
                 isMetadata ? SGArtworkDelivered : SGArtworkSystemFallback);
-    } else if (displayed.availability == SGArtworkSystemFallback && SGCurrentArtwork()) {
+    } else if (displayed.availability == SGArtworkSystemFallback && currentSongArtwork()) {
         // The Kit still owns its last displayed frame, but it is no longer current.
         displayed.availability = SGArtworkWithdrawn;
         currentChanged();
@@ -243,7 +249,7 @@ static void followPlayer(BOOL force) {
     if (displayed.revision && ![displayed.revision isEqual:SGAlbumCoverStillToken(displayed.album)]) display(nil);
     if (!uri) {
         if (bindHost) bindHost(nil, nil, nil);
-        BOOL clear = SGCurrentArtwork() != nil;
+        BOOL clear = currentSongArtwork() != nil;
         if (wanted) cancelFetch();
         wanted = nil;
         if (clear) currentChanged();
@@ -253,23 +259,26 @@ static void followPlayer(BOOL force) {
     NSURL *url = nil;
     NSString *key = SGPlayingArtworkSource(track, &url) ?: [@"track:" stringByAppendingString:uri];
     NSSet *keys = [NSSet setWithArray:SGAlbumCoverMetadataKeys(track.metadata)];
-    if (bindHost) bindHost(uri, album, keys);
+    if (bindHost) {
+        if (SGPlayerVoice()) bindHost(nil, nil, nil);
+        else bindHost(uri, album, keys);
+    }
     if (!force && [wanted.track isEqual:uri] && (wanted.album == album || [wanted.album isEqual:album]) &&
         [wanted.source isEqual:key] && [wanted.metadataKeys isEqual:keys]) {
         if (sg_wasBackgrounded && displayed && ![displayed.source isEqual:wanted.source]) display(nil);
         if (SGPlayingArtworkActive()) publishLocalCover();
         return;
     }
-    UIImage *previous = SGCurrentArtwork();
+    UIImage *previous = currentSongArtwork();
     cancelFetch();
     wanted = [SGRWantedArtwork new];
     wanted.track = uri; wanted.album = album; wanted.source = key; wanted.metadataKeys = keys;
     wanted.revision = [key hasPrefix:@"choice:"] ? url.lastPathComponent : nil;
     wanted.generation = atomic_load(&sg_fetchGeneration);
     if (sg_wasBackgrounded && displayed && ![displayed.source isEqual:wanted.source]) display(nil);
-    UIImage *loaded = SGPlayingArtworkActive() && keys.count && url && !url.isFileURL && !SGCurrentArtwork()
+    UIImage *loaded = SGPlayingArtworkActive() && keys.count && url && !url.isFileURL && !currentSongArtwork()
         ? SGAlbumCoverLoadedImage(keys) : nil;
-    if (!loaded && previous != SGCurrentArtwork()) currentChanged();
+    if (!loaded && previous != currentSongArtwork()) currentChanged();
     if (!SGPlayingArtworkActive()) return;
     if ([key isEqual:displayed.source] && displayed.quality == SGArtworkQualityExact) {
         publish(displayed.image, key, SGArtworkQualityExact, SGArtworkDelivered);
@@ -281,7 +290,7 @@ static void followPlayer(BOOL force) {
 }
 
 void SGOfferPlayingArtwork(UIImage *image, NSString *trackURI, SGArtworkQuality quality) {
-    if (!image || !SGPlayingArtworkActive()) return;
+    if (!image || !SGPlayingArtworkActive() || SGPlayerVoice()) return;
     followPlayer(NO);
     if (!wanted || wanted.revision || (trackURI && ![trackURI isEqual:wanted.track])) return;
     NSString *digest = SGAlbumCoverDigest(image);
@@ -302,6 +311,11 @@ void SGOfferVerifiedArtwork(UIImage *image, NSString *trackURI, NSURL *sourceURL
 }
 
 UIImage *SGDisplayedArtwork(NSString **trackURI, NSString **identity) {
+    if (follower && SGPlayerVoice()) {
+        if (trackURI) *trackURI = nil;
+        if (identity) *identity = SGPlayerVoiceArtworkIdentity;
+        return SGPlayerVoiceArtwork();
+    }
     if (trackURI) *trackURI = displayed.track;
     if (identity) *identity = displayed.identity;
     return displayed.image;
@@ -338,6 +352,12 @@ void SGResumePlayingArtwork(void) {
 
 static void observeChanges(void) {
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserverForName:SGPlayerVoiceDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        if (!follower) return;
+        SGRefreshPlayingArtwork();
+        [NSNotificationCenter.defaultCenter postNotificationName:SGPlayingArtworkDidChange object:nil];
+        currentChanged();
+    }];
     [center addObserverForName:SGLocalFileFallbackCoverDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
         if ([note.object isEqual:wanted.track]) SGRefreshPlayingArtwork();
     }];

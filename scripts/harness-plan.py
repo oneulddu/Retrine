@@ -145,6 +145,12 @@ HARNESSES = [
      "run": "sh harness/home/check.sh"},
     {"name": "Library and page headers", "dir": "library", "theos": True,
      "run": "sh harness/library/header-check.sh"},
+    {"name": "Compact library layout", "dir": "library", "theos": True, "weight": 16, "simulator": True,
+     "builders": ["harness/library/build.sh"], "run": "sh harness/library/compact-check.sh"},
+    {"name": "Redesigned page previews", "dir": "page-previews", "theos": True, "weight": 8, "simulator": True,
+     "run": "sh harness/page-previews/build.sh"},
+    {"name": "Page settings alert appearance", "dir": "mod-settings", "theos": True, "weight": 8, "simulator": True,
+     "builders": ["harness/mod-settings/build.sh"], "run": "sh harness/mod-settings/light-check.sh"},
     {"name": "Settings bars inset", "dir": "settings-bars",
      "run": "sh harness/settings-bars/build.sh && sh harness/report/build.sh"},
     {"name": "Ad block hubs", "dir": "adblock", "theos": True,
@@ -247,6 +253,12 @@ HARNESSES = [
      "run": "sh harness/now-playing/build.sh"},
     {"name": "Palette", "dir": "palette",
      "run": "sh harness/palette/build.sh && harness/palette/build/palette-check"},
+    {"name": "Page bar titles", "dir": "bar-title",
+     "run": "sh harness/bar-title/build.sh"},
+    {"name": "Wide album and playlist layout", "dir": "wide-pages",
+     "run": "sh harness/wide-pages/build.sh"},
+    {"name": "Redesigned layout tokens", "dir": "tokens",
+     "run": "sh harness/tokens/check.sh"},
     {"name": "Player field palette", "dir": "palette",
      "run": "bash harness/palette/field-check.sh"},
     {"name": "Pitch", "dir": "pitch",
@@ -261,6 +273,8 @@ HARNESSES = [
      "run": "sh harness/player/title-notification-check.sh"},
     {"name": "Player title style", "dir": "player", "theos": True,
      "run": "sh harness/player/title-style-check.sh"},
+    {"name": "Player layout diagnostics", "dir": "player-layout",
+     "run": "sh harness/player-layout/check.sh"},
     {"name": "Player repeat transitions", "dir": "player",
      "run": "sh harness/player/repeat-check.sh"},
     {"name": "Player speed label", "dir": "player",
@@ -369,7 +383,11 @@ HARNESSES = [
      "run": "sh harness/song-audio/build.sh"},
     {"name": "Signing sheet", "dir": "signing",
      "run": "bash harness/signing/check.sh"},
-    {"name": "Sing model-free", "dir": "sing",
+    {"name": "Updater certificates", "dir": "updater-cert",
+     "run": "bash harness/updater-cert/check.sh"},
+    {"name": "Updater signing", "dir": "updater-sign",
+     "run": "bash harness/updater-sign/check.sh"},
+    {"name": "Sing model-free", "dir": "sing", "theos": True,
      "run": "sh harness/sing/build.sh && sh harness/sing/check.sh"},
     {"name": "Sing parts", "dir": "sing", "run": "sh harness/sing/parts/run.sh"},
     {"name": "Sing settings", "dir": "sing", "theos": True,
@@ -386,6 +404,12 @@ HARNESSES = [
      "builders": ["harness/stage-page/build.sh"], "run": "sh harness/stage-page/check.sh"},
     {"name": "Sleep timer", "dir": "sleep-timer",
      "run": "sh harness/sleep-timer/build.sh && harness/sleep-timer/build/sleep-timer"},
+    {"name": "Podcast chapters", "dir": "podcast-chapters",
+     "run": "sh harness/podcast-chapters/build.sh"},
+    {"name": "Episode step", "dir": "episode-step", "theos": True,
+     "run": "sh harness/episode-step/build.sh"},
+    {"name": "Go back", "dir": "go-back",
+     "run": "sh harness/go-back/build.sh"},
     {"name": "Spicy lyrics", "dir": "spicy-lyrics",
      "run": "sh harness/spicy-lyrics/build.sh"},
     {"name": "SponsorBlock", "dir": "sponsorblock", "theos": True,
@@ -408,6 +432,10 @@ HARNESSES = [
      "run": "sh harness/ui-refinements/menu-check.sh"},
     {"name": "Update offline", "dir": "update",
      "run": "sh harness/update/offline-check.sh"},
+    {"name": "Updater kit", "dir": "updater-kit",
+     "inputs": ["scripts/prebuilt_kit.py"], "run": "sh harness/updater-kit/check.sh"},
+    {"name": "Updater OTA", "dir": "updater-ota",
+     "run": "sh harness/updater-ota/check.sh"},
     {"name": "Update page", "dir": "update", "weight": 8, "simulator": True,
      "inputs": ["tweak/layout/Library/Application Support/Retrine.bundle/en.lproj/Localizable.strings",
                 "tweak/layout/Library/Application Support/Retrine.bundle/ko.lproj/Localizable.strings"],
@@ -1880,6 +1908,10 @@ def script_preference_domains(script_rel):
         if bundles and names:
             if not any(marker in output for marker in (".app/", "$APP/", "${APP}/")):
                 raise ValueError("cannot associate output %s with its bundle in %s" % (output, script_rel))
+            # The relaunches share one bundle per run, never a preference domain across runs.
+            if (script_rel == "harness/sing/download/background/check.sh" and bundles == ["$ID"]
+                    and re.findall(r"^ID=(.*)$", text, re.M) == ["app.retrine.test.models.$(uuidgen)"]):
+                continue
             if any("$" in bundle for bundle in bundles):
                 raise ValueError("unresolved bundle identifier in " + script_rel)
             domains.update(bundles)
@@ -2972,7 +3004,9 @@ RECEIPT_OVERRIDES = set("""
 
 
 def receipt_runtime(simulator):
-    runtime = ["sim" if simulator else "host", platform.machine(), platform.release()]
+    runtime = ["sim" if simulator else "host", platform.machine()]
+    if not simulator:
+        runtime.append(platform.release())
     if simulator or sys.platform == "darwin":
         version = subprocess.check_output(["xcodebuild", "-version"], text=True)
         build = re.search(r"^Build version (\S+)", version, re.MULTILINE)
@@ -3026,7 +3060,7 @@ def receipt_snapshots(harnesses):
             directory = harness["dir"]
             _, deps, _ = derive_deps(harness, shared_dir=counts[directory] > 1)
             files = {p for p in paths if p.startswith(f"harness/{directory}/")}
-            files.update(shared, paths.intersection(deps), ["tweak/Makefile"])
+            files.update(shared, paths.intersection(deps))
             inputs = {}
             for rel in sorted(files):
                 if rel == PLANNER_PATH or (SKIP_PARTS | {"__pycache__"}).intersection(rel.split("/")):

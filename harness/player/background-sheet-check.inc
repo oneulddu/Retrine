@@ -370,6 +370,12 @@ static SGModRow *shownRow(SGModPage *page, NSString *title) {
                           !shownRow(page, @"Background") && !shownRow(page, @"Cover shape"));
             style.setSegmentIndex(2);
             HARNESS_CHECK(firstOfClass(self.window, @"SGRSkinRecord").window);
+            style.setSegmentIndex(4);
+            UIView *water = firstOfClass(self.window, @"SGRSkinWater");
+            [water layoutIfNeeded];
+            HARNESS_CHECK(water.window && water.userInteractionEnabled);
+            style.setSegmentIndex(3);
+            HARNESS_CHECK(firstOfClass(self.window, @"SGRSkinHandheld").window && !water.userInteractionEnabled);
             style.setSegmentIndex(0);
             [page refreshVisibility];
             HARNESS_CHECK(!SGRPlayerSkinShowing());

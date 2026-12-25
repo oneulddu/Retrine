@@ -368,7 +368,8 @@ static void checkRowLayout(UIView *page, BOOL rtl) {
     expect(showsSpotifyCount(row) && count.numberOfLines == (wraps ? 2 : 1) && fitsCount() &&
            expanded.size.width >= 3 * title.font.lineHeight &&
            (rtl ? CGRectGetMinX(expanded) >= CGRectGetMaxX(count.frame) + 8 : CGRectGetMaxX(expanded) <= CGRectGetMinX(count.frame) - 8),
-           @"independent title expansion resolves the saved row without overlap or lost digits");
+           [NSString stringWithFormat:@"independent title expansion resolves the saved row without overlap or lost digits (rtl=%d, title %@, count %@, lines %ld, fits %d)", rtl,
+            NSStringFromCGRect(expanded), NSStringFromCGRect(count.frame), (long)count.numberOfLines, fitsCount()]);
     [cell prepareForReuse];
     void (^checkLoaded)(UIView *) = ^(UIView *icon) {
         badges.hidden = !icon;

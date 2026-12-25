@@ -10,6 +10,10 @@ cleanup() {
 trap cleanup EXIT
 xcrun --sdk macosx clang -fobjc-arc -framework Foundation -I"$here/../../tweak/Sources/Redesigned/Navbar" "$here/legacy-geometry.m" -o "$work/geometry"
 "$work/geometry"
+xcrun --sdk macosx clang -O2 -I"$here/../../tweak/Sources/Redesigned/Navbar" "$here/ink-check.c" -o "$work/ink"
+"$work/ink"
+xcrun --sdk macosx clang -I"$here/../../tweak/Sources/Redesigned/Navbar" "$here/minimize-check.c" -o "$work/minimize"
+"$work/minimize"
 HARNESS_LEGACY=1 HARNESS_COMPOSED=1 OUT="$work/build" sh "$here/build.sh"
 device=$(python3 "$here/../sim-pool.py" create "LegacyTabs-$$")
 xcrun simctl install "$device" "$work/build/TabBarHarness.app"

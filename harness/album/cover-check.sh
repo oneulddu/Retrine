@@ -67,6 +67,7 @@ PLIST
     if [ -f "$SRC/Redesigned/Kit/SGRHeaderClip.m" ]; then clip="$SRC/Redesigned/Kit/SGRHeaderClip.m"; fi
     sideways=""
     if [ -f "$SRC/Redesigned/Kit/SGRSideways.m" ]; then sideways="$SRC/Redesigned/Kit/SGRSideways.m"; fi
+    if [ "$baseline" = 0 ] || [ -f "$SRC/Redesigned/Kit/SGRWide.m" ]; then sideways="$sideways $SRC/Redesigned/Kit/SGRWide.m"; fi
     menu=""
     if [ -f "$SRC/Redesigned/Album/AlbumCoverMenu.m" ]; then
         menu="$SRC/Redesigned/Album/AlbumCoverMenu.m -framework PhotosUI -framework UniformTypeIdentifiers"

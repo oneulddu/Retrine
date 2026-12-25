@@ -47,7 +47,9 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/LocalFiles/LocalFiles.h"
 #import "Shared/Player/PlayerEvents.h"
+#import "Shared/Player/PlayerVoice.h"
 #import "Player.h"
+#import "Diagnostics/SGPlayerLayout.h"
 #import "Redesigned/ContextMenu/ContextMenu.h"
 #import "Redesigned/Theme/PlayerSkin.h"
 #import "PlayerCoverSlot.h"
@@ -113,6 +115,7 @@ typedef NS_OPTIONS(NSUInteger, SGRLyricsPending) {
     SGRLyricsPendingExitAlone  = 1 << 4,
 };
 static void deferLyricsHostRefresh(UIView *host, SGRLyricsPending flags);
+static void restoreVoiceLyrics(void);
 static void reconcileLyricsWatcher(void);
 // The one column's page shows the queue (SGRKeyPlayerQueueStyle's Apple Music style) rather than the lines: the same
 // thumbnail, title row and stage, the queue page (PlayerQueue.m) in the stage. Never set in the two columns.
@@ -729,7 +732,7 @@ static void placeTitleRow(SGRLyricsLayout l) {
 #pragma mark - opening and closing
 
 BOOL SGRPlayerLyricsAvailable(void) {
-    if ([SGURIString(SGPlayerState().track.URI) hasPrefix:@"spotify:media:"]) return NO;
+    if (SGPlayerVoice() || [SGURIString(SGPlayerState().track.URI) hasPrefix:@"spotify:media:"]) return NO;
     NSString *track = SGKaraokePlayingTrack();
     return track != nil && (SGKaraokeLinesForTrack(track) != nil || SGLyricsLoadFailed(track) ||
                             [SGRLyricsSourcesControlClass() missing:track]);
@@ -1026,6 +1029,7 @@ static void forgetPreview(void) {
 }
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     sg_touching = YES;
+    SGRPlayerLyricsStayAway();
     SGRProgressVisibilityChanged();
     [sg_rest invalidate];
     sg_rest = nil;
@@ -1202,6 +1206,7 @@ static void openLines(BOOL animated) {
 }
 
 void SGRPlayerToggleQueuePage(void) {
+    SGRPlayerLyricsStayAway();
     forgetPreview();
     if (sg_wide) {
         pickSide(SGRSidePickQueue);
@@ -1363,6 +1368,7 @@ static void replace(void) {
     if (host) SGViewFlushPendingRefresh(host, &kLyricsHostRefreshKey);
 }
 - (void)viewDidLayoutSubviews {
+    SGLayoutScope(SGLayoutPlayer, ((UIViewController *)self).viewIfLoaded);
     %orig;
     UIView *host = ((UIViewController *)self).viewIfLoaded;
     if (!host || host.bounds.size.height < kLivingHeight) return;
@@ -1395,9 +1401,11 @@ static void replace(void) {
     replace();
     SGRProgressVisibilityChanged();
     if (pending & SGRLyricsPendingTrackCheck) reconcileLyricsWatcher();
+    restoreVoiceLyrics();
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
+    SGRPlayerLyricsStayAway();
     forgetPreview();
     if (sg_open && !sg_wide) {
         UIViewController *player = (UIViewController *)self;
@@ -1591,6 +1599,7 @@ static void watchLyricsUnitWindow(UIViewController *unit, BOOL isFloating) {
 // hold the same title row and progress bar) are measured the same way, so the DJ's player has these lyrics too.
 // The title's arranged view, nil when the row has no title yet.
 static UIView *informationUnitLaidOut(UIViewController *unit) {
+    SGLayoutScope(SGLayoutInformation, unit.viewIfLoaded);
     watchLyricsUnitWindow(unit, NO);
     if (!unitAttachedToLivePlayer(unit)) return nil;
     sg_info = unit;
@@ -1785,13 +1794,32 @@ static void syncFadedFloating(void) {
 
 #pragma mark - the track changing under them
 
+#import "Shared/VitrineDJ/VitrineDJ.h"
+
 extern BOOL SGKaraokeLookupEnded(NSString *trackID);
+
+static NSString *sg_voiceReturnTrack;
+
+void SGRPlayerLyricsStayAway(void) { sg_voiceReturnTrack = nil; }
+
+static void restoreVoiceLyrics(void) {
+    if (!sg_voiceReturnTrack || SGPlayerVoice() || !SGViewForegroundActive(sg_host)) return;
+    if (sg_open || sg_wide || ![sg_voiceReturnTrack isEqual:SGURIString(SGPlayerState().track.URI)] ||
+        (!SGRPlayerLandscapeCovers(sg_host.window) && SGRPlayerCoveredBySheet())) {
+        sg_voiceReturnTrack = nil;
+        return;
+    }
+    if (!SGRPlayerLyricsAvailable()) return;
+    setOpen(YES, YES);
+    if (sg_open) sg_voiceReturnTrack = nil;
+}
 
 @interface SGRPlayerLyricsWatcher : NSObject <SGPlayerStateObserver>
 @end
 
 @implementation SGRPlayerLyricsWatcher {
     NSString *_track;
+    BOOL _voice;
     BOOL _graceOver;   // the track playing has had its kLyricsGrace
     BOOL _pendingReconcile;
     BOOL _pendingLinesKept;
@@ -1804,6 +1832,7 @@ extern BOOL SGKaraokeLookupEnded(NSString *trackID);
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(editsChanged:) name:SGLocalFileEditsDidChangeNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(linesKept:) name:SGKaraokeLinesKeptNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(requestsIdle:) name:SGLyricsPlaybackRequestsDidIdleNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(voiceChanged:) name:SGPlayerVoiceDidChangeNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sceneActivityChanged:) name:SGSceneActivityDidChangeNotification object:nil];
     return self;
 }
@@ -1834,6 +1863,7 @@ extern BOOL SGKaraokeLookupEnded(NSString *trackID);
     }
     if (SGRPlayerLyricsAvailable()) {
         SGRPlayerLyricsChanged();
+        restoreVoiceLyrics();
         answerPreview();
         // The two columns' side shows the lines that came, unless the queue was picked.
         refreshSide(YES);
@@ -1845,7 +1875,7 @@ extern BOOL SGKaraokeLookupEnded(NSString *trackID);
 
 - (BOOL)none {
     if (!SGViewForegroundActive(sg_host)) return NO;
-    if ([_track hasPrefix:@"spotify:media:"]) return YES;
+    if (_voice || [_track hasPrefix:@"spotify:media:"]) return YES;
     if (!_graceOver || SGRPlayerLyricsAvailable()) return NO;
     NSString *track = SGKaraokePlayingTrack();
     // A source walk serving Spotify's own request isn't counted by SGKaraokeLooking.
@@ -1853,13 +1883,14 @@ extern BOOL SGKaraokeLookupEnded(NSString *trackID);
 }
 
 - (void)requestsIdle:(NSNotification *)note {
-    if (!SGRPlayerLyricsOpen() || ![self none]) return;
+    if (!(SGRPlayerLyricsOpen() || sg_voiceReturnTrack) || ![self none]) return;
     [self closeIfNone];
     SGRPlayerLandscapeLinesChanged();
 }
 
 // The lines go once the grace is over and nothing is looking for the track's own any more.
 - (void)closeIfNone {
+    if (sg_voiceReturnTrack && !_voice && [self none]) sg_voiceReturnTrack = nil;
     if (!sg_open || sg_queuePage || ![self none]) return;
     if (sg_wide) {
         SGLog(@"redesign player: no lyrics for the track that came on, the queue is beside it");
@@ -1882,6 +1913,7 @@ extern BOOL SGKaraokeLookupEnded(NSString *trackID);
     }
     _pendingReconcile = NO;
     SGRPlayerLyricsChanged();
+    restoreVoiceLyrics();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kLyricsGrace * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (self->_checkGeneration != generation || !SGViewForegroundActive(sg_host)) return;
         self->_graceOver = YES;
@@ -1904,14 +1936,17 @@ extern BOOL SGKaraokeLookupEnded(NSString *trackID);
         if (sg_wide) {
             refreshSide(NO);
             [host setNeedsLayout];
-        } else setOpen(NO, NO);
+        } else {
+            if (_voice) sg_voiceReturnTrack = _track;
+            setOpen(NO, NO);
+        }
     } else SGRPlayerLyricsChanged();
     SGRPlayerLandscapeLinesChanged();
 }
 
 - (void)reconcileActive {
     if (!SGViewForegroundActive(sg_host)) return;
-    if ([_track hasPrefix:@"spotify:media:"]) {
+    if (_voice || [_track hasPrefix:@"spotify:media:"]) {
         if (_pendingReconcile) [self narrationStarted];
         return;
     }
@@ -1941,6 +1976,10 @@ extern BOOL SGKaraokeLookupEnded(NSString *trackID);
     if (_pendingReconcile) [self reconcileActive];
 }
 
+- (void)voiceChanged:(NSNotification *)note {
+    [self playerStateDidChange:SGPlayerState()];
+}
+
 - (void)playerStateDidChange:(SPTPlayerState *)state {
     // A pause brings the controls back and keeps them; playing again starts the clock, a second longer with Sing on.
     if (state.isPaused) {
@@ -1952,16 +1991,26 @@ extern BOOL SGKaraokeLookupEnded(NSString *trackID);
         restartRestAfter(singing() ? kRestSinging : kRest);
     }
     NSString *track = SGURIString(state.track.URI);
-    if (sg_pendingPreview && ![track isEqualToString:_track]) forgetPreview();
-    if (!track || [track isEqualToString:_track]) return;
+    BOOL changed = ![track isEqualToString:_track], voice = SGPlayerVoice();
+    if (sg_pendingPreview && changed) forgetPreview();
+    // The greeting starts on the previous song and runs into the DJ's first song.
+    if (changed && sg_voiceReturnTrack) sg_voiceReturnTrack = _voice && voice && SGVitrineDJPlays() ? track : nil;
+    if (!track || (!changed && _voice == voice)) return;
+    SGLayoutScope(SGLayoutTrackSwap, sg_host);
     _track = track;
+    BOOL wasVoice = _voice;
+    _voice = voice;
     syncThumb();
-    if ([track hasPrefix:@"spotify:media:"]) {
+    if (_voice || [track hasPrefix:@"spotify:media:"]) {
         [self narrationStarted];
         return;
     }
     // The lines already up wait out a grace for the new track's before they go, a track after it its own.
     [self restartChecks];
+    if (wasVoice && SGViewForegroundActive(sg_host)) {
+        refreshSide(YES);
+        SGRPlayerLandscapeLinesChanged();
+    }
 }
 
 @end

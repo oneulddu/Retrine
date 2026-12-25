@@ -12,6 +12,7 @@
 #import "Shared/Player/PlayerEvents.h"
 #import "Shared/Player/PlayerState.h"
 #import "Shared/Player/SGPlayingArtwork.h"
+#import "Shared/Player/PlayerVoice.h"
 
 // The player reports a tap's play or pause a moment after it, and may report the old state once more before.
 static const CFTimeInterval kTapTrust = 1;
@@ -23,6 +24,7 @@ static const CFTimeInterval kTapTrust = 1;
     NSTimer *_clock, *_lineClock, *_handover;
     CFTimeInterval _tapped;
     BOOL _tappedPlaying;
+    BOOL _voice;
     NSString *_track, *_uid, *_coverIdentity;
     NSArray<SGKaraokeLine *> *_words;
     NSInteger _line;
@@ -105,6 +107,7 @@ static UILabel *label(UIView *host) {
         [center addObserver:self selector:@selector(updateMotionSoon) name:name object:nil];
     }
     [center addObserver:self selector:@selector(coverCame) name:SGCurrentArtworkDidChange object:nil];
+    [center addObserver:self selector:@selector(refresh) name:SGPlayerVoiceDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(linesCame:) name:SGKaraokeLinesKeptNotification object:nil];
     SGRObservePlayerTransition(self, ^(SGRSkinView *skin) { [skin updateMotion]; });
 }
@@ -248,6 +251,7 @@ static UILabel *label(UIView *host) {
 }
 
 - (void)seek:(CGFloat)share {
+    if (SGPlayerVoice()) return;
     SPTPlayerState *state = SGPlayerState();
     if (![self follows:state.track]) {
         [self refreshState];
@@ -294,12 +298,16 @@ static UILabel *label(UIView *host) {
     if (!self.window) return;   // read again as the player opens
     SPTPlayerState *state = SGPlayerState();
     [self showPlaying:self.isPlaying];
-    BOOL another = ![self follows:state.track];
+    BOOL another = ![self follows:state.track] || _voice != SGPlayerVoice();
+    _voice = SGPlayerVoice();
     if (another) [_progress cancelTrackingWithEvent:nil];
-    if (another || ![_title.accessibilityLabel isEqualToString:state.track.trackTitle]) {
+    _progress.userInteractionEnabled = !_voice;
+    _progress.accessibilityElementsHidden = _voice;
+    NSString *title = self.songTitle;
+    if (another || ![_title.accessibilityLabel isEqualToString:title]) {
         _track = [SGURIString(state.track.URI) copy];
         _uid = [SGTrackUID(state.track) copy];
-        _title.accessibilityLabel = state.track.trackTitle;
+        _title.accessibilityLabel = title;
         _artist.text = self.artistNames;
         [self readLines];
         [self setNeedsLayout];
@@ -309,10 +317,11 @@ static UILabel *label(UIView *host) {
     [self tick];
 }
 
-- (NSString *)songTitle { return SGPlayerState().track.trackTitle ?: @""; }
+- (NSString *)songTitle { return SGPlayerVoice() ? SGL(@"settings.dj.section", @"DJ") : SGPlayerState().track.trackTitle ?: @""; }
 
 // Every credited artist, as Spotify's own subtitle names them.
 - (NSString *)artistNames {
+    if (SGPlayerVoice()) return @"";
     SPTPlayerTrack *track = SGPlayerState().track;
     return SGTrackArtists(track, track.metadata);
 }
@@ -334,11 +343,14 @@ static UILabel *label(UIView *host) {
     // Drawn as the app comes back (updateMotionSoon), not in the background.
     if (!self.window || UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) return;
     NSString *owner = nil, *identity = nil;
-    UIImage *cover = SGRNowPlayingArtwork(&owner, &identity);
+    BOOL voice = SGPlayerVoice();
+    UIImage *cover = voice ? SGPlayerVoiceArtwork() : SGRNowPlayingArtwork(&owner, &identity);
+    if (voice) identity = SGPlayerVoiceArtworkIdentity;
     SPTPlayerTrack *track = SGPlayerState().track;
     NSString *uri = SGURIString(track.URI);
-    BOOL current = cover && [owner isEqual:uri] && cover == SGCurrentArtwork();
-    if (!current && _cover && cover && uri && ![owner isEqual:uri] && SGRTrackArtworkSource(track, NULL)) {
+    BOOL current = voice || (cover && [owner isEqual:uri] && cover == SGCurrentArtwork());
+    if (!current && _cover && ![_coverIdentity isEqual:SGPlayerVoiceArtworkIdentity] && cover &&
+        uri && ![owner isEqual:uri] && SGRTrackArtworkSource(track, NULL)) {
         // The shared artwork may keep the previous picture even after a failed fetch.
         if (!_handover) {
             __weak SGRSkinView *weakSelf = self;
@@ -371,13 +383,14 @@ static NSString *clockText(double seconds) {
 }
 
 - (void)showTimes:(double)position {
-    double duration = SGPlayerState().duration;
+    double duration = SGPlayerVoice() ? 0 : SGPlayerState().duration;
     NSString *elapsed = clockText(position), *remaining = [@"-" stringByAppendingString:clockText(floor(duration) - floor(position))];
     if (![_elapsed.text isEqualToString:elapsed]) _elapsed.text = elapsed;
     if (![_remaining.text isEqualToString:remaining]) _remaining.text = remaining;
 }
 
 - (NSString *)spokenTime {
+    if (SGPlayerVoice()) return nil;
     static NSDateComponentsFormatter *formatter;
     if (!formatter) {
         formatter = [NSDateComponentsFormatter new];
@@ -396,7 +409,7 @@ static NSString *clockText(double seconds) {
     [_clock invalidate];
     _clock = nil;
     if (!self.clockRuns) return;
-    SPTPlayerState *state = SGPlayerState();
+    SPTPlayerState *state = SGPlayerVoice() ? nil : SGPlayerState();
     double position = state.position, duration = state.duration;
     if (!_progress.tracking) {
         _progress.share = duration > 0 ? position / duration : 0;
@@ -418,7 +431,7 @@ static NSString *clockText(double seconds) {
 }
 
 - (void)readLines {
-    NSArray<SGKaraokeLine *> *words = SGKaraokeLinesForTrack(SGKaraokePlayingTrack());
+    NSArray<SGKaraokeLine *> *words = SGPlayerVoice() ? nil : SGKaraokeLinesForTrack(SGKaraokePlayingTrack());
     if (words && SGKaraokeLinesTiming(words) == SGKaraokeTimingNone) words = nil;
     BOOL had = _words.count > 0;
     _words = words;

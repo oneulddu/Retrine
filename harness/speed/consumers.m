@@ -278,6 +278,7 @@ static SGSingLoaderState sg_loaderState = SGSingLoaderReady;
 SGSingLoaderState SGSingLoaderCurrentState(void) { return sg_loaderState; }
 BOOL SGSingLoaderHasRoom(void) { return YES; }
 NSArray<NSURL *> *SGSingModelURLs(void) { return @[SGSingModelURL()]; }
+NSString *SGSingModelIdentity(NSArray<NSURL *> *urls) { return urls.firstObject.lastPathComponent; }
 NSArray<NSURL *> *SGSingLoaderURLs(void) { return SGSingModelURLs(); }
 SGSingSeparator *SGSingLoaderSeparator(void) { return sg_testSep; }
 NSString *SGSingLoaderError(void) { return nil; }

@@ -41,6 +41,7 @@
 #import "Redesigned/Kit/SGRPress.h"
 #import "Headers/SPTEncoreIconView.h"
 #import "Player.h"
+#import "Diagnostics/SGPlayerLayout.h"
 #import "Redesigned/Theme/PlayerSkin.h"
 #import "Shared/Navigation/TabItems.h"
 #import "Shared/SpotifyControls/SGControlActivation.h"
@@ -631,14 +632,23 @@ void SGRPlayerHoldMargin(UIView *view, CGFloat contentX) {
         originals = [NSMapTable weakToStrongObjectsMapTable];
         objc_setAssociatedObject(view, &kMarginOriginalsKey, originals, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
+    BOOL changed = NO;
     for (NSLayoutConstraint *constraint in unit.constraints) {
         CGFloat sign = insetSign(constraint, view);
         if (!sign || !constraint.active) continue;
         NSNumber *original = [originals objectForKey:constraint];
         if (!original) [originals setObject:(original = @(constraint.constant)) forKey:constraint];
         CGFloat constant = original.doubleValue + sign * inset.doubleValue;
-        if (constraint.constant != constant) constraint.constant = constant;
+        CGFloat before = constraint.constant;
+        if (before != constant) {
+            constraint.constant = constant;
+            changed = YES;
+        }
+        SGLayoutRecord(SGLayoutPin, (SGLayoutDetail){.row = view, .container = unit, .before = before,
+            .after = constant, .inset = sign * inset.doubleValue, .changed = before != constant});
     }
+    SGLayoutRecord(SGLayoutMargin, (SGLayoutDetail){.row = view, .container = unit,
+        .before = lastInset.doubleValue, .after = inset.doubleValue, .inset = contentX, .changed = changed});
 }
 
 // The Music app's rhythm in Spotify's bottom stack, by the stack's own spacing after the title row, the progress bar
@@ -712,6 +722,7 @@ static void refreshVideoRhythmForSurface(UIView *surface);
     [_layer addObserver:self forKeyPath:@"position" options:0 context:NULL];
 }
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
+    SGLayoutScope(SGLayoutPositionKVO, _container);
     refreshVideoRhythmForSurface(_container);
 }
 - (void)dealloc {
@@ -813,8 +824,11 @@ static CGFloat untransformedY(UIStackView *stack, UIView *arranged, UIView *view
 
 // YES when the spacing changed.
 static BOOL spaceAfter(UIStackView *stack, UIView *view, CGFloat spacing) {
-    if (fabs([stack customSpacingAfterView:view] - spacing) < 0.5) return NO;
+    CGFloat before = [stack customSpacingAfterView:view];
+    if (fabs(before - spacing) < 0.5) return NO;
     [stack setCustomSpacing:spacing afterView:view];
+    SGLayoutRecord(SGLayoutSpacing, (SGLayoutDetail){.row = stack, .container = view,
+        .before = before, .after = spacing, .changed = YES});
     NSHashTable<UIView *> *spaced = objc_getAssociatedObject(stack, &kRhythmKey);
     if (!spaced) {
         spaced = [NSHashTable weakObjectsHashTable];
@@ -1274,6 +1288,7 @@ static void placeQueueGlyph(UIView *host, UIView *spotifyQueue, CGPoint center) 
 
 %hook _TtC20NowPlaying_ModesImpl18FooterElementsUnit
 - (void)viewDidLayoutSubviews {
+    SGLayoutScope(SGLayoutFooter, ((UIViewController *)self).viewIfLoaded);
     %orig;
     UIView *host = ((UIViewController *)self).viewIfLoaded;
     if (!host) return;

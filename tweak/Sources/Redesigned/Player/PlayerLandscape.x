@@ -34,6 +34,8 @@
 #import "Shared/Player/PlayerEvents.h"
 #import "Shared/CustomVideo/CustomVideo.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Player/PlayerVoice.h"
+#import "Shared/VitrineDJ/VitrineDJ.h"
 #import "Shared/Player/TrackArtists.h"
 #import "Player.h"
 #import "PlayerCoverCD.h"
@@ -179,7 +181,7 @@ static id<SPTPlayer> player(void) {
     BOOL _inactive, _sceneBackgrounded;
     SGRLandscapeCover *_cover;
     SGMarqueeLabel *_title, *_artist;
-    SGRGlyphButton *_add;
+    SGRGlyphButton *_add, *_refuse;
     UIView *_controls;               // everything the lyrics take the place of
     UIView *_transport;
     SGRPlayerScrubber *_scrubber;
@@ -286,6 +288,10 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
         SGRActivate(addControl());
         [screen readButtonsLater];
     }];
+    _refuse = [self button:@"xmark" size:kAddSize label:SGL(@"settings.dj.retrine.refuse", @"Not this song") in:view tap:^(SGRLandscapeLyricsController *screen) {
+        SGVitrineDJRefuse();
+    }];
+    _refuse.hidden = YES;
     _close = controlButton(@"arrow.down.right.and.arrow.up.left", 17, SGL(@"player.landscape.exit", @"Exit Full Screen"), @selector(turnBack), self);
     [self.view addSubview:_close];
 
@@ -372,6 +378,7 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(artworkChanged) name:SGRNowPlayingArtworkDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(holdField) name:SGRPlayerMotionDidChangeNotification object:nil];
+    [center addObserver:self selector:@selector(voiceChanged:) name:SGPlayerVoiceDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(showRoute) name:SGRPlayerRouteDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(titleSettingsChanged:) name:SGTrackColorsChanged object:nil];
     [center addObserver:self selector:@selector(titleSettingsChanged:) name:SGRFieldColorDidChangeNotification object:_field];
@@ -625,7 +632,9 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
         headMiddle = MIN(headMiddle, floor(bar - sung - 2 * kLineGap - (titleHeight + artistHeight) / 2));
     put(_more, right - kMoreSize / 2, headMiddle);
     put(_add, right - kMoreSize / 2 - kHeadGap, headMiddle);
-    CGFloat textWidth = CGRectGetMinX(_add.hidden ? _more.frame : _add.frame) - left, textTop = round(headMiddle - (titleHeight + artistHeight) / 2);
+    UIView *last = _add.hidden ? _more : _add;
+    put(_refuse, last.center.x - kHeadGap, headMiddle);
+    CGFloat textWidth = CGRectGetMinX(_refuse.hidden ? last.frame : _refuse.frame) - left, textTop = round(headMiddle - (titleHeight + artistHeight) / 2);
     _title.frame = CGRectMake(left, textTop, textWidth, titleHeight);
     _artist.frame = CGRectMake(left, textTop + titleHeight, textWidth, artistHeight);
 
@@ -730,6 +739,12 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
 #pragma mark - what is shown
 
 - (void)syncArtworkAnimated:(BOOL)animated {
+    if (SGPlayerVoice()) {
+        UIImage *art = SGPlayerVoiceArtwork();
+        _cd.artwork = art;
+        [_field setArtwork:art identity:SGPlayerVoiceArtworkIdentity animated:animated];
+        return;
+    }
     NSString *owner = nil, *identity = nil;
     UIImage *art = SGRNowPlayingArtwork(&owner, &identity);
     SPTPlayerTrack *track = SGPlayerState().track;
@@ -754,6 +769,11 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
 // A late title must not wake the controls, restart the idle timer, or alter playback state.
 - (void)updateTitleForState:(SPTPlayerState *)state {
     if (!state) return;
+    if (SGPlayerVoice()) {
+        _title.text = SGL(@"settings.dj.section", @"DJ");
+        _artist.text = nil;
+        return;
+    }
     // The title and artist as the player shows them, simplified or translated (PlayerTitle.x).
     NSString *artist = nil, *uri = SGURIString(state.track.URI);
     NSString *track = [uri hasPrefix:@"spotify:track:"] ? [uri substringFromIndex:@"spotify:track:".length] : nil;
@@ -773,7 +793,13 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
 }
 - (void)titleSettingsChanged:(NSNotification *)note { [self updateTitleForState:SGPlayerState()]; }
 
+- (void)voiceChanged:(NSNotification *)note {
+    [self syncArtworkAnimated:YES];
+    [self playerStateDidChange:SGPlayerState()];
+}
+
 - (void)playerStateDidChange:(SPTPlayerState *)state {
+    _refuse.hidden = !state || !SGVitrineDJCanRefuse();
     [self updateActions:state];
     [self syncActivity];
     if (!state) {
@@ -793,7 +819,7 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
         [self readButtonsLater];
     }
     // A state report may beat the lyrics watcher's new grace period. Let its verdict retire the lines.
-    if (!SGRPlayerLyricsOpen() || SGRPlayerLyricsAvailable()) [self showLyrics];
+    if (SGPlayerVoice() || !SGRPlayerLyricsOpen() || SGRPlayerLyricsAvailable()) [self showLyrics];
     [_play.glyph setSymbol:state.isPaused ? @"play.fill" : @"pause.fill" animated:YES];
     _play.accessibilityLabel = _play.largeContentTitle = state.isPaused ? SGL(@"settings.player.landscape.play", @"Play") : SGL(@"settings.player.landscape.pause", @"Pause");
     BOOL episode = [uri hasPrefix:@"spotify:episode:"];
@@ -802,7 +828,7 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
         [self showJump:_previous symbol:episode ? @"gobackward.15" : @"backward.fill" label:episode ? SGL(@"podcast.back", @"Back 15 seconds") : SGL(@"settings.gestures.action.previous", @"Previous track")];
         [self showJump:_next symbol:episode ? @"goforward.15" : @"forward.fill" label:episode ? SGL(@"podcast.forward", @"Forward 15 seconds") : SGL(@"settings.gestures.action.next", @"Next track")];
     }
-    _scrubber.userInteractionEnabled = ![uri hasPrefix:@"spotify:ad:"];
+    _scrubber.userInteractionEnabled = !SGPlayerVoice() && ![uri hasPrefix:@"spotify:ad:"];
     [self holdField];
     [self showModes];
     [self readAdd];
@@ -892,7 +918,7 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
 
 - (void)showProgress {
     if (_closing || _scrubber.hidden) return;
-    SPTPlayerState *state = SGPlayerState();
+    SPTPlayerState *state = SGPlayerVoice() ? nil : SGPlayerState();
     [_scrubber showPosition:state.isPaused ? state.positionAsOfTimestamp : state.position duration:state.duration];
 }
 
@@ -1006,8 +1032,8 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
 // The lyrics or the controls on the column, as the portrait player has them open or not: one crossfade, the title and
 // its buttons moving to their row in it.
 - (void)showLyrics {
-    BOOL lines = SGRPlayerLyricsOpen() ? !SGRPlayerLyricsNone() :
-        !_skipFirst && _lyricsFirst && SGRPlayerLyricsAvailable() && SGKaraokeLinesForTrack(SGKaraokePlayingTrack()).count;
+    BOOL lines = !SGPlayerVoice() && (SGRPlayerLyricsOpen() ? !SGRPlayerLyricsNone() :
+        !_skipFirst && _lyricsFirst && SGRPlayerLyricsAvailable() && SGKaraokeLinesForTrack(SGKaraokePlayingTrack()).count);
     if (lines == _lines) return;
     _lines = lines;
     _alone = NO;
@@ -1064,7 +1090,7 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
 
 - (void)showButtons:(BOOL)shown {
     // Keeping the title (Player.h), the title and the artist stay over the lines.
-    NSArray<UIView *> *fading = [@[_add, _more, _lyricsButton, _route, _routeName, _queue, _close, _scrubber, _chorus] arrayByAddingObjectsFromArray:_actions];
+    NSArray<UIView *> *fading = [@[_refuse, _add, _more, _lyricsButton, _route, _routeName, _queue, _close, _scrubber, _chorus] arrayByAddingObjectsFromArray:_actions];
     _controls.alpha = shown && ![self linesOverControls] ? 1 : 0;
     if (SGRLyricsHideMode() != SGRLyricsHideControls) fading = [fading arrayByAddingObjectsFromArray:@[_title, _artist]];
     for (UIView *view in fading) view.alpha = shown ? 1 : 0;
@@ -1116,6 +1142,10 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
 - (void)touching:(BOOL)touching {
     if (touching == _touching) return;
     _touching = touching;
+    if (touching) {
+        SGRPlayerLyricsStayAway();
+        if (SGPlayerVoice()) _skipFirst = YES;
+    }
     if (!_alone) [self restartRest];
 }
 

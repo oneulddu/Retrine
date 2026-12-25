@@ -1074,6 +1074,11 @@ static BOOL nativeRow, nativeHeader;
 @property (nonatomic, copy) NSArray *tracks;
 @end
 @implementation SPTPlayerContext
++ (instancetype)contextForURI:(NSURL *)uri {
+    SPTPlayerContext *context = [self new];
+    context.URI = uri;
+    return context;
+}
 + (instancetype)contextWithTracks:(NSArray *)tracks {
     SPTPlayerContext *context = [self new];
     context.tracks = tracks;

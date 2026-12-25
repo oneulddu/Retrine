@@ -24,6 +24,7 @@
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Player/Player.h"
 #import "Redesigned/Player/PlayerLyricLine.h"
+#import "Diagnostics/SGPlayerLayout.h"
 #import "progress-line-stub.inc"
 #import "Redesigned/Lyrics/AutoTranslation.h"
 #import "Redesigned/Lyrics/LyricsText.h"
@@ -41,6 +42,13 @@ static NSString *sg_trackURI;
 static BOOL sg_redesigned = YES;
 static BOOL sg_starAdd = YES;
 static BOOL sg_pageOpen = NO;
+static void checkLiveLayout(UIView *row, NSString *counts, NSString *page) {
+    SGLayoutRecord(SGLayoutPlaceRow, (SGLayoutDetail){.row = row});
+    NSArray<NSString *> *lines = [SGPlayerLayoutDiagnostics() componentsSeparatedByString:@"\n"];
+    HARNESS_CHECK(lines.count >= 2);
+    NSString *latest = lines[lines.count - 2];
+    HARNESS_CHECK([latest containsString:counts] && [latest containsString:page]);
+}
 static __weak UIView *sg_overlayFadedView;
 static BOOL sg_twoColumns = NO;
 static BOOL sg_hideVideoSwitch = NO;
@@ -70,6 +78,7 @@ static BOOL harnessLyricLineEnv(void) {
 BOOL SGRedesignedUI(void) { return sg_redesigned; }
 BOOL SGNativeUI(void) { return !sg_redesigned; }
 BOOL SGRStarAddOn(void) { return sg_starAdd; }
+SGRPlayerBackgroundKind SGRPlayerBackground(void) { return SGRPlayerBackgroundStill; }
 SGAppFont SGAppFontDrawn(void) { return SGAppFontSystem; }
 BOOL SGEnabled(NSString *key) { return NO; }
 BOOL SGFlag(NSString *key, BOOL fallback) {
@@ -854,6 +863,7 @@ static void runChecks(void) {
 
     // Detaching title row restores live native pill immediately via didMoveToWindow.
     [row removeFromSuperview];
+    checkLiveLayout(row, @"rows=0 labels=0", @"page=0");
     check(isRestoredFromMask(switchCtrl), @"detaching title row immediately restores native switch pill");
     [info.view addSubview:row];
     [row layoutIfNeeded];
@@ -891,6 +901,7 @@ static void runChecks(void) {
     // 9. Losing title slot (page open) AND ineligible modes (landscape, iPad two-column) restore native pill when Hide=NO.
     sg_pageOpen = YES;
     SGRShownTitleSlide(88);
+    checkLiveLayout(row, @"rows=1 labels=2", @"page=1");
     check(titleVideoButtonsIn(row).count == 0 && isRestoredFromMask(switchCtrl),
           @"page open restores native switch pill and removes title button");
     sg_pageOpen = NO;

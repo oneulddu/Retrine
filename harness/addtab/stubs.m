@@ -10,6 +10,14 @@ void SGRLookDressTabBar(UITabBar *bar, UIView *platter, UITabBarItem *chosen) {}
 
 void SGOpenModSettings(UIView *source) {}
 void SGRRefreshTabBar(void) {}
+BOOL SGRSystemTabBarOn(void) { return NO; }
+NSArray *SGRSystemTabGroups(NSArray *visible) { return visible; }
+@class SGRLook;
+SGRLook *SGRLookNow(void) { return nil; }
+NSNotificationName const SGRAccentDidChangeNotification = @"harness.accent";
+NSInteger SGRAccentRGB(void) { return 0x1ED760; }
+NSInteger SGRPickedAccentRGB(void) { return SGRAccentRGB(); }
+void SGRAccentPreferencesChanged(void) {}
 // The Double tap and hold page's now playing bar, and the launch Links.x takes a link over from: neither is here.
 void SGTapActionsChanged(void) {}
 void SGTapPerform(NSString *place, SGTapKind kind) {}

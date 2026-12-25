@@ -8,9 +8,13 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/LyricsTranslation/LyricsTranslation.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Player/PlayerVoice.h"
 #import "Shared/Player/SleepTimer.h"
+#import "Shared/VitrineDJ/VitrineDJ.h"
 #define HARNESS_ACTIVITY_CLOCK_IMPLEMENTATION
 #import "activity-clock.h"
+
+void SGVitrineDJShortcut(NSString *ask, NSMutableDictionary *reply) { reply[@"failed"] = @"DJ unavailable in fixture"; }
 
 int64_t harnessActivityDelay;
 uint64_t harnessActivityRepeat;
@@ -58,7 +62,7 @@ void HarnessActivitySetTimer(dispatch_source_t timer, dispatch_time_t start, uin
     dispatch_source_set_timer(timer, start, interval, leeway);
 }
 
-static NSString *sentTranslation, *sentLine, *sentArtist, *sentTint, *sentAccent;
+static NSString *sentTranslation, *sentLine, *sentTitle, *sentArtist, *sentTint, *sentAccent;
 static NSData *sentCover;
 static NSArray *sentTitles, *sentArtists, *upcoming;
 static NSInteger sentTab, sentRepeatMode;
@@ -102,6 +106,7 @@ NSData *HarnessActivityJPEGRepresentation(UIImage *image, CGFloat quality) {
     sentExplicitBadge = explicitBadge;
     sentStaleAfter = staleAfter;
     sentLine = line;
+    sentTitle = title;
     sentArtist = artist;
     sentTranslation = translation;
     sentTint = tint;
@@ -199,6 +204,12 @@ static void lyricDeadlines(void) {
     refresh();
     check([sentLine isEqual:@"First"] && harnessActivityDelay > NSEC_PER_SEC,
           @"an unchanged playing lyric card sleeps until a lyric deadline");
+    SGPlayerSetVoice(YES);
+    check([sentTitle isEqual:@"DJ"] && !sentLine.length && !sentTranslation.length && !sentStart,
+          @"pre-song speech hides the song's lyric and progress on the Live Activity");
+    SGPlayerSetVoice(NO);
+    check([sentTitle isEqual:@"Deadline song"] && [sentLine isEqual:@"First"],
+          @"the Live Activity restores the same song without another report");
     NSUInteger timingReads = harnessTimingReads;
     for (NSInteger ms=1; ms<=10; ms++) {
         harnessPosition(ms);

@@ -142,12 +142,11 @@ struct SGShortcutError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { "\(message)" }
 }
 
-// What Spotify answered `action` with: one of SGLiveActivityActionIntent's actions, like, or sing:MODE.
+// The DJ needs time to find songs and start playback before Spotify can sleep. Each retry carries the same ID.
 @MainActor
-private func askSpotify(_ action: String, by name: Notification.Name = SGShortcutNotification,
+private func askSpotify(_ action: String, times: Int = 32, by name: Notification.Name = SGShortcutNotification,
                         while wanted: () -> Bool = { true }) async throws -> String {
-    // ponytail: 8 s of asking, untimed on a phone; raise it if a launch in the background takes longer.
-    for _ in 0..<32 {
+    for _ in 0..<times {
         guard wanted() else { return "" }
         let reply = NSMutableDictionary()
         NotificationCenter.default.post(name: name, object: action, userInfo: ["reply": reply])
@@ -268,6 +267,44 @@ struct SGSingIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         .result(dialog: "\(try await askSpotify("sing:\(mode.rawValue)"))")
+    }
+}
+
+@available(iOS 17.0, *)
+struct SGDJIntent: AudioPlaybackIntent {
+    static let title = LocalizedStringResource("Start Retrine DJ", table: "RetrineDJ")
+    static let description = IntentDescription(LocalizedStringResource("Starts a Retrine DJ set in Spotify, or plays another set if one is playing.", table: "RetrineDJ"))
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        _ = try await askSpotify("dj:\(UUID().uuidString)", times: 60)
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct SGDJRequestIntent: AudioPlaybackIntent {
+    static let title = LocalizedStringResource("Ask Retrine DJ", table: "RetrineDJ")
+    static let description = IntentDescription(LocalizedStringResource("Ask Retrine DJ to play an artist, song, mood, genre or decade in Spotify.", table: "RetrineDJ"))
+
+    @Parameter(title: LocalizedStringResource("Request", table: "RetrineDJ"),
+               requestValueDialog: IntentDialog(LocalizedStringResource("What do you want to hear?", table: "RetrineDJ")))
+    var request: String
+
+    init() {}
+
+    init(_ request: String) {
+        self.request = request
+    }
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Ask Retrine DJ for \(\.$request)", table: "RetrineDJ")
+    }
+
+    func perform() async throws -> some IntentResult {
+        _ = try await askSpotify("dj:\(UUID().uuidString) \(request)", times: 80)
+        return .result()
     }
 }
 

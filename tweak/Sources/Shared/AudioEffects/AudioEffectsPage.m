@@ -158,11 +158,6 @@ static NSArray<SGDSPEffect *> *effects(void) {
     ];
 }
 
-// The effects whose last change can fail, each reporting why under its own switch key.
-static NSSet<NSString *> *reportingEffects(void) {
-    return [NSSet setWithArray:@[SGKeyDSPGraphicEq, SGKeyDSPConvolver, SGKeyDSPDDC, SGKeyDSPLiveprog]];
-}
-
 NSString *SGDSPSummary(void) {
     if (!SGDSPSwitch(SGKeyDSP)) return SGL(@"common.off", @"Off");
     NSUInteger on = 0;
@@ -510,7 +505,7 @@ static NSString *numberText(SGDSPRow *row, double value) {
     [_errors removeAllObjects];
     for (SGDSPEffect *e in _effects) {
         if (!e.key || SGDSPSwitch(e.key)) [_open addObject:e.key ?: @""];
-        if (e.key && SGDSPSwitch(e.key) && [reportingEffects() containsObject:e.key]) _errors[e.key] = SGDSPError(e.key);
+        if (e.key && SGDSPSwitch(e.key)) _errors[e.key] = SGDSPError(e.key);
     }
 }
 
@@ -711,7 +706,7 @@ static NSString *numberText(SGDSPRow *row, double value) {
     [table performBatchUpdates:^{
         if (toggle.on) [self->_open addObject:e.key];
         else [self->_open removeObject:e.key];
-        self->_errors[e.key] = toggle.on && [reportingEffects() containsObject:e.key] ? SGDSPError(e.key) : nil;
+        self->_errors[e.key] = toggle.on ? SGDSPError(e.key) : nil;
         NSInteger after = [self rowCountOf:e];
         NSMutableArray<NSIndexPath *> *paths = [NSMutableArray array];
         for (NSInteger i = 1; i < MAX(before, after); i++) [paths addObject:[NSIndexPath indexPathForRow:i inSection:section]];
@@ -731,7 +726,7 @@ static NSString *numberText(SGDSPRow *row, double value) {
     [self showStatus];
     UITableView *table = self.tableView;
     [_effects enumerateObjectsUsingBlock:^(SGDSPEffect *e, NSUInteger i, BOOL *stop) {
-        if (![reportingEffects() containsObject:e.key] || ![self isOpen:e]) return;
+        if (!e.key || ![self isOpen:e]) return;
         NSString *shown = self->_errors[e.key], *now = SGDSPError(e.key);
         if (shown == now || [shown isEqualToString:now]) return;
         NSIndexPath *path = [NSIndexPath indexPathForRow:1 + (NSInteger)e.rows.count inSection:(NSInteger)i + 1];

@@ -67,7 +67,8 @@ xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -O0 -isysroot "$
     -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" -I"$SRC" -I"$SRC/Redesigned/Kit" -I"$SRC/Redesigned/Theme" \
     -DUIAccessibilityIsReduceTransparencyEnabled=FixtureSolid -DUIAccessibilityDarkerSystemColorsEnabled=FixtureContrast \
     -I"$OUT" -I"$SRC/Redesigned/Library" -I"$SRC/Redesigned/Home" "$HERE/check.m" "$OUT/SGRTheme.m" "$OUT/SearchField.m" \
-    -I"$SRC/Redesigned/Search" "$OUT/SearchPage.m" "$OUT/SearchResultColor.m" "$OUT/HomeHeadings.m" "$OUT/LargeCard.m" "$OUT/SGRAmoled.m" "$OUT/SGRAccent.m" \
+    -I"$SRC/Redesigned/Search" "$OUT/SearchPage.m" "$OUT/SearchResultColor.m" "$HERE/../search/result-motion.m" \
+    "$OUT/HomeHeadings.m" "$OUT/LargeCard.m" "$OUT/SGRAmoled.m" "$OUT/SGRAccent.m" \
     "$SRC/Shared/LikedSongs/LikedMarks.m" "$SRC/Redesigned/Kit/SGRRestyle.m" "$SRC/Redesigned/Kit/SGRRollingDigits.m" \
     "$SRC/Shared/TrackColors/TrackInk.m" "$SRC/Shared/TrackColors/TrackColors.m" \
     "$SRC/Shared/TrackColors/TrackColorSettings.m" \

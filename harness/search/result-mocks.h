@@ -40,6 +40,7 @@ void SGRRestoreCell(UICollectionViewCell *cell, const void *key) {
     cell.contentView.hidden = cell.clipsToBounds = NO;
 }
 const CGFloat SGRSideMargin = 16;
+const CGFloat SGRHeaderColumn = 672;
 UIColor *SGRTertiary(void) { return [UIColor colorWithWhite:1 alpha:0.4]; }
 UIColor *SGRSolidGlassFill(void) { return UIColor.darkGrayColor; }
 BOOL SGRAppTurns(void) { return NO; }

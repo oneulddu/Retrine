@@ -2139,13 +2139,19 @@ static void checkHeaders(UIWindow *window) {
     HARNESS_CHECK(SGRThemeSelect(@"light"));
     HARNESS_CHECK(rgb(shuffle.glyphColor) == 0x15171A && rgb(shuffle.onGlyphColor) == SGRAccentRGB());
     [detail removeFromSuperview];
+    SGRHeaderInfo *waiting = [[SGRHeaderInfo alloc] initWithFrame:detail.bounds];
+    [waiting showTitle:@"Next" creator:@"New owner" length:nil about:nil];
     HARNESS_CHECK(!info.window && SGRThemeSelect(@"dark"));
     [window addSubview:detail];
+    [window addSubview:waiting];
+    UIColor *pageInk = [UIColor colorWithWhite:1 alpha:0.70];
+    HARNESS_CHECK([headingText(waiting, @"New owner").textColor isEqual:pageInk]);
+    [waiting removeFromSuperview];
     HARNESS_CHECK(info.window == window && [shuffle.glyphColor isEqual:UIColor.whiteColor]);
     HARNESS_CHECK(rgb(shuffle.onGlyphColor) == stockAccent && SGRAccentIsToken(shuffle.onGlyphColor) == stockToken);
     HARNESS_CHECK([name.textColor isEqual:UIColor.whiteColor]);
     for (UILabel *line in @[creator, headingText(info, @"42 min"), headingText(info, @"Description")])
-        HARNESS_CHECK([line.textColor isEqual:[UIColor colorWithWhite:1 alpha:0.65]]);
+        HARNESS_CHECK([line.textColor isEqual:pageInk]);
     puts("theme: detached Detail restores stock shuffle off/on and all labels on reattachment after Dark reset");
     for (UIView *view in @[first, late, header, search, detail]) [view removeFromSuperview];
     HARNESS_CHECK(SGRThemeDelete(key));

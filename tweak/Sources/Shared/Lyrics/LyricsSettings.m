@@ -164,10 +164,25 @@ SGModRow *SGLyricsWordTimingRow(void) {
 }
 
 // Read wherever lines are timed, so it applies as the thumb moves.
-SGModRow *SGLyricsDelayRow(void) {
-    return SGSliderRow(SGL(@"settings.lyrics.delay.title", @"Delay"), nil, 0, 1000, 25, ^double { return SGInt(SGKeyLyricsDelay, 0); },
-                       ^(double value) { SGSetInt(SGKeyLyricsDelay, lround(value)); },
+static SGModRow *delayRow(NSString *title, double (^get)(void), void (^set)(double)) {
+    return SGSliderRow(title, nil, 0, 1000, 25, get, set,
                        ^NSString *(double value) { return [NSString stringWithFormat:SGL(@"settings.lyrics.delay.format", @"%ld ms"), lround(value)]; });
+}
+
+NSArray<SGModRow *> *SGLyricsDelayRows(void) {
+    SGModRow *general = delayRow(SGL(@"settings.lyrics.delay.title", @"General delay"),
+        ^double { return SGInt(SGKeyLyricsDelay, 0); }, ^(double value) { SGSetInt(SGKeyLyricsDelay, lround(value)); });
+    SGModRow *output = SGStatRow(SGL(@"settings.lyrics.delay.output", @"Playing on"), ^NSString *{ return SGLyricsOutputName(); });
+    NSArray *choices = @[SGL(@"settings.lyrics.delay.mode.general", @"General"), SGL(@"menu.custom", @"Custom")];
+    SGModRow *mode = SGMenuRow(SGL(@"settings.lyrics.delay.mode", @"Delay for this output"), choices,
+        ^NSString *{ return choices[SGLyricsOutputDelayMs() >= 0]; }, ^(NSInteger index) {
+            SGLyricsSetOutputDelayMs(index ? SGLyricsDelayMs() : -1);
+        });
+    output.visible = mode.visible = ^BOOL { return SGLyricsOutputName() != nil; };
+    SGModRow *custom = delayRow(SGL(@"settings.lyrics.delay.custom", @"Custom delay"),
+        ^double { return SGLyricsDelayMs(); }, ^(double value) { SGLyricsSetOutputDelayMs(lround(value)); });
+    custom.visible = ^BOOL { return SGLyricsOutputDelayMs() >= 0; };
+    return @[general, output, mode, custom];
 }
 
 SGModRow *SGLyricsFuriganaRow(void) {

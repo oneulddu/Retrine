@@ -5,6 +5,8 @@
 // Shares of the disc's diameter: 120 mm across, a 15 mm hole, printed from about 40 mm out.
 static const CGFloat kHole = 0.125, kStackRing = 0.21, kSilver = 0.28, kPrint = 0.34, kRim = 0.975;
 static const CGFloat kTilt = 0.72;
+static const CGFloat kRecordHole = 0.04, kLabel = 0.36;
+static const CGFloat kTurn = 0.012, kTurnStep = M_PI / 360;
 
 static UIBezierPath *circle(CGRect bounds, CGFloat share) {
     CGFloat inset = bounds.size.width * (1 - share) / 2;
@@ -32,14 +34,20 @@ static void line(CGRect bounds, CGFloat share, CGFloat alpha) {
 
 static UIImage *face(CGRect bounds, UIImage *artwork, SGRDiscPrint print, UIColor *colour) {
     return [[[UIGraphicsImageRenderer alloc] initWithBounds:bounds] imageWithActions:^(UIGraphicsImageRendererContext *context) {
-        fill(bounds, kSilver, kHole, 0.8, 0.3);
-        fill(bounds, kPrint, kSilver, 0.78, 0.9);
-        fill(bounds, 1, kRim, 0.85, 0.85);
+        BOOL vinyl = print == SGRDiscVinyl;
+        if (vinyl) {
+            fill(bounds, 1, kLabel, 0.07, 1);
+            for (CGFloat share = kLabel + 0.05; share < 0.96; share += 0.028) line(bounds, share, 0.09);
+        } else {
+            fill(bounds, kSilver, kHole, 0.8, 0.3);
+            fill(bounds, kPrint, kSilver, 0.78, 0.9);
+            fill(bounds, 1, kRim, 0.85, 0.85);
+        }
         CGContextSaveGState(context.CGContext);
-        [ring(bounds, kRim, kPrint) addClip];
-        if (print == SGRDiscArtwork) {
+        [ring(bounds, vinyl ? kLabel : kRim, vinyl ? kRecordHole : kPrint) addClip];
+        if (print == SGRDiscArtwork || vinyl) {
             CGSize size = artwork.size;
-            CGFloat scale = MAX(bounds.size.width / size.width, bounds.size.height / size.height);
+            CGFloat scale = MAX(bounds.size.width / size.width, bounds.size.height / size.height) * (vinyl ? kLabel : 1);
             CGSize filled = CGSizeMake(size.width * scale, size.height * scale);
             [artwork drawInRect:CGRectMake((bounds.size.width - filled.width) / 2, (bounds.size.height - filled.height) / 2,
                                            filled.width, filled.height)];
@@ -55,6 +63,11 @@ static UIImage *face(CGRect bounds, UIImage *artwork, SGRDiscPrint print, UIColo
             CGColorSpaceRelease(space);
         }
         CGContextRestoreGState(context.CGContext);
+        if (vinyl) {
+            line(bounds, kLabel, 0.25);
+            line(bounds, 1, 0.3);
+            return;
+        }
         line(bounds, kHole, 0.55);
         line(bounds, kStackRing, 0.35);
         line(bounds, kPrint, 0.5);
@@ -73,6 +86,10 @@ static CAShapeLayer *annulus(void) {
     UIView *_shine;
     UIMotionEffectGroup *_tilt;
     CGSize _drawn;
+    CAGradientLayer *_spectrum;
+    NSArray *_cdColors;
+    BOOL _slid, _away;
+    CGFloat _turn;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -86,6 +103,7 @@ static CAShapeLayer *annulus(void) {
     _shine = [UIView new];
     _shine.layer.mask = annulus();
     CAGradientLayer *spectrum = [CAGradientLayer layer];
+    _spectrum = spectrum;
     spectrum.type = kCAGradientLayerConic;
     spectrum.startPoint = CGPointMake(0.5, 0.5);
     spectrum.endPoint = CGPointMake(0.85, 0.15);
@@ -98,6 +116,7 @@ static CAShapeLayer *annulus(void) {
         (id)gold.CGColor, (id)clear.CGColor, (id)rose.CGColor, (id)blue.CGColor,
         (id)glint.CGColor, (id)gold.CGColor, (id)clear.CGColor];
     spectrum.locations = @[@0, @0.13, @0.215, @0.25, @0.285, @0.5, @0.63, @0.715, @0.75, @0.785, @1];
+    _cdColors = spectrum.colors;
     [_shine.layer addSublayer:spectrum];
     CAGradientLayer *band = [CAGradientLayer layer];
     band.startPoint = CGPointMake(0, 0.2);
@@ -149,6 +168,14 @@ static CAShapeLayer *annulus(void) {
 - (void)setPrint:(SGRDiscPrint)print {
     if (_print == print) return;
     _print = print;
+    if (print == SGRDiscVinyl) {
+        id clear = (id)UIColor.clearColor.CGColor, light = (id)[UIColor colorWithWhite:1 alpha:0.32].CGColor;
+        _spectrum.colors = @[clear, clear, clear, light, clear, clear, clear, clear, light, clear, clear];
+        _face.transform = _spectrum.affineTransform;
+    } else {
+        _spectrum.colors = _cdColors;
+        _face.transform = CGAffineTransformIdentity;
+    }
     _drawn = CGSizeZero;
     [self setNeedsLayout];
 }
@@ -177,12 +204,47 @@ static CAShapeLayer *annulus(void) {
 
 - (void)didMoveToWindow {
     [super didMoveToWindow];
+    _away = NO;
     [self update];
+}
+
+- (void)turnForScroll:(CGFloat)scrolled {
+    if (self.hidden || !self.window) return;
+    CGRect shown = [self convertRect:self.bounds toView:nil];
+    BOOL away = CGRectGetMaxY(shown) <= 0 || CGRectGetMinY(shown) >= self.window.bounds.size.height;
+    if (away != _away) {
+        _away = away;
+        [self update];
+    }
+    if (away || SGRReduceMotion()) return;
+    CGFloat turn = round(scrolled * kTurn / kTurnStep) * kTurnStep;
+    if (turn == _turn) return;
+    _turn = turn;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    _spectrum.affineTransform = CGAffineTransformMakeRotation(turn);
+    if (_print == SGRDiscVinyl) _face.transform = _spectrum.affineTransform;
+    [CATransaction commit];
+}
+
+- (void)slideOutFrom:(CGFloat)x {
+    if (_slid || self.hidden || !self.window || self.bounds.size.width < 1) return;
+    _slid = YES;
+    SGRMotionTiming timing = SGRTimingFor(SGRCurrentMotion(), 0.78, 1);
+    if (!timing.duration) return;
+    CGFloat delta = x - self.center.x;
+    CABasicAnimation *slide = [CABasicAnimation animationWithKeyPath:@"transform"];
+    CATransform3D tucked = CATransform3DMakeTranslation(delta, 0, 0);
+    slide.fromValue = [NSValue valueWithCATransform3D:CATransform3DRotate(tucked, delta / self.bounds.size.width, 0, 0, 1)];
+    slide.toValue = [NSValue valueWithCATransform3D:CATransform3DIdentity];
+    slide.duration = timing.duration;
+    slide.timingFunction = [CAMediaTimingFunction functionWithControlPoints:0.21 :0.78 :0.25 :1];
+    [self.layer addAnimation:slide forKey:@"slide"];
 }
 
 - (void)update {
     self.hidden = !_artwork || _covered;
-    BOOL on = self.window && !self.hidden && _tiltEnabled;
+    BOOL on = self.window && !self.hidden && !_away && _tiltEnabled;
     if (on != (_shine.motionEffects.count > 0)) _shine.motionEffects = on ? @[_tilt] : @[];
     if (!self.window || self.hidden) {
         [self.layer removeAnimationForKey:@"slide"];
@@ -198,10 +260,14 @@ static CAShapeLayer *annulus(void) {
     _face.bounds = _shine.bounds = bounds;
     _face.center = _shine.center = CGPointMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds));
     _face.image = face(bounds, _artwork, _print, _albumColour);
-    for (CALayer *light in _shine.layer.sublayers) light.frame = bounds;
+    for (CALayer *light in _shine.layer.sublayers) {
+        light.bounds = bounds;
+        light.position = _shine.center;
+    }
     _printLayer.frame = _printLayer.mask.frame = _shine.layer.mask.frame = bounds;
-    ((CAShapeLayer *)_shine.layer.mask).path = ring(bounds, 1, kHole).CGPath;
-    ((CAShapeLayer *)_printLayer.mask).path = ring(bounds, kRim, kPrint).CGPath;
+    BOOL vinyl = _print == SGRDiscVinyl;
+    ((CAShapeLayer *)_shine.layer.mask).path = ring(bounds, 1, vinyl ? kLabel : kHole).CGPath;
+    ((CAShapeLayer *)_printLayer.mask).path = ring(bounds, vinyl ? kLabel : kRim, vinyl ? kRecordHole : kPrint).CGPath;
     self.layer.shadowPath = circle(bounds, 1).CGPath;
 }
 @end

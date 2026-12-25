@@ -56,10 +56,9 @@ static NSString *cellLabel(SGGestureAction action) {
     }
     while (_labels.count < zones.count) {
         UILabel *label = [UILabel new];
-        label.font = SGCappedFont(SGSubtitleFont(), 15);   // inside a drawing of the screen, of fixed size
         label.textColor = UIColor.whiteColor;
         label.textAlignment = NSTextAlignmentCenter;
-        label.numberOfLines = 2;
+        label.numberOfLines = 0;
         label.layer.borderWidth = 0.5;
         label.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.18].CGColor;
         [_frame addSubview:label];
@@ -83,8 +82,18 @@ static NSString *cellLabel(SGGestureAction action) {
     NSInteger columns, rows;
     SGGestureGrid(&columns, &rows);
     CGFloat cellWidth = width / columns, cellHeight = height / rows;
+    UIFont *font = SGCappedFont(SGSubtitleFont(), 15);
+    __block CGFloat longest = 1;
+    for (UILabel *label in _labels) {
+        [label.text enumerateSubstringsInRange:NSMakeRange(0, label.text.length) options:NSStringEnumerationByWords
+            usingBlock:^(NSString *word, NSRange range, NSRange enclosing, BOOL *stop) {
+                longest = MAX(longest, [word sizeWithAttributes:@{NSFontAttributeName: font}].width);
+            }];
+    }
+    UIFont *fitted = SGCappedFont(font, MAX(9, font.pointSize * (cellWidth - 2) / longest));
     [_labels enumerateObjectsUsingBlock:^(UILabel *label, NSUInteger index, BOOL *stop) {
         NSInteger column = (NSInteger)index % columns, row = (NSInteger)index / columns;
+        label.font = fitted;
         label.frame = CGRectMake(column * cellWidth, row * cellHeight, cellWidth, cellHeight);
     }];
 }

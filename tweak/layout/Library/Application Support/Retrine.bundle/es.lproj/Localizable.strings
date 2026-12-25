@@ -168,8 +168,15 @@
 "common.cancel" = "Cancelar";
 
 "common.delete" = "Eliminar";
+"library.pin.move_earlier" = "Mover antes";
+"library.pin.move_later" = "Mover después";
 "player.landscape.exit" = "Salir de pantalla completa";
 "player.track.position" = "Posición de la pista";
+"settings.album.disc.vinyl" = "Vinilo";
+"settings.album.resting_covers.subtitle" = "Una a la vez al dejar de desplazarse o escribir, solo con Wi-Fi";
+"settings.album.resting_covers.title" = "Portadas animadas en Inicio y Buscar";
+"settings.appearance.glass.tab_bar_note" = "Elige el color de cristal para la barra de pestañas en los ajustes de Barra de pestañas.";
+"settings.library.pin_order.note" = "Para mover un elemento fijado en Tu biblioteca, mantenlo pulsado hasta que se eleve y arrástralo enseguida. El orden se guarda en este dispositivo.";
 "settings.library.pinned_row" = "Elementos fijados en fila";
 "settings.library.pinned_row.subtitle" = "Portadas grandes sobre la lista de tu biblioteca, con desplazamiento lateral";
 "settings.look.bubbles" = "Burbujas";
@@ -184,6 +191,11 @@
 "settings.player.style.subtitle" = "Para canciones en un iPhone en vertical. La página de letras y todo lo demás conservan el reproductor estándar";
 "settings.player.style.title" = "Estilo del reproductor";
 "settings.player.style.water" = "Aguas profundas";
+"settings.tabbar.system.labels" = "Los nombres se muestran cuando la barra de pestañas está en la parte inferior de la pantalla.";
+"studio.logo.color" = "Color personalizado";
+"studio.logo.large" = "Esta imagen es demasiado grande. Prueba con una imagen más pequeña o una animación más corta.";
+"studio.logo.position" = "Posición horizontal";
+"studio.logo.size" = "Tamaño del logotipo";
 "studio.title" = "Estudio de portadas y logos";
 "studio.keywords" = "personalizar portadas álbumes artistas logos imágenes fotos diseño efectos enfoque escala";
 "studio.all" = "Todo";
@@ -193,6 +205,12 @@
 "folder.cover.error" = "No se pudo actualizar la portada de la carpeta. Comprueba la foto y el espacio disponible.";
 "studio.album_logo" = "Logo del álbum";
 "studio.edit_cover" = "Editar portada";
+"studio.trim" = "Recortar logotipo";
+"studio.trim.amount" = "%.0f%% recortado";
+"studio.trim.bottom" = "Borde inferior";
+"studio.trim.left" = "Borde izquierdo";
+"studio.trim.right" = "Borde derecho";
+"studio.trim.top" = "Borde superior";
 "studio.x" = "Enfoque horizontal";
 "studio.y" = "Enfoque vertical";
 
@@ -405,7 +423,7 @@
 "player.speed_pitch.collapsed" = "Contraído";
 "player.speed_pitch.expanded" = "Expandido";
 "player.speed_pitch.follows_speed" = "Sigue la velocidad";
-"player.speed_pitch.keep_song" = "Mantener en esta canción";
+"player.speed_pitch.keep_song" = "Velocidad y tono por canción";
 "player.speed_pitch.off" = "Desactivado";
 "player.speed_pitch.original_pitch" = "Tono original";
 "player.speed_pitch.percent" = "%.0f por ciento";
@@ -471,7 +489,7 @@
 "settings.album.animated_covers.subtitle" = "En la parte superior del álbum si tiene una, unos 5 MB cada una";
 "settings.album.animated_covers.title" = "Portadas animadas";
 "settings.album.apple_music.header" = "Apple Music";
-"settings.album.apple_music.note" = "Se envían el nombre del artista y el título del álbum a Apple Music. Las portadas no se animan en modo de bajo consumo.";
+"settings.album.apple_music.note" = "Apple Music recibe nombres de álbumes y artistas y también puede recibir identificadores de álbumes o pistas. Las portadas animadas en Inicio y Buscar incluyen los álbumes visibles y el primer resultado de búsqueda. Las portadas no se animan en modo de bajo consumo.";
 "settings.album.artist_picture.subtitle" = "Muestra las fotos de los artistas junto a sus nombres.";
 "settings.album.artist_picture.title" = "Foto del artista";
 "settings.album.artwork_background.title" = "Fondo con portada";
@@ -2134,7 +2152,7 @@
 "settings.lyrics.credit.from" = "Letra de %@";
 "settings.lyrics.written_by" = "Escrito por %@";
 "settings.lyrics.delay.format" = "%ld ms";
-"settings.lyrics.delay.title" = "Retardo";
+"settings.lyrics.delay.title" = "Retraso general";
 "settings.lyrics.display.header" = "Pantalla";
 "settings.lyrics.files.header" = "Letras sin conexión e importadas";
 "settings.lyrics.fill_words.subtitle" = "Buscar las palabras ocultas con asteriscos o guiones en otras fuentes activadas";
@@ -2278,8 +2296,8 @@
 "settings.lyrics.sources.header" = "Fuentes";
 "settings.lyrics.sources.row.title" = "Fuentes";
 "settings.lyrics.sources.summary.format" = "%@ +%lu";
-"settings.lyrics.timing.footer" = "Cada línea aparece este tiempo después de la canción, para auriculares Bluetooth que suenan algo retrasados. Se aplica al instante.";
-"settings.lyrics.timing.footer.redesigned" = "Cada línea aparece este tiempo después de la canción, para auriculares Bluetooth que suenan algo retrasados. Sincronizar en el menú de la esquina añade un ajuste por canción y otro por los auriculares usados. Se aplica al instante.";
+"settings.lyrics.timing.footer" = "Muestra la letra más tarde, para auriculares Bluetooth que suenan por detrás de ella. Un retraso personalizado sustituye al general siempre que suena esa salida.";
+"settings.lyrics.timing.footer.redesigned" = "El retraso personalizado sustituye al general cada vez que reproduce esa salida. Sincronizar en el menú de letras añade desplazamientos para la canción y los auriculares.";
 "settings.lyrics.timing.header" = "Sincronización";
 "settings.lyrics.title" = "Letras";
 "settings.lyrics.translation_ai.automatic.header" = "Traducción automática";
@@ -2589,7 +2607,6 @@
 "settings.mod.export_settings.title" = "Exportar configuración";
 "settings.mod.import_settings.title" = "Importar configuración";
 "settings.mod.include_betas.subtitle" = "Ofrecer compilaciones de prueba antes de cada lanzamiento";
-"settings.mod.include_betas.title" = "Incluir betas";
 "settings.mod.keychain.action.clear" = "Vaciar Llavero";
 "settings.mod.keychain.alert.message" = "Elimina las claves de letras y traducción, el ARL de Deezer y el perfil de WireGuard junto con las credenciales del proxy. Se borran los ajustes de WireGuard y proxy. Spotify se reinicia si alguna de las dos conexiones está activa.";
 "settings.mod.keychain.alert.title" = "¿Vaciar Llavero?";
@@ -4159,7 +4176,6 @@
 "settings.stats.a11y.next_month" = "Mes siguiente";
 "settings.stats.a11y.next_week" = "Semana siguiente";
 "settings.stats.a11y.next_year" = "Año siguiente";
-"settings.stats.a11y.no_plays" = "Sin reproducciones en este periodo";
 "settings.stats.a11y.open_chart" = "Abre el gráfico de este periodo";
 "settings.stats.a11y.period" = "Periodo";
 "settings.stats.a11y.preparing_export" = "Preparando exportación";
@@ -5016,3 +5032,386 @@
 "settings.stage.voice_only" = "Solo voz";
 "settings.stage.width" = "Ancho estéreo";
 "settings.stage.you" = "Tú";
+
+/* W3-2 */
+"playback.resume.album" = "Volver al álbum";
+"playback.resume.continue_album" = "Continuar este álbum";
+"playback.resume.episode" = "Volver al episodio";
+"playback.resume.hint" = "Sigue desde donde lo dejaste.";
+"playback.resume.playlist" = "Volver a la playlist";
+"playback.resume.song" = "Volver a la canción";
+"playback.resume.timer.detail" = "Donde pusiste el timer";
+"playback.resume.timer.title" = "Volver a %@";
+"settings.audioeffects.error.stopped" = "Este efecto dejó de funcionar, así que se desactivó. Cambia uno de sus ajustes para probarlo otra vez";
+"settings.audioeffects.library.error.ddc" = "%@ no es un archivo DDC";
+"settings.audioeffects.library.error.file" = "El archivo";
+"settings.audioeffects.library.error.impulse" = "%@ no es una respuesta de impulso";
+"settings.audioeffects.library.error.liveprog" = "%@ no es un script de Liveprog";
+"settings.audioeffects.library.error.read" = "No se pudo leer %@";
+"settings.episode_step.title" = "Retroceder tras una pausa";
+"settings.episode_step.subtitle" = "Los pódcasts y audiolibros retroceden 5 segundos tras una pausa de 5 minutos, 10 tras una hora y 15 tras seis horas. Si un temporizador detuvo un episodio, Retrine ofrece volver adonde lo pusiste, incluso con esto desactivado.";
+"settings.lyrics.delay.custom" = "Retraso personalizado";
+"settings.lyrics.delay.mode" = "Retraso para esta salida";
+"settings.lyrics.delay.mode.general" = "General";
+"settings.lyrics.delay.output" = "Se reproduce en";
+"settings.stats.one" = "Tus reproducciones";
+"settings.vibrations.preview.covered" = "iOS reproduce la háptica musical de esta canción. Activa Controles para sentir un toque";
+"settings.stats.menu" = "Tus reproducciones en los menús";
+"settings.stats.menu.note" = "Mostrar Tus reproducciones en los menús de canciones, artistas y álbumes.";
+"settings.stats.others" = "Reproducciones de otros dispositivos";
+"settings.stats.others.note" = "Comprueba las reproducciones recientes de Spotify como máximo una vez por hora al abrir Estadísticas de escucha. Pueden faltar repeticiones. El tiempo de escucha solo cuenta para canciones que parecen haberse reproducido completas. Estas reproducciones no se exportan.";
+"settings.stats.period.dates" = "Elegir fechas";
+"settings.stats.period.seven" = "Últimos 7 días";
+"settings.stats.period.thirty" = "Últimos 30 días";
+"settings.stats.period.today" = "Hoy";
+"settings.stats.period.year" = "Últimos 365 días";
+"settings.audioeffects.error.curve_memory" = "No hay memoria suficiente para la curva";
+"settings.audioeffects.error.ddc_format" = "No es un archivo ViPER DDC: debe tener filtros para SR_44100 y SR_48000, de cinco números cada uno";
+"settings.audioeffects.error.ddc_memory" = "No hay memoria suficiente para el archivo DDC";
+"settings.audioeffects.error.ddc_read" = "No se pudo leer el archivo DDC";
+"settings.audioeffects.error.ddc_unstable" = "Los filtros del archivo DDC no son estables con ningún signo de su realimentación";
+"settings.audioeffects.error.graphic_format" = "No está en el formato GraphicEQ de AutoEq (\"GraphicEQ: 20 -1.2; 21 -1.1; ...\")";
+"settings.audioeffects.error.impulse_empty" = "La respuesta de impulso está vacía";
+"settings.audioeffects.error.impulse_memory" = "No hay memoria suficiente para la respuesta de impulso";
+"settings.audioeffects.error.impulse_read" = "No se pudo leer la respuesta de impulso: debe ser un archivo WAV o FLAC de 1, 2 o 4 canales";
+"settings.audioeffects.error.impulse_silent" = "La respuesta de impulso está en silencio";
+"settings.audioeffects.error.sample_missing" = "Falta la sección @sample: Liveprog ejecuta el @sample de un script en cada muestra";
+"settings.audioeffects.error.script_memory" = "No hay memoria suficiente para el script";
+"settings.audioeffects.error.script_read" = "No se pudo leer el script";
+"player.sleep_timer.chapter" = "Fin del capítulo";
+"settings.karaoke.note.saved" = "Karaoke usa los resultados guardados la última vez que cantaste esta canción, así que el modelo de voz no necesita ejecutarse.";
+"settings.karaoke.saved.delete" = "¿Eliminar el Karaoke guardado?";
+"settings.karaoke.saved.footer" = "Guarda los resultados del modelo de voz, no el audio. Por encima de 500 MB, se eliminan primero las canciones que llevas más tiempo sin cantar.";
+"settings.karaoke.saved.message" = "El modelo de voz volverá a procesar cada canción la próxima vez que la cantes. Tus canciones en Spotify permanecerán.";
+"settings.karaoke.saved.none" = "Ninguno";
+"settings.karaoke.saved.subtitle" = "Las canciones que ya has cantado empiezan antes y consumen menos batería.";
+"settings.karaoke.saved.title" = "Karaoke guardado";
+"settings.karaoke.status.saved" = "Activado, guardado";
+"settings.stats.chart.by_year" = "Tiempo de escucha por año";
+"settings.stats.first" = "Primera reproducción";
+"settings.stats.from" = "Desde";
+"settings.stats.last" = "Última reproducción";
+"settings.stats.list" = "Lista principal";
+"settings.stats.no_time" = "No hay tiempo de escucha disponible";
+"settings.stats.plays_over_time" = "Reproducciones a lo largo del tiempo";
+"settings.stats.previous" = "Período anterior: %@";
+"settings.stats.ranks" = "Cambios de puesto";
+"settings.stats.ranks.from" = "Disponible a partir del %@.";
+"settings.stats.since" = "El historial empieza el %@.";
+"settings.stats.sort" = "Ordenar por";
+"settings.stats.through" = "Hasta";
+"settings.stats.weekdays" = "Tiempo medio de escucha por día de la semana";
+"sponsorblock.vote_unknown_note" = "No se sabe si el voto ha llegado.";
+
+"settings.mod.update.show_betas" = "Mostrar betas";
+"update.ota.consent" = "La instalación local necesita un certificado raíz de confianza. Guardar un perfil crea un certificado en este dispositivo para HTTPS local. La confianza total afecta a todo el dispositivo. Continúa solo si entiendes este cambio. Para omitir la configuración, comparte el IPA firmado.";
+"update.ota.guide" = "Guárdalo en Archivos y abre el perfil allí. En Ajustes → General → VPN y gestión de dispositivos, instala solo “%@”. En General → Información → Ajustes de confianza de certificados, activa la confianza total para ese nombre. Vuelve aquí y comprueba la confianza. Elimina el perfil cuando ya no lo necesites.";
+"update.ota.install" = "Comprobar confianza y solicitar instalación";
+"update.ota.ready" = "Tu IPA está firmado. Solicita la instalación mediante un servidor HTTPS temporal en este dispositivo o comparte el archivo.";
+"update.ota.requested" = "Solicitud enviada, sin confirmar. Mantén esta pantalla abierta durante la transferencia. Comprueba la pantalla de inicio para ver la instalación. Listo detiene el uso compartido local.";
+"update.ota.setup" = "Guardar perfil de confianza";
+"update.ota.share" = "Compartir IPA firmado";
+"update.ota.unavailable" = "La instalación local no está disponible o la solicitud caducó. Comprueba la pantalla de inicio antes de reintentar o comparte el IPA firmado.";
+"updater.add" = "Añadir certificado";
+"updater.adhoc" = "Ad Hoc";
+"updater.beta" = "Beta";
+"updater.bundle" = "ID de paquete";
+"updater.cancelling" = "Cancelando…";
+"updater.certificate" = "Certificado de firma";
+"updater.cleanup_error" = "No se pudieron borrar los archivos temporales. Reinicia Retrine para intentarlo de nuevo.";
+"updater.copy" = "Cambiar el ID de paquete instala una segunda copia.";
+"updater.details" = "%@ · Caduca %@\nID de paquete: %@";
+"updater.development" = "Development";
+"updater.enterprise" = "Enterprise";
+"updater.expired" = "El certificado de firma o el perfil ha caducado.";
+"updater.files" = "Elige un archivo .p12 y su .mobileprovision";
+"updater.import_error" = "Comprueba la contraseña del .p12 y elige un perfil válido que coincida.";
+"updater.importing" = "Comprobando certificado…";
+"updater.inspect" = "Comprobando Spotify…";
+"updater.install" = "Desliza para instalar";
+"updater.installed" = "Instalado (%@)";
+"updater.invalid" = "Usa un ID con puntos como com.example.app. Solo se permiten letras, números y guiones en cada parte.";
+"updater.ipa_error" = "Elige un .ipa de Spotify legible y descifrado.";
+"updater.mismatch" = "Este ID de paquete no coincide con el perfil anterior.";
+"updater.no_release" = "Comprueba las versiones primero";
+"updater.package_error" = "No se pudo abrir el IPA firmado. Comprueba el espacio libre e inténtalo de nuevo.";
+"updater.packaging" = "Empaquetando Retrine…";
+"updater.password" = "Contraseña del certificado";
+"updater.pick_ipa" = "Elegir un .ipa de Spotify descifrado";
+"updater.preparing" = "Preparando Retrine…";
+"updater.ready" = "IPA firmado listo";
+"updater.reinstall" = "Desliza para reinstalar";
+"updater.release" = "Versión de Retrine";
+"updater.remove" = "Eliminar certificado seleccionado";
+"updater.remove_error" = "No se pudo eliminar el certificado.";
+"updater.removing" = "Eliminando certificado…";
+"updater.sign_error" = "Error al firmar. Comprueba el certificado, el perfil y el ID de paquete.";
+"updater.signing" = "Firmando Retrine…";
+"updater.space" = "No se pudo preparar el almacenamiento temporal. Comprueba el espacio libre.";
+"updater.spotify" = "Versión de Spotify";
+"updater.stable" = "Estable";
+"updater.stage_error" = "No se pudo preparar esta versión. Comprueba la conexión y el espacio libre, o prueba otra versión.";
+"updater.store" = "App Store";
+"updater.store_error" = "Los perfiles de App Store no se pueden instalar directamente.";
+"updater.widgets" = "Este perfil instala Retrine sin widgets.";
+"updater.continue" = "Continuar sin estas funciones";
+"updater.no_spotify_widget" = "Esta instalación no incluirá el widget de Spotify.";
+"updater.omitted" = "Extensiones no incluidas: %@";
+
+"settings.dj.retrine.a_few_sets_for_christmas_and_halloween_close_to_the_day_automatic_waits_until_you_play_or_ask_for_such_songs" = "Algunos sets de Navidad y Halloween, cerca de la fecha. Automático espera a que pongas o pidas canciones así.";
+
+"settings.dj.retrine.add_an_artist" = "Añadir un artista";
+
+"settings.dj.retrine.added_to_the_queue" = "Añadido a la cola";
+
+"settings.dj.retrine.an_ai_can_put_each_introduction_in_new_words_if_you_choose_one_with_your_own_key_it_gets_the_song_the_artist_and_why_they_were_picked" = "Una IA puede decir cada presentación con otras palabras. Si eliges una con tu propia clave, recibe la canción, el artista y por qué se eligieron.";
+
+"settings.dj.retrine.back_to_name" = "Volver a «{name}»";
+
+"settings.dj.retrine.because_you_liked_seed" = "Porque te gustó {seed}";
+
+"settings.dj.retrine.because_you_queued_seed" = "Porque pusiste {seed} en la cola";
+
+"settings.dj.retrine.calm_songs" = "Canciones tranquilas";
+
+"settings.dj.retrine.christmas" = "Navidad";
+
+"settings.dj.retrine.christmas_music" = "Música de Navidad";
+
+"settings.dj.retrine.classical_music" = "Música clásica";
+
+"settings.dj.retrine.close_to_request" = "En la línea de {request}";
+
+"settings.dj.retrine.close_to_what_you_asked_for" = "Parecido a lo que pediste";
+
+"settings.dj.retrine.continue_when_your_music_ends" = "Continuar cuando termine tu música";
+
+"settings.dj.retrine.dark_songs" = "Canciones oscuras";
+
+"settings.dj.retrine.did_you_hear_these_genre_songs_in_year" = "¿Escuchaste estas canciones de {genre} en {year}?";
+
+"settings.dj.retrine.dj_s_words" = "Palabras del DJ";
+
+"settings.dj.retrine.do_you_remember_these" = "¿Te acuerdas de estas?";
+
+"settings.dj.retrine.energetic_songs" = "Canciones con energía";
+
+"settings.dj.retrine.fast_songs" = "Canciones rápidas";
+
+"settings.dj.retrine.finding_out_what_you_re_in_the_mood_for" = "Buscando lo que te apetece escuchar";
+
+"settings.dj.retrine.forget_everything" = "Olvidar todo";
+
+"settings.dj.retrine.forget_everything_confirm" = "¿Olvidar todo?";
+
+"settings.dj.retrine.forget_this" = "Olvidar esto";
+
+"settings.dj.retrine.from_your_liked_songs" = "De «Canciones que te gustan»";
+
+"settings.dj.retrine.genre_songs" = "Canciones de {genre}";
+
+"settings.dj.retrine.good_pick_seed_let_s_stay_with_that" = "Buena elección, {seed}. Sigamos por ahí.";
+
+"settings.dj.retrine.halloween" = "Halloween";
+
+"settings.dj.retrine.halloween_is_close_so_here_are_some_songs_for_it" = "Halloween está cerca, así que aquí van unas canciones.";
+
+"settings.dj.retrine.halloween_music" = "Música de Halloween";
+
+"settings.dj.retrine.happy_songs" = "Canciones alegres";
+
+"settings.dj.retrine.hello_name_this_is_retrine_your_dj_nice_of_you_to_stop_by" = "Hola {name}, te habla Retrine, tu DJ. Gracias por pasarte.";
+
+"settings.dj.retrine.here_are_some_of_the_best_genre_songs_of_year" = "Aquí van algunas de las mejores canciones de {genre} de {year}.";
+
+"settings.dj.retrine.here_are_some_of_your_liked_songs" = "Aquí tienes algunas canciones que te gustan.";
+
+"settings.dj.retrine.here_are_some_songs_you_used_to_play_a_lot" = "Aquí tienes canciones que antes escuchabas mucho.";
+
+"settings.dj.retrine.here_s_more_that_goes_with_request" = "Aquí tienes más que va con {request}.";
+
+"settings.dj.retrine.here_s_something_for_right_now" = "Aquí tienes algo para ahora mismo.";
+
+"settings.dj.retrine.hey_name_it_s_retrine_your_dj_good_to_have_you_here" = "Hola {name}, soy Retrine, tu DJ. Qué bien tenerte aquí.";
+
+"settings.dj.retrine.hi_name_i_m_retrine_your_dj_glad_you_re_here" = "Buenas, {name}, soy Retrine, tu DJ. Me alegra que estés aquí.";
+
+"settings.dj.retrine.holiday_music" = "Música de fiestas";
+
+"settings.dj.retrine.how_about_some_christmas_songs" = "¿Qué tal unas canciones de Navidad?";
+
+"settings.dj.retrine.how_about_some_halloween_music" = "¿Qué tal música de Halloween?";
+
+"settings.dj.retrine.i_played_you_this_first_one_before_after_it_songs_you_know" = "La primera ya te la puse antes. Después, canciones que conoces.";
+
+"settings.dj.retrine.i_saw_you_liked_seed_here_s_more_of_that" = "Vi que te gustó {seed}. Aquí va más música así.";
+
+"settings.dj.retrine.in_the_dj_s_own_sets_a_song_with_a_long_intro_starts_a_few_seconds_before_the_singing_not_with_crossfade_on" = "En los sets que elige el DJ, una canción con una intro larga empieza unos segundos antes de la voz. No con Fundido entre canciones activado.";
+
+"settings.dj.retrine.it_adds_a_playlist_with_lu_songs_to_your_library" = "Añade una playlist con %lu canciones a tu biblioteca.";
+
+"settings.dj.retrine.it_s_december_so_here_s_some_christmas_music" = "Es diciembre, así que aquí va música de Navidad.";
+
+"settings.dj.retrine.latin_songs" = "Canciones latinas";
+
+"settings.dj.retrine.learn_from_what_i_play" = "Aprender de lo que escucho";
+
+"settings.dj.retrine.leave_it_empty_and_the_dj_uses_no_name" = "Déjalo vacío y el DJ no usará ningún nombre.";
+
+"settings.dj.retrine.leave_out" = "Dejar fuera";
+
+"settings.dj.retrine.less_often" = "Menos a menudo";
+
+"settings.dj.retrine.let_s_go_back_to_songs_you_played_a_lot_before" = "Volvamos a canciones que antes escuchabas mucho.";
+
+"settings.dj.retrine.let_s_look_back_at_the_genre_songs_of_year" = "Repasemos las canciones de {genre} de {year}.";
+
+"settings.dj.retrine.let_s_play_some_songs_you_liked" = "Pongamos algunas canciones que marcaste con Me gusta.";
+
+"settings.dj.retrine.let_s_put_on_some_christmas_music" = "Pongamos música de Navidad.";
+
+"settings.dj.retrine.let_s_put_on_some_halloween_music" = "Pongamos música de Halloween.";
+
+"settings.dj.retrine.let_s_start_with_one_i_played_you_before" = "Empecemos con una que ya te puse antes.";
+
+"settings.dj.retrine.let_the_dj_decide" = "Que decida el DJ";
+
+"settings.dj.retrine.let_the_dj_pick_it_again" = "Dejar que el DJ la elija de nuevo";
+
+"settings.dj.retrine.liked_songs" = "Canciones que te gustan";
+
+"settings.dj.retrine.more_often" = "Más a menudo";
+
+"settings.dj.retrine.more_songs_close_to_what_you_asked_for" = "Más canciones parecidas a lo que pediste.";
+
+"settings.dj.retrine.new_music" = "Música nueva";
+
+"settings.dj.retrine.no_holiday_music" = "Sin música de fiestas";
+
+"settings.dj.retrine.no_preference" = "Sin preferencia";
+
+"settings.dj.retrine.one_from_an_earlier_set_first_then_songs_you_know" = "Primero una de una sesión anterior y luego canciones que conoces.";
+
+"settings.dj.retrine.picked_for_right_now" = "Elegido para ahora mismo";
+
+"settings.dj.retrine.press_play_to_try_again" = "Pulsa reproducir para volver a intentarlo";
+
+"settings.dj.retrine.radios" = "Radios";
+
+"settings.dj.retrine.ready_made" = "Ya preparadas";
+
+"settings.dj.retrine.refuse" = "Esta canción no";
+
+"settings.dj.retrine.retrine_here_your_dj_great_to_have_you_along_name" = "Aquí Retrine, tu DJ. Qué bien que me acompañes, {name}.";
+
+"settings.dj.retrine.romantic_songs" = "Canciones románticas";
+
+"settings.dj.retrine.sad_songs" = "Canciones tristes";
+
+"settings.dj.retrine.save_as_playlist" = "Guardar como playlist";
+
+"settings.dj.retrine.save_this_set_as_a_playlist" = "¿Guardar esta sesión como playlist?";
+
+"settings.dj.retrine.saved_to_your_library" = "Guardada en tu biblioteca";
+
+"settings.dj.retrine.shown_while_retrine_dj_is_on" = "Se muestra mientras Retrine DJ está activado";
+
+"settings.dj.retrine.since_you_liked_seed_try_these" = "Como te gustó {seed}, prueba con estas.";
+
+"settings.dj.retrine.slow_songs" = "Canciones lentas";
+
+"settings.dj.retrine.songs_at_a_medium_tempo" = "Canciones de tempo medio";
+
+"settings.dj.retrine.songs_liked_or_added_to_a_playlist_lu" = "Canciones marcadas con me gusta o añadidas a una playlist: %lu";
+
+"settings.dj.retrine.songs_played_lu_skipped_lu" = "Canciones reproducidas: %lu, saltadas: %lu";
+
+"settings.dj.retrine.songs_the_dj_no_longer_picks" = "Canciones que el DJ ya no elige";
+
+"settings.dj.retrine.songs_you_used_to_play_a_lot" = "Canciones que antes escuchabas mucho";
+
+"settings.dj.retrine.songs_you_ve_heard_before" = "Canciones que ya has escuchado";
+
+"settings.dj.retrine.spotify_did_not_make_the_playlist" = "Spotify no creó la playlist";
+
+"settings.dj.retrine.spotify_is_not_playing_this_song_right_now" = "Spotify no está reproduciendo esta canción ahora";
+
+"settings.dj.retrine.start_near_the_singing" = "Empezar cerca de la voz";
+
+"settings.dj.retrine.staying_close_to_request" = "Seguimos en la misma línea: {request}.";
+
+"settings.dj.retrine.stop_after_this_set" = "Parar después de esta sesión";
+
+"settings.dj.retrine.tap_one_to_change_it" = "Toca un elemento para cambiarlo.";
+
+"settings.dj.retrine.that_was_seed_and_these_go_well_with_it" = "Eso fue {seed}, y estas canciones le van bien.";
+
+"settings.dj.retrine.that_was_seed_here_s_more_like_it" = "Eso fue {seed}. Aquí tienes más de ese estilo.";
+
+"settings.dj.retrine.the_best_genre_songs_of_year" = "Las mejores canciones de {genre} de {year}";
+
+"settings.dj.retrine.the_best_of_the_year" = "Lo mejor del año";
+
+"settings.dj.retrine.the_dj_goes_on" = "El DJ sigue";
+
+"settings.dj.retrine.the_dj_goes_on_when_a_song_plays_again" = "El DJ seguirá cuando vuelva a sonar una canción";
+
+"settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "El DJ te saluda con él de vez en cuando. Se queda en este iPhone.";
+
+"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "El DJ aprende de las canciones que terminas, saltas, marcas con me gusta, ocultas o añades a una playlist. Aprende sus artistas, géneros, estados de ánimo y tempos. Esto se queda en este iPhone. Si lo desactivas, el DJ sigue usando lo que aprendió antes.";
+
+"settings.dj.retrine.the_dj_stops_after_it" = "Después, el DJ se detiene";
+
+"settings.dj.retrine.these_genre_songs_stood_out_in_year" = "Estas canciones de {genre} destacaron en {year}.";
+
+"settings.dj.retrine.these_go_well_with_what_you_asked_for" = "Estas van bien con lo que pediste.";
+
+"settings.dj.retrine.this_deletes_what_the_dj_learned_and_what_you_told_it_this_cannot_be_undone" = "Esto borra lo que aprendió el DJ y lo que le dijiste. No se puede deshacer.";
+
+"settings.dj.retrine.this_is_the_last_set" = "Esta es la última sesión";
+
+"settings.dj.retrine.this_one_fits_the_moment" = "Esto va bien con el momento.";
+
+"settings.dj.retrine.time_for_a_few_christmas_songs" = "Es hora de unas canciones de Navidad.";
+
+"settings.dj.retrine.time_for_a_few_halloween_songs" = "Es hora de unas canciones de Halloween.";
+
+"settings.dj.retrine.unknown_song" = "Canción desconocida";
+
+"settings.dj.retrine.what_it_thinks_you_like_and_why" = "Lo que cree que te gusta, y por qué";
+
+"settings.dj.retrine.what_the_dj_learned" = "Lo que aprendió el DJ";
+
+"settings.dj.retrine.what_you_told_the_dj" = "Lo que le dijiste al DJ";
+
+"settings.dj.retrine.when_an_album_or_playlist_is_over_the_dj_plays_songs_like_it_in_place_of_spotify_s_autoplay_it_stays_out_if_autoplay_is_off_in_spotify_in_a_jam_while_a_sleep_timer_runs_and_with_crossfade_on" = "Cuando termina un álbum o una playlist, el DJ pone canciones parecidas en lugar del Autoplay de Spotify. No entra si Autoplay está desactivado en Spotify, en una Jam, mientras hay un temporizador de sueño activo ni con Fundido entre canciones activado.";
+
+"settings.dj.retrine.you_can_turn_it_on_again_in_the_dj_s_settings" = "Puedes volver a activarla en los ajustes del DJ";
+
+"settings.dj.retrine.you_chose_seed_and_these_go_well_with_it" = "Elegiste {seed}, y estas canciones le van bien.";
+
+"settings.dj.retrine.you_have_no_liked_songs_yet" = "Aún no tienes «Canciones que te gustan»";
+
+"settings.dj.retrine.you_heard_this_first_one_from_me_before_the_rest_you_know" = "La primera ya la escuchaste conmigo. Las demás las conoces.";
+
+"settings.dj.retrine.you_hid_these_songs_or_tapped_the_x_on_them_the_dj_still_plays_one_when_you_ask_for_the_song_or_its_album_tap_one_to_change_it" = "Ocultaste estas canciones o tocaste la X en ellas. El DJ sigue poniendo una cuando pides la canción o su álbum. Toca una para cambiarlo.";
+
+"settings.dj.retrine.you_just_heard_seed_let_s_stay_with_that_sound" = "Acabas de escuchar {seed}. Sigamos con ese sonido.";
+
+"settings.dj.retrine.you_liked_all_of_these" = "Todas estas las marcaste con Me gusta.";
+
+"settings.dj.retrine.you_liked_seed_so_here_s_more_like_it" = "Te gustó {seed}, así que aquí va más música parecida.";
+
+"settings.dj.retrine.you_put_on_seed_so_here_s_more_like_it" = "Pusiste {seed}, así que aquí va más música parecida.";
+
+"settings.dj.retrine.you_seem_to_like" = "Parece que te gusta";
+
+"settings.dj.retrine.you_seem_to_like_less" = "Parece que te gusta menos";
+
+"settings.dj.retrine.your_choices_go_before_what_the_dj_learns_an_artist_you_leave_out_plays_only_when_you_ask_for_that_artist" = "Lo que eliges va antes que lo que aprende el DJ. Un artista que dejas fuera solo suena cuando pides a ese artista.";
+
+"settings.dj.retrine.your_daylist" = "Tu daylist";
+
+"settings.dj.retrine.your_mixes" = "Tus mixes";
+
+"settings.dj.retrine.your_name" = "Tu nombre";

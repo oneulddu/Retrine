@@ -281,5 +281,6 @@ SDK=$(xcrun --sdk macosx --show-sdk-path)
 xcrun clang -target "$(uname -m)-apple-ios17.0-macabi" -fobjc-arc -isysroot "$SDK" \
     -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" -I"$OUT" -I"$SRC" \
     "$HERE/video-podcast-check.m" "$OUT/vp-controls.m" "$OUT/vp-artwork.m" "$SRC/Core/SGViewTree.m" \
+    -include Diagnostics/SGPlayerLayout.h "$SRC/Diagnostics/SGPlayerLayout.m" "$SRC/Core/SGDataRoot.m" \
     -framework UIKit -framework Foundation -framework QuartzCore -framework CoreGraphics -o "$OUT/check"
 "$OUT/check"

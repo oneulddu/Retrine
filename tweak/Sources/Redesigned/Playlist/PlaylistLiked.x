@@ -192,6 +192,7 @@ UIImage *SGRPlaylistArtistPhoto(UIView *root, UIView *layout) {
     if (!artist) return likedArtwork(layout);
     if (!sPhotos) {
         sPhotos = [NSCache new];
+        sPhotos.countLimit = 8;
         sPhotosAsked = [NSMutableSet set];
         sPhotosFailed = [NSMutableDictionary dictionary];
     }
@@ -219,7 +220,9 @@ static const CGFloat kCoverRoom = 215, kCoverRoomWidth = 402, kArtistRoom = 26;
 
 static CGFloat coverRoom(void) {
     CGSize screen = UIScreen.mainScreen.bounds.size;
-    return kCoverRoom + SGRPlaylistSquareSide(MIN(screen.width, screen.height)) - SGRPlaylistSquareSide(kCoverRoomWidth);
+    CGFloat width = MIN(screen.width, screen.height), room = kCoverRoom - SGRSpotifyCoverSide(kCoverRoomWidth);
+    if (SGRPageFullCover(SGRKeyPlaylistFullCover)) return room + SGRSpotifyCoverSide(width);
+    return room + SGRSquareCoverSide(width) + SGRSquareCoverTop(width) - 68;
 }
 
 static CGFloat roomierHeight(id controller, CGFloat height) {
@@ -237,37 +240,40 @@ static CGFloat localHeaderHeight(id self, SEL _cmd) {
     return isImpl(object_getClass(self), kLocalImpl) ? roomierHeight(self, height) : height;
 }
 
-// Swift also builds fixed constraints without asking headerHeight. A constraint already raised
-// matches neither the content's old height nor that height plus the find bar's.
+// Fixed constraints can survive a fresh header count when the description arrives or disappears.
 static void addRoom(UIView *view, CGFloat height, CGFloat bar, CGFloat room, BOOL sideways) {
-    static char kUpright;
+    static char kAccessory, kApplied;
     for (NSLayoutConstraint *c in view.constraints) {
         if (c.firstAttribute != NSLayoutAttributeHeight || c.secondItem) continue;
         CGFloat upright = c.constant;
-        NSNumber *saved = objc_getAssociatedObject(c, &kUpright);
-        if (saved && fabs(c.constant - SGRSidewaysHeaderHeight() - saved.doubleValue) < 0.5)
-            upright = height + room + saved.doubleValue;
+        NSNumber *applied = objc_getAssociatedObject(c, &kApplied);
+        if (applied && fabs(c.constant - applied.doubleValue) < 0.5)
+            upright = height + room + [objc_getAssociatedObject(c, &kAccessory) doubleValue];
         else if (fabs(upright - height) < 0.5 || fabs(upright - (height + bar)) < 0.5) upright += room;
         else if (!sideways || (fabs(upright - height - room) >= 0.5 && fabs(upright - height - room - bar) >= 0.5)) continue;
         CGFloat accessory = upright - height - room;
         CGFloat target = sideways ? SGRSidewaysHeaderHeight() + accessory : upright;
         if (fabs(c.constant - target) < 0.5) continue;
-        objc_setAssociatedObject(c, &kUpright, sideways ? @(accessory) : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(c, &kAccessory, @(accessory), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(c, &kApplied, @(target), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         c.constant = target;
+    }
+}
+
+void SGRPlaylistRaiseFixed(UIView *layout, CGFloat height, CGFloat bar, CGFloat room) {
+    BOOL sideways = SGRSideways(layout);
+    addRoom(layout, height, bar, room, sideways);
+    for (UIView *v = layout.superview; v; v = v.superview) {
+        if (!SGClassNamed(v.class, @"HeaderLayout")) continue;
+        addRoom(v, height, bar, room, sideways);
+        break;
     }
 }
 
 BOOL SGRPlaylistLikedFit(id controller, UIView *layout, CGFloat bar) {
     NSNumber *base = objc_getAssociatedObject(controller, &kBaseHeight);
     if (!base) return NO;
-    CGFloat room = coverRoom();
-    BOOL sideways = SGRSideways(layout);
-    addRoom(layout, base.doubleValue, bar, room, sideways);
-    for (UIView *v = layout.superview; v; v = v.superview) {
-        if (!SGClassNamed(v.class, @"HeaderLayout")) continue;
-        addRoom(v, base.doubleValue, bar, room, sideways);
-        break;
-    }
+    SGRPlaylistRaiseFixed(layout, base.doubleValue, bar, coverRoom());
     return YES;
 }
 

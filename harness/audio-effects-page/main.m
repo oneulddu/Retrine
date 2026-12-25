@@ -11,7 +11,8 @@
 // Actions: scroll=<y>, section=<n> (that card at the top), toggle=<n> (flips card n's switch the way a tap
 // does), drag=<band>:<gain> (the equalizer's band mid-drag, the bubble up), release (lets it go),
 // preset=<i>, reset=eq, select=<section>.<row> (a tap on a row of the page on top), push=convolver|ddc|
-// liveprog|geq|headphones, output=<uid>:<name> (audio going to that output, as a route change hands it over),
+// liveprog|geq|headphones|presets, output=<uid>:<name> (audio going to that output, as a route change hands it over),
+// outputpreset=<name> (a user preset kept for the current output),
 // import=<name> (a file of that name picked in the document picker), paste=<text> (the
 // GraphicEQ editor's Paste with that on the clipboard), slide=<section>.<row>:<value> (a slider dragged
 // there), swipe=<section>.<row>:<n> and band=<band>:<n> (VoiceOver's swipe on a slider or an equalizer band,
@@ -76,6 +77,10 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
             if ([key hasPrefix:@"spotifyglass.dsp"]) [store removeObjectForKey:key];
         }
         [store removeObjectForKey:SGKeyDSPUserPresets];
+        [store removeObjectForKey:SGKeyDSPOutputs];
+        [store removeObjectForKey:SGKeyDSPOutputFollowed];
+        [store removeObjectForKey:SGKeyDSPOutputOwn];
+        [store removeObjectForKey:SGKeyDSPOutputBaseline];
     }
     if ([args containsObject:@"master"]) SGDSPSetSwitch(SGKeyDSP, YES);
     if ([args containsObject:@"allon"]) for (NSString *key in SGDSPEffectSwitches()) SGDSPSetSwitch(key, YES);
@@ -83,6 +88,7 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
     for (SGDSPFileKind kind = SGDSPFileImpulseResponse; kind <= SGDSPFileLiveprog; ++kind) SGHarnessSeedLibrary(kind);
 
     self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+    self.window.traitOverrides.displayScale = 2;
     // sheet=<scenario>: the page as the player's ⋯ opens it, a run of its own (sheet.m).
     for (NSString *arg in args) {
         if (![arg hasPrefix:@"sheet="]) continue;
@@ -193,6 +199,41 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
             UITableViewCell *none = [headphones tableView:headphoneTable cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:3]];
             HARNESS_CHECK(((none.accessibilityTraits & UIAccessibilityTraitSelected) != 0) == [correction[3] boolValue]);
         }
+        SGAutoEqOutputChanged(@"fixture-speaker", @"Speaker");
+        SGDSPSetString(SGKeyDSPGraphicEqNodes, @"GraphicEQ: 100 1;");
+        UITableViewController *editor = (UITableViewController *)SGDSPGraphicEqPage();
+        [editor loadViewIfNeeded];
+        UITableView *eq = editor.tableView;
+        UITableViewCell *textCell = [eq.dataSource tableView:eq cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:1]];
+        NSMutableArray<UITextView *> *texts = [NSMutableArray array];
+        findViews(textCell, UITextView.class, texts);
+        HARNESS_CHECK([texts.firstObject.text isEqual:@"GraphicEQ: 100 1;"]);
+        SGAutoEqOutputChanged(@"fixture-headphones", @"Headphones");
+        SGAutoEqRememberOutput(YES);
+        SGAutoEqApplyText(@"fixture/pick", @"GraphicEQ: 200 -2;");
+        HARNESS_CHECK([texts.firstObject.text isEqual:@"GraphicEQ: 200 -2;"]);
+        texts.firstObject.text = @"GraphicEQ: 300 3;";
+        SGAutoEqOutputChanged(@"fixture-speaker", @"Speaker");
+        HARNESS_CHECK([texts.firstObject.text isEqual:@"GraphicEQ: 300 3;"]);
+        SGDSPSaveUserPreset(@"B");
+        SGDSPSaveUserPreset(@"C");
+        UITableViewController *presets = (UITableViewController *)SGDSPPresetsPage();
+        [presets beginAppearanceTransition:YES animated:NO];
+        [presets endAppearanceTransition];
+        UITableView *list = presets.tableView;
+        HARNESS_CHECK([list numberOfRowsInSection:1] == 2);
+        NSIndexPath *first = [NSIndexPath indexPathForRow:0 inSection:1];
+        UISwipeActionsConfiguration *swipe = [list.delegate tableView:list trailingSwipeActionsConfigurationForRowAtIndexPath:first];
+        SGDSPSaveUserPreset(@"A");
+        SGAutoEqOutputChanged(@"fixture-headphones", @"Headphones");
+        HARNESS_CHECK([list numberOfRowsInSection:1] == 3);
+        UIContextualAction *remove = swipe.actions.firstObject;
+        HARNESS_CHECK(remove);
+        __block BOOL deleted = NO;
+        remove.handler(remove, list, ^(BOOL done) { deleted = done; });
+        HARNESS_CHECK(deleted && [list numberOfRowsInSection:1] == 2 && [SGDSPUserPresetNames() isEqual:(@[@"A", @"C"])]);
+        [presets beginAppearanceTransition:NO animated:NO];
+        [presets endAppearanceTransition];
         NSLog(@"[harness] slider labels, library selection/errors and headphone selection passed");
         exit(0);
     }
@@ -233,12 +274,15 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
         NSDictionary<NSString *, NSNumber *> *kinds = @{@"convolver": @(SGDSPFileImpulseResponse), @"ddc": @(SGDSPFileDDC), @"liveprog": @(SGDSPFileLiveprog)};
         UIViewController *page = kinds[value] ? SGDSPLibraryPage(kinds[value].integerValue)
                                : [value isEqualToString:@"reference"] ? [self referencePage]
+                               : [value isEqualToString:@"presets"] ? SGDSPPresetsPage()
                                : [value isEqualToString:@"headphones"] ? SGDSPHeadphonesPage() : SGDSPGraphicEqPage();
         [self.nav pushViewController:page animated:NO];
     } else if ([verb isEqualToString:@"output"]) {
         // output=<uid>:<name>, audio going to that output the way AudioEffects.x hands a route change over.
         NSRange colon = [value rangeOfString:@":"];
         SGAutoEqOutputChanged([value substringToIndex:colon.location], [value substringFromIndex:NSMaxRange(colon)]);
+    } else if ([verb isEqualToString:@"outputpreset"]) {
+        SGAutoEqSetOutputPreset(value);
     } else if ([verb isEqualToString:@"remember"]) {
         // remember: Headphones' Use for <output> switched on for the output playing now.
         SGAutoEqRememberOutput(YES);

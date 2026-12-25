@@ -119,7 +119,9 @@ static void sendVote(SGSponsorBlockSegment *segment, SGSponsorBlockVote type, NS
             }
             if (!current(segment.episode, server)) return;
             if (problem) {
-                showResult(answered ? SGL(@"sponsorblock.vote_refused", @"Vote refused") : SGL(@"sponsorblock.vote_unknown", @"Vote not confirmed"), problem);
+                if (answered) showResult(SGL(@"sponsorblock.vote_refused", @"Vote refused"), problem);
+                else showResult(SGL(@"sponsorblock.vote_unknown", @"Vote not confirmed"), [NSString stringWithFormat:@"%@\n\n%@",
+                    SGL(@"sponsorblock.vote_unknown_note", @"It is not known whether the vote arrived."), problem]);
                 return;
             }
             showResult(SGL(@"sponsorblock.vote_sent", @"Vote sent"), nil);
@@ -179,11 +181,13 @@ BOOL SGSponsorBlockShowToast(SGSponsorBlockSegment *segment, NSString *message, 
     UILabel *label = [UILabel new];
     label.text = message;
     label.textColor = UIColor.whiteColor;
-    label.font = [UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline];
-    label.adjustsFontForContentSizeCategory = YES;
-    label.numberOfLines = 2;
+    CGFloat size = MIN([UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline].pointSize, 21);
+    label.font = [UIFont systemFontOfSize:size weight:UIFontWeightMedium];
+    label.numberOfLines = 0;
     UIButton *actionButton = [UIButton buttonWithType:UIButtonTypeSystem];
     [actionButton setTitle:buttonTitle forState:UIControlStateNormal];
+    actionButton.titleLabel.font = [UIFont systemFontOfSize:size weight:UIFontWeightBold];
+    actionButton.titleLabel.numberOfLines = 0;
     actionButton.tintColor = SGGreen();
     UIButton *voteButton = [UIButton buttonWithType:UIButtonTypeSystem];
     [voteButton setImage:[UIImage systemImageNamed:@"hand.thumbsup"] forState:UIControlStateNormal];
@@ -201,12 +205,13 @@ BOOL SGSponsorBlockShowToast(SGSponsorBlockSegment *segment, NSString *message, 
         SGSponsorBlockShowVote(segment);
     }] forControlEvents:UIControlEventTouchUpInside];
     CGFloat width = parent.bounds.size.width - 32;
-    CGFloat buttonWidth = MAX(56, [actionButton sizeThatFits:CGSizeZero].width + 20);
+    CGFloat buttonWidth = MIN(width / 2, MAX(56, [actionButton sizeThatFits:CGSizeZero].width + 20));
     CGFloat labelWidth = width - buttonWidth - 44 - 28;
-    CGFloat height = MAX(44, [label sizeThatFits:CGSizeMake(labelWidth, CGFLOAT_MAX)].height + 16);
+    CGFloat height = MAX(44, MAX([label sizeThatFits:CGSizeMake(labelWidth, CGFLOAT_MAX)].height,
+                                 [actionButton sizeThatFits:CGSizeMake(buttonWidth, CGFLOAT_MAX)].height) + 16);
     toast.frame = CGRectMake(16, parent.safeAreaInsets.top + 10, width, height);
     toast.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleBottomMargin;
-    SGShapeGlass(toast, height / 2, YES);
+    SGShapeGlass(toast, MIN(24, height / 2), height <= 48);
     label.frame = CGRectMake(14, 0, labelWidth, height);
     voteButton.frame = CGRectMake(width - buttonWidth - 50, 0, 44, height);
     actionButton.frame = CGRectMake(width - buttonWidth - 6, 0, buttonWidth, height);
@@ -495,7 +500,7 @@ typedef NS_ENUM(NSInteger, SGEditorRow) { SGRowStart, SGRowEnd, SGRowCategory, S
     NSUInteger load = ++_load;
     SGSponsorBlockFetchSegments(_episode, [NSSet setWithArray:SGSponsorBlockCategories()], YES, ^(NSArray<SGSponsorBlockSegment *> *segments) {
         SGSponsorBlockEditorPage *page = weakSelf;
-        if (!page || page->_load != load) return;
+        if (!page || page->_load != load || (!segments && page->_segments.count)) return;
         page->_segments = segments;
         page->_segmentsNote = !segments ? SGL(@"sponsorblock.load_error", @"Segments could not be loaded.") : segments.count ? nil : SGL(@"sponsorblock.empty", @"No segments for this episode yet.");
         page->_timeline.segments = segments;
@@ -656,7 +661,12 @@ typedef NS_ENUM(NSInteger, SGEditorRow) { SGRowStart, SGRowEnd, SGRowCategory, S
         [page showTime:value title:title on:weakCell];
         [page stored];
         NSUInteger submit = [page.draftRows indexOfObject:@(SGRowSubmit)];
-        [page.tableView reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:submit inSection:SGEditorDraft]] withRowAnimation:UITableViewRowAnimationNone];
+        NSMutableArray *rows = [NSMutableArray arrayWithObject:[NSIndexPath indexPathForRow:submit inSection:SGEditorDraft]];
+        if (page->_drafts.count > 1) {
+            NSUInteger index = [[page->_drafts valueForKey:@"identifier"] indexOfObject:page->_draft.identifier];
+            if (index != NSNotFound) [rows addObject:[NSIndexPath indexPathForRow:index inSection:SGEditorDrafts]];
+        }
+        [page.tableView reloadRowsAtIndexPaths:rows withRowAnimation:UITableViewRowAnimationNone];
     }] forControlEvents:UIControlEventValueChanged];
 
     CGFloat height = MAX(now.bounds.size.height, stepper.bounds.size.height);

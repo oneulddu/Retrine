@@ -1,5 +1,7 @@
 #import "Core/SGCore.h"
 #import "SGRSideways.h"
+#import "SGRWide.h"
+#import "SGRRestyle.h"
 #import "SGRHeaderInfo.h"
 #import "SGRTokens.h"
 #import <objc/runtime.h>
@@ -23,13 +25,29 @@ BOOL SGRSidewaysWidth(CGFloat width) {
 }
 
 BOOL SGRSideways(UIView *view) {
+    if (SGRWideBothWays(view.window.bounds.size)) return NO;
     return SGRSidewaysWidth(view.bounds.size.width);
 }
 
 UIEdgeInsets SGRSideInsets(UIView *view) {
     // The window's: a page that turned under the player has its own only after its last pass.
-    UIEdgeInsets safe = SGRSideways(view) ? view.window.safeAreaInsets : UIEdgeInsetsZero;
+    UIEdgeInsets safe = SGRPlayerInsets(view);
+    if (!SGRSideways(view) && fabs(safe.left - safe.right) < 1) return UIEdgeInsetsZero;
     return UIEdgeInsetsMake(0, safe.left, 0, safe.right);
+}
+
+CGFloat SGRContentStart(UIView *header) {
+    UIEdgeInsets sides = SGRSideInsets(header), own = header.safeAreaInsets;
+    return SGRSideMargin + (SGRRightToLeft(header) ? MAX(sides.right, own.right) : MAX(sides.left, own.left));
+}
+
+void SGRLayOutAgain(UIView *page) {
+    __weak UIView *weakPage = page;
+    dispatch_async(dispatch_get_main_queue(), ^{ [weakPage setNeedsLayout]; });
+}
+
+CGRect SGRHeaderRoom(UIView *header) {
+    return SGRSideways(header) ? SGRSidewaysHeaderIn(header).text : UIEdgeInsetsInsetRect(header.bounds, SGRSideInsets(header));
 }
 
 CGFloat SGRSidewaysCornerSide(UIView *page) {
@@ -67,11 +85,15 @@ CGRect SGRSidewaysCoverIn(UIView *header) {
 
 void SGRForgetSideways(UIView *header, void (^forget)(void)) {
     static char kWasKey;
-    if (!SGRAppTurns()) return;
-    BOOL sideways = SGRSideways(header), was = objc_getAssociatedObject(header, &kWasKey) != nil;
-    if (sideways == was) return;
-    objc_setAssociatedObject(header, &kWasKey, sideways ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (sideways) return;
+    if (header.bounds.size.width < 1) return;
+    UIView *page = header;
+    while (page && !objc_getAssociatedObject(page, SGRWidePaneKey())) page = page.superview;
+    CGFloat width = SGRHeaderRoom(header).size.width;
+    NSNumber *was = objc_getAssociatedObject(header, &kWasKey);
+    NSNumber *now = @(page ? -width : width);
+    if ([now isEqual:was]) return;
+    objc_setAssociatedObject(header, &kWasKey, now, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!was || SGRSideways(header)) return;
     forget();
     __weak UIView *weakHeader = header;
     void (^again)(void) = ^{

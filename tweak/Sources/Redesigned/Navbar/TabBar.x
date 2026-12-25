@@ -174,14 +174,15 @@ static id activeVariantOf(id icon) {
 // the filled one, and the view draws the filled one while isActive (simulator, 9.1.90: Home's view kept the same
 // Encore.Icon, glyphs f1b6 and f3b5, selected or not, its isActive following the selection). Known by the reference's
 // value, never followed. Nil for a view without one.
-static NSString *swiftIconKey(UIView *view) {
+static NSString *swiftIconKey(id view) {
     static char offsetKey;
     Class cls = object_getClass(view);
     NSNumber *cached = objc_getAssociatedObject(cls, &offsetKey);
     if (!cached) {
         Ivar ivar = class_getInstanceVariable(cls, "icon");
         const char *type = ivar ? ivar_getTypeEncoding(ivar) : NULL;
-        cached = @(type && !*type && SGIvarFitsWord(view, ivar) ? ivar_getOffset(ivar) : -1);
+        BOOL wrapper = [view isKindOfClass:NSClassFromString(@"SPTEncoreIcon")];
+        cached = @(ivar && (wrapper || (type && !*type)) && SGIvarFitsWord(view, ivar) ? ivar_getOffset(ivar) : -1);
         objc_setAssociatedObject(cls, &offsetKey, cached, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     NSInteger offset = cached.integerValue;
@@ -340,11 +341,40 @@ static NSString *const kFindURI = @"spotify:find", *const kSearchURI = @"spotify
 static NSString *const kPremiumSymbol = @"crown";
 static NSString *const kOtherTabSymbol = @"square.grid.2x2";
 
-// Keep Spotify's glyph with the switch off or when the tab's page is unknown.
-static NSString *stockSymbol(NSString *title) {
+// Before Spotify supplies the page, a Swift Encore.Icon can still be identified by the wrapper sharing it.
+static NSString *swiftStockSymbol(UIView *live) {
+    NSString *key = live ? swiftIconKey(live) : nil;
+    if (!key) return nil;
+    static NSDictionary<NSString *, NSArray *> *symbols;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Class cls = NSClassFromString(@"SPTEncoreIcon");
+        NSDictionary *pages = SGRNavbarPageSymbols();
+        NSDictionary *known = @{@"home": pages[@"spotify:home"], @"search": pages[kSearchURI],
+                                @"collection": pages[@"spotify:collection"], @"plus": pages[@"spotify:create-menu"],
+                                @"spotifyLogo": kPremiumSymbol};
+        NSMutableDictionary *found = [NSMutableDictionary dictionary];
+        for (NSString *glyph in known) {
+            for (NSString *name in @[glyph, [glyph stringByAppendingString:@"Active"]]) {
+                SEL selector = NSSelectorFromString(name);
+                Method method = class_getClassMethod(cls, selector);
+                if (!method || method_getNumberOfArguments(method) != 2 || method_getTypeEncoding(method)[0] != '@') continue;
+                id wrapper = ((id (*)(id, SEL))objc_msgSend)(cls, selector);
+                NSString *identity = [wrapper isKindOfClass:cls] ? swiftIconKey(wrapper) : nil;
+                if (!identity) continue;
+                // Keep the wrapper alive so another glyph cannot reuse the same address.
+                found[identity] = @[known[glyph], wrapper];
+            }
+        }
+        symbols = found;
+    });
+    return symbols[key].firstObject;
+}
+
+static NSString *stockSymbol(NSString *title, UIView *live) {
     if (!SGEnabled(SGRKeyNavbarSymbols)) return nil;
     NSString *uri = SGRNavbarStockPage(title);
-    if (!uri) return nil;
+    if (!uri) return swiftStockSymbol(live);
     if (SGRNavbarPageSymbols()[uri]) return SGRNavbarPageSymbols()[uri];
     if ([uri hasPrefix:@"spotify:upsell:"] || [uri hasPrefix:@"spotify:premium"]) return kPremiumSymbol;
     return kOtherTabSymbol;
@@ -383,19 +413,25 @@ static NSString *tabTitle(UIView *item, UILabel *label) {
 // its entry, as Navbar.x draws it on the bar. Nil while Spotify's item has not been built.
 UIImage *SGRNavbarGlyph(NSDictionary *entry, BOOL active) {
     if (entry[SGRNavbarURI] || [entry[SGRNavbarIcon] length]) return iconGlyph(entry[SGRNavbarIcon], [entry[SGRNavbarIconSet] isEqual:SGTabIconSetSymbols], active);
+    UIView *live = nil;
     if ([entry[SGRNavbarID] isKindOfClass:NSNumber.class]) {
         NSArray *sources = SGRowIn(sg_stockBar).arrangedSubviews;
         NSUInteger slot = [entry[SGRNavbarID] unsignedIntegerValue];
-        return slot < sources.count ? glyphOf(sources[slot], active) : nil;
+        if (slot >= sources.count) return nil;
+        live = SGRTabViewsFor(sources[slot], nil).icon;
+    } else {
+        NSString *symbol = stockSymbol(entry[SGRNavbarID], nil);
+        if (symbol) return stockGlyph(symbol, active);
+        for (UIView *item in SGRowIn(sg_stockBar).arrangedSubviews) {
+            if (isOwnTab(item)) continue;
+            SGRTabItemViews *views = SGRTabViewsFor(item, nil);
+            if ([sourceStockID(item, views.label) isEqual:entry[SGRNavbarID]]) { live = views.icon; break; }
+        }
     }
-    NSString *symbol = stockSymbol(entry[SGRNavbarID]);
+    NSString *symbol = stockSymbol(nil, live);
     if (symbol) return stockGlyph(symbol, active);
-    for (UIView *item in SGRowIn(sg_stockBar).arrangedSubviews) {
-        if (isOwnTab(item)) continue;
-        SGRTabItemViews *views = SGRTabViewsFor(item, nil);
-        if ([sourceStockID(item, views.label) isEqual:entry[SGRNavbarID]]) return glyphOfIcon(views.icon, active);
-    }
-    return nil;
+    if (live) return glyphOfIcon(live, active);
+    return SGRSystemTabGlyph(entry[SGRNavbarID], active);
 }
 
 #pragma mark - the system bar
@@ -420,6 +456,12 @@ static void openSearch(UIControl *field) {
     else [field accessibilityActivate];
 }
 
+void SGRActivateSearch(UIWindow *window) {
+    if (!SGHidden(SGRKeyNavbarKeyboard)) return;
+    [window layoutIfNeeded];
+    openSearch(searchFieldIn(window, window));
+}
+
 static BOOL destinationActive(UIView *source) {
     UIView *confirmed = SGRNavbarConfirmedTab();
     if (confirmed) return source == confirmed;
@@ -437,8 +479,7 @@ static void confirmSelection(SGRSystemTabBar *main, UIView *active, UIControl *a
     if (!SGHidden(SGRKeyNavbarKeyboard) || !isSearch(active, nil)) return;
     dispatch_async(dispatch_get_main_queue(), ^{
         if (main.pendingSelection || !destinationActive(active)) return;
-        [main.window layoutIfNeeded];
-        openSearch(searchFieldIn(main.window, main.window));
+        SGRActivateSearch(main.window);
     });
 }
 
@@ -452,9 +493,7 @@ void SGRShrinkTabTitles(UIView *bar) {
     });
 }
 
-// The item a tab button of `bar` draws, outside the copy UIKit draws lit under the selection's bubble. UIKit's buttons
-// are private, but its platter holds them in the items' order in either layout direction, so a button's place among
-// them names its item where a glyph or a name two tabs share would not.
+// Order by position, not by glyph or title (both may be duplicated), or UIKit's stacking order.
 static UITabBarItem *itemOfButton(UITabBar *bar, UIView *button) {
     NSMutableArray<UIView *> *buttons = [NSMutableArray array];
     for (UIView *sibling in button.superview.subviews) if (isTabButton(sibling)) [buttons addObject:sibling];
@@ -464,7 +503,38 @@ static UITabBarItem *itemOfButton(UITabBar *bar, UIView *button) {
         SGLogOnce(&logged, counts, @"tab bar: %@, so a button names no tab");
         return nil;
     }
-    return bar.items[[buttons indexOfObject:button]];
+    BOOL rtl = bar.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGFloat x = CGRectGetMidX(button.frame);
+    NSUInteger index = 0;
+    for (UIView *sibling in buttons) {
+        CGFloat other = CGRectGetMidX(sibling.frame);
+        if (rtl ? other > x : other < x) index++;
+    }
+    return bar.items[index];
+}
+
+static UIViewController *containerOf(UIView *stockBar);
+
+void SGRWatchTabReturnToTop(UIViewController *page) {
+    if (!page || !SGEnabled(SGRKeyNavbarHaptics) || !SGEnabled(SGKeyControlHaptics)) return;
+    NSMapTable<UIScrollView *, NSNumber *> *scrolled = [NSMapTable weakToStrongObjectsMapTable];
+    SGForEachView(page.viewIfLoaded, ^(UIView *view) {
+        if (![view isKindOfClass:UIScrollView.class] || !view.window) return;
+        UIScrollView *list = (UIScrollView *)view;
+        CGFloat offset = list.contentOffset.y + list.adjustedContentInset.top;
+        if (offset > 1 && list.scrollsToTop && !list.tracking && !list.decelerating)
+            [scrolled setObject:@(offset) forKey:list];
+    });
+    if (!scrolled.count) return;
+    // Spotify starts the animated return synchronously, but its offset changes only after a frame or two.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        for (UIScrollView *list in scrolled) {
+            if (!list.window || list.tracking || list.decelerating ||
+                list.contentOffset.y + list.adjustedContentInset.top >= [scrolled objectForKey:list].doubleValue - 1) continue;
+            SGRPlayTabSelection();
+            break;
+        }
+    });
 }
 
 // Spotify repaints its labels a moment after a tap; a tap it did not take snaps the selection back.
@@ -500,8 +570,7 @@ static void syncBarSoon(UIView *stockBar, dispatch_block_t then) {
     SGRShrinkTabTitles(self);
     for (UIView *sub in self.subviews) {
         if (![NSStringFromClass(sub.class) hasSuffix:@"PlatterView"]) continue;
-        SGRGlassRestyle(sub);
-        SGRTintTabPane(sub, YES);
+        SGRStyleTabPlatter(sub);
         SGRLookDressTabBar(self, sub, self.selectedItem ?: self.shown);
     }
     speakTaps(self);
@@ -509,7 +578,8 @@ static void syncBarSoon(UIView *stockBar, dispatch_block_t then) {
 }
 
 - (void)refreshTint:(NSNotification *)note {
-    if ([note.name isEqual:SGPageThemeDidChange]) SGRStyleTabBar(self);
+    if ([note.name isEqual:SGRAccentDidChangeNotification] && !SGHidden(SGRKeyTabTintAccent)) return;
+    SGRStyleTabBar(self);
     [self setNeedsLayout];
 }
 
@@ -564,6 +634,11 @@ static void syncBarSoon(UIView *stockBar, dispatch_block_t then) {
     // One of Spotify's own takes the light back from a tab of the mod's own.
     UIView *source = self.sources[index];
     BOOL switching = !again && (main.launchSelection ? source != main.launchSelection : !destinationActive(source));
+    if (again && !isOwnTab(source) && destinationActive(source) && ![SGBarTabID(source) isEqual:@"tab:create"]) {
+        id container = containerOf(self.stockBar);
+        if ([container respondsToSelector:@selector(selectedViewController)])
+            SGRWatchTabReturnToTop([container selectedViewController]);
+    }
     if (!isOwnTab(source)) SGRNavbarForgetTab();
     if (!SGTabRouteTap(source, YES)) {
         syncBar(self.stockBar, nil);
@@ -904,8 +979,6 @@ void SGRStyleBarFade(CAGradientLayer *layer) {
     layer.locations = @[@0, @0.5, @1];
 }
 
-static UIViewController *containerOf(UIView *stockBar);
-
 // The fade hides with the stock bar, but its sides follow the container even when the iPad
 // player moves the bar's stack after the bar has laid out. Anchor its top to the glass
 // (bottom-aligned in the bar) and extend to whichever foot is lower, the glass or the page.
@@ -965,7 +1038,7 @@ static SGRSystemTabBar *makeBar(UIView *stockBar) {
     SGRSystemTabBar *bar = [[SGRSystemTabBar alloc] initWithFrame:stockBar.bounds];
     SGRStyleTabBar(bar);
     bar.delegate = bar;
-    for (NSString *name in @[SGRKeyTabTint, UIAccessibilityReduceTransparencyStatusDidChangeNotification, SGPageThemeDidChange])
+    for (NSString *name in @[SGRKeyTabTint, SGRAccentDidChangeNotification, UIAccessibilityReduceTransparencyStatusDidChangeNotification, SGPageThemeDidChange])
         [NSNotificationCenter.defaultCenter addObserver:bar selector:@selector(refreshTint:) name:name object:nil];
     bar.stockBar = stockBar;
     if (SGBelowiOS26()) {
@@ -1033,7 +1106,7 @@ static BOOL fillBar(SGRSystemTabBar *bar, NSArray<UIView *> *sources, BOOL hideL
         SGRTabItemViews *views = SGRTabViewsFor(sources[i], pass);
         UIView *live = views.icon;
         BOOL own = isOwnTab(sources[i]);
-        NSString *symbol = own ? SGTabIconSymbolName(live) : stockSymbol(sourceStockID(sources[i], views.label));
+        NSString *symbol = own ? SGTabIconSymbolName(live) : stockSymbol(sourceStockID(sources[i], views.label), live);
         NSDictionary *entry = SGRTabPresentation(sources[i]);
         BOOL explicit = [entry[SGRNavbarIcon] length] > 0;
         NSArray *key = explicit ? @[entry[SGRNavbarIconSet] ?: @"encore", entry[SGRNavbarIcon]] : @[symbol ?: @""];
@@ -1311,6 +1384,11 @@ static void syncBar(UIView *stockBar, SGRTabItemPass *pass) {
     if (!CGRectEqualToRect(host.frame, frame)) host.frame = frame;
     BOOL sideways = SGRSideways(stockBar.window);
     if (sideways != bar.wasSideways && host.window && !SGRBarCovered(sg_visual)) {
+        if (sg_keepApart) {
+            ++sg_barChange;
+            handOver();
+            sg_keepApart = NO;
+        }
         if (minimized != sideways) {
             SGRSetTabBarMinimized(sideways, NO);
             if (generation != sg_syncGeneration) return;

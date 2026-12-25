@@ -24,6 +24,7 @@
 // (ArtistReleaseRow.swift), read again on every pass, so a reused or reloaded cell answers for what it shows now.
 // Holding a release row offers to hide or edit it (SGRArtistAddReleaseHold).
 #import "Core/SGCore.h"
+#import "Redesigned/Album/Album.h"
 #import "Redesigned/Kit/SGRAnimatedCovers.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRRefit.h"
@@ -36,7 +37,7 @@
 #import "Shared/SongStats/Popular.h"
 #import "Shared/SpotifyMetadata/SGSpotifyAlbumIdentity.h"
 
-static char kSettledKey, kKindsKey, kDroppedKey, kInvalidateKey;
+static char kSettledKey, kKindsKey, kDroppedKey, kInvalidateKey, kMoreMovedKey;
 static UIView *itemView(UIView *view, BOOL (^matches)(UIView *));
 static UIView *itemIdentifier(UIView *view, NSString *identifier);
 
@@ -56,6 +57,16 @@ static void clearLikedBadge(UIView *cell) {
         disc.layer.shadowOffset = CGSizeZero;
     });
 }
+static void placeMore(UICollectionViewCell *cell) {
+    BOOL large = UIContentSizeCategoryIsAccessibilityCategory(cell.traitCollection.preferredContentSizeCategory);
+    if (!large && !objc_getAssociatedObject(cell, &kMoreMovedKey)) return;
+    UIView *title = itemView(cell, ^BOOL(UIView *v) { return SGClassEndsWith(v.class, @"RetrievalRowElementUI9TitleView"); });
+    if (!title) return;
+    objc_setAssociatedObject(cell, &kMoreMovedKey, large ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [cell.contentView layoutIfNeeded];
+    SGRRowPlaceMore(cell.contentView, title);
+}
+
 typedef NS_ENUM(NSInteger, SGRArtistCell) {
     SGRArtistCellOther,
     SGRArtistCellSpacer,
@@ -998,7 +1009,9 @@ static UICollectionViewLayoutAttributes *dropCell(UICollectionViewCell *cell, UI
         // What the cell paints over the field -- the "You liked" row, every carousel's collection and the
         // fade Popular's "See more" draws over its last track (device, trees/continuous/3.txt 2026-09-18).
         SGRClearCellPaint(cell);
+        SGRLiftGrays(cell);
         clearLikedBadge(cell);
+        placeMore(cell);
     } else SGRForgetBarsRow(cell, SGRBarsArtist);
     styleSection(cell, onPage && !settled ? sectionCard(cell) : nil);
 }

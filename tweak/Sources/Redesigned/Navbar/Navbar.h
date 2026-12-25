@@ -16,7 +16,7 @@ void SGRRefreshSearchField(void);
 #define SGRKeyNavbarFade @"spotifyglass.redesign.navbar.fade"
 #define SGRKeyNavbarHaptics @"spotifyglass.redesign.navbar.haptics"
 static inline void SGRPlayTabSelection(void) {
-    if (SGEnabled(SGRKeyNavbarHaptics)) SGPlayFeedback(SGFeedbackToggle);
+    if (SGEnabled(SGRKeyNavbarHaptics)) SGPlayFeedback(SGFeedbackGrab);
 }
 #define SGRKeyNavbarKeyboard @"spotifyglass.redesign.navbar.searchKeyboard"
 #define SGRKeyNavbarBlur @"spotifyglass.redesign.navbar.blurPercent"
@@ -76,6 +76,13 @@ void SGRComposeTabBar(UIView *tabBar, SGRTabItemPass *pass);
 NSArray<UIView *> *SGRComposedTabItems(UIView *tabBar);
 // Lays the bar out again after the Navbar page changes something, so it does not wait for a touch.
 void SGRRefreshTabBar(void);
+BOOL SGRSystemTabBarOn(void);
+NSArray *SGRSystemTabGroups(NSArray *visible);
+void SGRRefreshSystemTabBar(void);
+UIImage *SGRSystemTabGlyph(NSString *title, BOOL active);
+UIControl *SGRNavbarLinkControl(NSDictionary *entry);
+void SGRActivateSearch(UIWindow *window);
+void SGRWatchTabReturnToTop(UIViewController *page);
 // The tabs the bar shows, as the shared pages list them (Shared/Navigation/BarTabs.h). The Radio tab is not among them:
 // it opens over the page.
 NSArray<NSDictionary *> *SGRNavbarShownTabs(void);

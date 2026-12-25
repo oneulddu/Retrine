@@ -168,8 +168,15 @@
 "common.cancel" = "Отмена";
 
 "common.delete" = "Удалить";
+"library.pin.move_earlier" = "Переместить раньше";
+"library.pin.move_later" = "Переместить позже";
 "player.landscape.exit" = "Выйти из полноэкранного режима";
 "player.track.position" = "Позиция трека";
+"settings.album.disc.vinyl" = "Винил";
+"settings.album.resting_covers.subtitle" = "По одной, когда вы останавливаете прокрутку или ввод, только по Wi-Fi";
+"settings.album.resting_covers.title" = "Анимированные обложки на Главной и в Поиске";
+"settings.appearance.glass.tab_bar_note" = "Выберите цвет стекла для панели вкладок в настройках Панели вкладок.";
+"settings.library.pin_order.note" = "Чтобы переместить закреплённый элемент в Моей медиатеке, удерживайте его, пока он не приподнимется, и сразу перетащите. Порядок сохраняется на этом устройстве.";
 "settings.library.pinned_row" = "Закреплённое в ряд";
 "settings.library.pinned_row.subtitle" = "Крупные обложки над списком в «Моей медиатеке», листаются вбок";
 "settings.look.bubbles" = "Пузыри";
@@ -184,6 +191,11 @@
 "settings.player.style.subtitle" = "Для песен на iPhone в вертикальном положении. Страница текста и всё остальное сохраняют стандартный плеер";
 "settings.player.style.title" = "Стиль плеера";
 "settings.player.style.water" = "Глубина";
+"settings.tabbar.system.labels" = "Названия отображаются, когда панель вкладок находится внизу экрана.";
+"studio.logo.color" = "Свой цвет";
+"studio.logo.large" = "Это изображение слишком большое. Попробуйте изображение поменьше или более короткую анимацию.";
+"studio.logo.position" = "Положение по горизонтали";
+"studio.logo.size" = "Размер логотипа";
 "studio.title" = "Студия обложек и логотипов";
 "studio.keywords" = "свои обложки альбомы исполнители логотипы изображения фото дизайн эффекты фокус масштаб";
 "studio.all" = "Все";
@@ -193,6 +205,12 @@
 "folder.cover.error" = "Не удалось обновить обложку папки. Проверьте фото и свободное место.";
 "studio.album_logo" = "Логотип альбома";
 "studio.edit_cover" = "Изменить обложку";
+"studio.trim" = "Обрезать логотип";
+"studio.trim.amount" = "Обрезано %.0f%%";
+"studio.trim.bottom" = "Нижний край";
+"studio.trim.left" = "Левый край";
+"studio.trim.right" = "Правый край";
+"studio.trim.top" = "Верхний край";
 "studio.x" = "Фокус по горизонтали";
 "studio.y" = "Фокус по вертикали";
 
@@ -405,7 +423,7 @@
 "player.speed_pitch.collapsed" = "Свёрнуто";
 "player.speed_pitch.expanded" = "Развёрнуто";
 "player.speed_pitch.follows_speed" = "Зависит от скорости";
-"player.speed_pitch.keep_song" = "Сохранить для этой песни";
+"player.speed_pitch.keep_song" = "Скорость и тон для трека";
 "player.speed_pitch.off" = "Выкл.";
 "player.speed_pitch.original_pitch" = "Исходный тон";
 "player.speed_pitch.percent" = "%.0f %%";
@@ -471,7 +489,7 @@
 "settings.album.animated_covers.subtitle" = "Вверху страницы альбома, если есть, около 5 МБ каждая";
 "settings.album.animated_covers.title" = "Анимированные обложки";
 "settings.album.apple_music.header" = "Apple Music";
-"settings.album.apple_music.note" = "В Apple Music отправляются имя исполнителя и название альбома. В режиме энергосбережения обложка не анимируется.";
+"settings.album.apple_music.note" = "Apple Music получает названия альбомов и имена исполнителей, а также может получать идентификаторы альбомов или треков. Анимированные обложки на Главной и в Поиске включают видимые альбомы и первый результат поиска. В режиме энергосбережения обложки не анимируются.";
 "settings.album.artist_picture.subtitle" = "Показывать фото исполнителей рядом с их именами.";
 "settings.album.artist_picture.title" = "Фото исполнителя";
 "settings.album.artwork_background.title" = "Фон обложки";
@@ -2135,7 +2153,7 @@
 "settings.lyrics.credit.from" = "Текст: %@";
 "settings.lyrics.written_by" = "Слова: %@";
 "settings.lyrics.delay.format" = "%ld мс";
-"settings.lyrics.delay.title" = "Задержка";
+"settings.lyrics.delay.title" = "Общая задержка";
 "settings.lyrics.display.header" = "Отображение";
 "settings.lyrics.files.header" = "Офлайн и импортированные тексты";
 "settings.lyrics.fill_words.subtitle" = "Брать слова, скрытые звёздочками или тире, из других включённых источников";
@@ -2279,8 +2297,8 @@
 "settings.lyrics.sources.header" = "Источники";
 "settings.lyrics.sources.row.title" = "Источники";
 "settings.lyrics.sources.summary.format" = "%@ +%lu";
-"settings.lyrics.timing.footer" = "Каждая строка появляется позже песни на указанное время — удобно для Bluetooth-наушников с небольшой задержкой звука. Применяется сразу.";
-"settings.lyrics.timing.footer.redesigned" = "Каждая строка появляется позже песни на указанное время — для Bluetooth-наушников с задержкой звука. «Синхронизация» в угловом меню текста добавляет поправку для одной песни и для текущих наушников. Применяется сразу.";
+"settings.lyrics.timing.footer" = "Показывает текст позже — для Bluetooth-наушников, звук в которых отстаёт от него. Своя задержка заменяет общую каждый раз, когда звук идёт на это устройство.";
+"settings.lyrics.timing.footer.redesigned" = "Особая задержка заменяет общую при воспроизведении через этот вывод. Синхронизация в меню текста добавляет смещения для песни и наушников.";
 "settings.lyrics.timing.header" = "Тайминг";
 "settings.lyrics.title" = "Текст песни";
 "settings.lyrics.translation_ai.automatic.header" = "Автоматический перевод";
@@ -2590,7 +2608,6 @@
 "settings.mod.export_settings.title" = "Экспортировать настройки";
 "settings.mod.import_settings.title" = "Импортировать настройки";
 "settings.mod.include_betas.subtitle" = "Предлагать тестовые сборки перед каждым релизом";
-"settings.mod.include_betas.title" = "Включать бета-версии";
 "settings.mod.keychain.action.clear" = "Очистить Связку ключей";
 "settings.mod.keychain.alert.message" = "Удаляет ключи текстов и перевода, Deezer ARL, профиль WireGuard и учётные данные прокси. Настройки WireGuard и прокси очищаются. Spotify перезапустится, если активно любое из этих подключений.";
 "settings.mod.keychain.alert.title" = "Очистить Связку ключей?";
@@ -4163,7 +4180,6 @@
 "settings.stats.a11y.next_month" = "Следующий месяц";
 "settings.stats.a11y.next_week" = "Следующая неделя";
 "settings.stats.a11y.next_year" = "Следующий год";
-"settings.stats.a11y.no_plays" = "В этом периоде нет прослушиваний";
 "settings.stats.a11y.open_chart" = "Открывает чарт за этот период";
 "settings.stats.a11y.period" = "Период";
 "settings.stats.a11y.preparing_export" = "Подготовка экспорта";
@@ -5021,3 +5037,386 @@
 "settings.stage.voice_only" = "Только голос";
 "settings.stage.width" = "Ширина стерео";
 "settings.stage.you" = "Вы";
+
+/* W3-2 */
+"playback.resume.album" = "Вернуться к альбому";
+"playback.resume.continue_album" = "Продолжить этот альбом";
+"playback.resume.episode" = "Вернуться к выпуску";
+"playback.resume.hint" = "Воспроизведение начнётся с места остановки.";
+"playback.resume.playlist" = "Вернуться к плейлисту";
+"playback.resume.song" = "Вернуться к треку";
+"playback.resume.timer.detail" = "Здесь включён таймер";
+"playback.resume.timer.title" = "Вернуться к %@";
+"settings.audioeffects.error.stopped" = "Этот эффект перестал работать, поэтому он выключен. Измените одну из его настроек, чтобы попробовать снова";
+"settings.audioeffects.library.error.ddc" = "%@ — не файл DDC";
+"settings.audioeffects.library.error.file" = "Файл";
+"settings.audioeffects.library.error.impulse" = "%@ — не импульсная характеристика";
+"settings.audioeffects.library.error.liveprog" = "%@ — не скрипт Liveprog";
+"settings.audioeffects.library.error.read" = "Не удалось прочитать %@";
+"settings.episode_step.title" = "Отматывать назад после паузы";
+"settings.episode_step.subtitle" = "Подкасты и аудиокниги отматываются на 5 секунд после 5-минутной паузы, на 10 через час и на 15 через шесть часов. Если эпизод остановил таймер сна, Retrine предложит вернуться туда, где вы его поставили, даже если это выключено.";
+"settings.lyrics.delay.custom" = "Своя задержка";
+"settings.lyrics.delay.mode" = "Задержка для этого устройства";
+"settings.lyrics.delay.mode.general" = "Общая";
+"settings.lyrics.delay.output" = "Воспроизводится на";
+"settings.stats.one" = "Ваши прослушивания";
+"settings.vibrations.preview.covered" = "Тактильные сигналы музыки для этого трека воспроизводит iOS. Включите «Управление», чтобы почувствовать отклик";
+"settings.stats.menu" = "Ваши прослушивания в меню";
+"settings.stats.menu.note" = "Показывать «Ваши прослушивания» в меню песен, исполнителей и альбомов.";
+"settings.stats.others" = "Прослушивания с других устройств";
+"settings.stats.others.note" = "Проверяет недавние прослушивания Spotify не чаще раза в час при открытии статистики. Повторы могут отсутствовать. Время прослушивания учитывается только для песен, которые, по-видимому, проиграны полностью. Эти прослушивания не экспортируются.";
+"settings.stats.period.dates" = "Выбрать даты";
+"settings.stats.period.seven" = "Последние 7 дней";
+"settings.stats.period.thirty" = "Последние 30 дней";
+"settings.stats.period.today" = "Сегодня";
+"settings.stats.period.year" = "Последние 365 дней";
+"settings.audioeffects.error.curve_memory" = "Не хватает памяти для кривой";
+"settings.audioeffects.error.ddc_format" = "Это не файл ViPER DDC: в нём должны быть фильтры для SR_44100 и SR_48000, по пять чисел в каждом";
+"settings.audioeffects.error.ddc_memory" = "Не хватает памяти для файла DDC";
+"settings.audioeffects.error.ddc_read" = "Не удалось прочитать файл DDC";
+"settings.audioeffects.error.ddc_unstable" = "Фильтры файла DDC неустойчивы при любом знаке обратной связи";
+"settings.audioeffects.error.graphic_format" = "Это не формат GraphicEQ от AutoEq (\"GraphicEQ: 20 -1.2; 21 -1.1; ...\")";
+"settings.audioeffects.error.impulse_empty" = "Импульсная характеристика пуста";
+"settings.audioeffects.error.impulse_memory" = "Не хватает памяти для импульсной характеристики";
+"settings.audioeffects.error.impulse_read" = "Не удалось прочитать импульсную характеристику: нужен файл WAV или FLAC с 1, 2 или 4 каналами";
+"settings.audioeffects.error.impulse_silent" = "В импульсной характеристике только тишина";
+"settings.audioeffects.error.sample_missing" = "Нет раздела @sample: Liveprog выполняет @sample скрипта для каждого сэмпла";
+"settings.audioeffects.error.script_memory" = "Не хватает памяти для скрипта";
+"settings.audioeffects.error.script_read" = "Не удалось прочитать скрипт";
+"player.sleep_timer.chapter" = "Конец главы";
+"settings.karaoke.note.saved" = "Караоке использует результаты, сохранённые при последнем пении этой песни, поэтому голосовой модели не нужно запускаться снова.";
+"settings.karaoke.saved.delete" = "Удалить сохранённое караоке?";
+"settings.karaoke.saved.footer" = "Сохраняет результаты голосовой модели, а не звук. При превышении 500 МБ первыми удаляются песни, которые вы дольше всего не пели.";
+"settings.karaoke.saved.message" = "Голосовая модель снова обработает каждую песню, когда вы споёте её в следующий раз. Ваши песни в Spotify останутся.";
+"settings.karaoke.saved.none" = "Нет";
+"settings.karaoke.saved.subtitle" = "Песни, которые вы уже пели, запускаются быстрее и расходуют меньше заряда.";
+"settings.karaoke.saved.title" = "Сохранённое караоке";
+"settings.karaoke.status.saved" = "Вкл., сохранено";
+"settings.stats.chart.by_year" = "Время прослушивания по годам";
+"settings.stats.first" = "Первое прослушивание";
+"settings.stats.from" = "С";
+"settings.stats.last" = "Последнее прослушивание";
+"settings.stats.list" = "Топ-список";
+"settings.stats.no_time" = "Нет данных о времени прослушивания";
+"settings.stats.plays_over_time" = "Прослушивания по времени";
+"settings.stats.previous" = "Предыдущий период: %@";
+"settings.stats.ranks" = "Изменения позиций";
+"settings.stats.ranks.from" = "Доступно с %@.";
+"settings.stats.since" = "История начинается %@.";
+"settings.stats.sort" = "Сортировать по";
+"settings.stats.through" = "По";
+"settings.stats.weekdays" = "Среднее время прослушивания по дням недели";
+"sponsorblock.vote_unknown_note" = "Неизвестно, дошёл ли голос.";
+
+"settings.mod.update.show_betas" = "Показывать бета-версии";
+"update.ota.consent" = "Для локальной установки требуется доверенный корневой сертификат. Сохранение профиля создаёт на этом устройстве сертификат для локального HTTPS. Полное доверие влияет на всё устройство. Продолжайте только если понимаете это изменение. Чтобы пропустить настройку, поделитесь подписанным IPA.";
+"update.ota.guide" = "Сохраните в Файлы и откройте профиль там. В Настройки → Основные → VPN и управление устройством установите только «%@». В Основные → Об этом устройстве → Доверие сертификатам включите полное доверие для этого имени. Вернитесь сюда и проверьте доверие. Удалите профиль, когда он больше не нужен.";
+"update.ota.install" = "Проверить доверие и запросить установку";
+"update.ota.ready" = "IPA подписан. Запросите установку через временный HTTPS-сервер на этом устройстве или поделитесь файлом.";
+"update.ota.requested" = "Запрос отправлен, не подтверждён. Не закрывайте этот экран во время передачи. Проверьте установку на экране «Домой». «Готово» останавливает локальную раздачу.";
+"update.ota.setup" = "Сохранить профиль доверия";
+"update.ota.share" = "Поделиться подписанным IPA";
+"update.ota.unavailable" = "Локальная установка недоступна или срок запроса истёк. Проверьте экран «Домой» перед повтором или поделитесь подписанным IPA.";
+"updater.add" = "Добавить сертификат";
+"updater.adhoc" = "Ad Hoc";
+"updater.beta" = "Бета";
+"updater.bundle" = "Bundle ID";
+"updater.cancelling" = "Отмена…";
+"updater.certificate" = "Сертификат подписи";
+"updater.cleanup_error" = "Не удалось очистить временные файлы. Перезапустите Retrine и попробуйте снова.";
+"updater.copy" = "Изменение Bundle ID устанавливает вторую копию.";
+"updater.details" = "%@ · Истекает %@\nBundle ID: %@";
+"updater.development" = "Development";
+"updater.enterprise" = "Enterprise";
+"updater.expired" = "Срок действия сертификата подписи или профиля истёк.";
+"updater.files" = "Выберите файл .p12 и соответствующий .mobileprovision";
+"updater.import_error" = "Проверьте пароль .p12 и выберите подходящий действующий профиль.";
+"updater.importing" = "Проверка сертификата…";
+"updater.inspect" = "Проверка Spotify…";
+"updater.install" = "Смахните для установки";
+"updater.installed" = "Установлено (%@)";
+"updater.invalid" = "Используйте ID с точками, например com.example.app. В каждой части допустимы только буквы, цифры и дефисы.";
+"updater.ipa_error" = "Выберите читаемый расшифрованный файл .ipa Spotify.";
+"updater.mismatch" = "Этот Bundle ID не совпадает с профилем выше.";
+"updater.no_release" = "Сначала проверьте релизы";
+"updater.package_error" = "Не удалось открыть подписанный IPA. Проверьте свободное место и попробуйте снова.";
+"updater.packaging" = "Упаковка Retrine…";
+"updater.password" = "Пароль сертификата";
+"updater.pick_ipa" = "Выбрать расшифрованный .ipa Spotify";
+"updater.preparing" = "Подготовка Retrine…";
+"updater.ready" = "Подписанный IPA готов";
+"updater.reinstall" = "Смахните для переустановки";
+"updater.release" = "Версия Retrine";
+"updater.remove" = "Удалить выбранный сертификат";
+"updater.remove_error" = "Не удалось удалить сертификат.";
+"updater.removing" = "Удаление сертификата…";
+"updater.sign_error" = "Ошибка подписи. Проверьте сертификат, профиль и Bundle ID.";
+"updater.signing" = "Подпись Retrine…";
+"updater.space" = "Не удалось подготовить временное хранилище. Проверьте свободное место.";
+"updater.spotify" = "Версия Spotify";
+"updater.stable" = "Стабильная";
+"updater.stage_error" = "Не удалось подготовить этот релиз. Проверьте подключение и свободное место или выберите другую версию.";
+"updater.store" = "App Store";
+"updater.store_error" = "Профили App Store нельзя установить напрямую.";
+"updater.widgets" = "Этот профиль устанавливает Retrine без виджетов.";
+"updater.continue" = "Продолжить без этих функций";
+"updater.no_spotify_widget" = "В эту установку не войдёт виджет Spotify.";
+"updater.omitted" = "Не включённые расширения: %@";
+
+"settings.dj.retrine.a_few_sets_for_christmas_and_halloween_close_to_the_day_automatic_waits_until_you_play_or_ask_for_such_songs" = "Несколько сетов к Рождеству и Хэллоуину, незадолго до праздника. В автоматическом режиме они появятся, когда вы включите или попросите такие песни.";
+
+"settings.dj.retrine.add_an_artist" = "Добавить исполнителя";
+
+"settings.dj.retrine.added_to_the_queue" = "Добавлено в очередь";
+
+"settings.dj.retrine.an_ai_can_put_each_introduction_in_new_words_if_you_choose_one_with_your_own_key_it_gets_the_song_the_artist_and_why_they_were_picked" = "ИИ может сказать каждое вступление другими словами. Если выбрать ИИ с вашим ключом, он получит трек, исполнителя и причину выбора.";
+
+"settings.dj.retrine.back_to_name" = "Вернуться к «{name}»";
+
+"settings.dj.retrine.because_you_liked_seed" = "Потому что вам понравилось: {seed}";
+
+"settings.dj.retrine.because_you_queued_seed" = "Потому что вы добавили в очередь: {seed}";
+
+"settings.dj.retrine.calm_songs" = "Спокойные треки";
+
+"settings.dj.retrine.christmas" = "Рождество";
+
+"settings.dj.retrine.christmas_music" = "Рождественская музыка";
+
+"settings.dj.retrine.classical_music" = "Классическая музыка";
+
+"settings.dj.retrine.close_to_request" = "Близко к запросу: {request}";
+
+"settings.dj.retrine.close_to_what_you_asked_for" = "Близко к вашей просьбе";
+
+"settings.dj.retrine.continue_when_your_music_ends" = "Продолжать, когда ваша музыка закончится";
+
+"settings.dj.retrine.dark_songs" = "Мрачные треки";
+
+"settings.dj.retrine.did_you_hear_these_genre_songs_in_year" = "Вы слышали эти треки {year} года в жанре {genre}?";
+
+"settings.dj.retrine.dj_s_words" = "Слова диджея";
+
+"settings.dj.retrine.do_you_remember_these" = "Помните эти треки?";
+
+"settings.dj.retrine.energetic_songs" = "Энергичные треки";
+
+"settings.dj.retrine.fast_songs" = "Быстрые треки";
+
+"settings.dj.retrine.finding_out_what_you_re_in_the_mood_for" = "Ищу то, что вам сейчас по душе";
+
+"settings.dj.retrine.forget_everything" = "Забыть всё";
+
+"settings.dj.retrine.forget_everything_confirm" = "Забыть всё?";
+
+"settings.dj.retrine.forget_this" = "Забыть это";
+
+"settings.dj.retrine.from_your_liked_songs" = "Из ваших «Любимых треков»";
+
+"settings.dj.retrine.genre_songs" = "Треки: {genre}";
+
+"settings.dj.retrine.good_pick_seed_let_s_stay_with_that" = "Хороший выбор, {seed}. Продолжим в том же духе.";
+
+"settings.dj.retrine.halloween" = "Хэллоуин";
+
+"settings.dj.retrine.halloween_is_close_so_here_are_some_songs_for_it" = "Скоро Хэллоуин, так что вот несколько песен к нему.";
+
+"settings.dj.retrine.halloween_music" = "Музыка к Хэллоуину";
+
+"settings.dj.retrine.happy_songs" = "Весёлые треки";
+
+"settings.dj.retrine.hello_name_this_is_retrine_your_dj_nice_of_you_to_stop_by" = "Здравствуй, {name}, говорит Retrine, твой диджей. Приятно, что ты заглядываешь.";
+
+"settings.dj.retrine.here_are_some_of_the_best_genre_songs_of_year" = "Вот одни из лучших треков {year} года в жанре {genre}.";
+
+"settings.dj.retrine.here_are_some_of_your_liked_songs" = "Вот несколько ваших любимых треков.";
+
+"settings.dj.retrine.here_are_some_songs_you_used_to_play_a_lot" = "Вот треки, которые вы раньше часто слушали.";
+
+"settings.dj.retrine.here_s_more_that_goes_with_request" = "Вот ещё в том же духе: {request}.";
+
+"settings.dj.retrine.here_s_something_for_right_now" = "Вот кое-что для этого момента.";
+
+"settings.dj.retrine.hey_name_it_s_retrine_your_dj_good_to_have_you_here" = "Привет, {name}, это Retrine, твой диджей. Здорово, что ты здесь.";
+
+"settings.dj.retrine.hi_name_i_m_retrine_your_dj_glad_you_re_here" = "Приветствую, {name}, я Retrine, твой диджей. Рад, что ты здесь.";
+
+"settings.dj.retrine.holiday_music" = "Праздничная музыка";
+
+"settings.dj.retrine.how_about_some_christmas_songs" = "Как насчёт рождественских песен?";
+
+"settings.dj.retrine.how_about_some_halloween_music" = "Как насчёт музыки к Хэллоуину?";
+
+"settings.dj.retrine.i_played_you_this_first_one_before_after_it_songs_you_know" = "Первую песню я уже ставил. Потом песни, которые ты знаешь.";
+
+"settings.dj.retrine.i_saw_you_liked_seed_here_s_more_of_that" = "Я вижу, вам понравилось {seed}. Вот ещё в том же духе.";
+
+"settings.dj.retrine.in_the_dj_s_own_sets_a_song_with_a_long_intro_starts_a_few_seconds_before_the_singing_not_with_crossfade_on" = "В подборках самого диджея трек с длинным вступлением начинается за несколько секунд до вокала. Не работает, если включён плавный переход.";
+
+"settings.dj.retrine.it_adds_a_playlist_with_lu_songs_to_your_library" = "Добавит плейлист в вашу медиатеку. Треков: %lu.";
+
+"settings.dj.retrine.it_s_december_so_here_s_some_christmas_music" = "Сейчас декабрь, так что вот рождественская музыка.";
+
+"settings.dj.retrine.latin_songs" = "Латиноамериканские треки";
+
+"settings.dj.retrine.learn_from_what_i_play" = "Учиться на том, что я слушаю";
+
+"settings.dj.retrine.leave_it_empty_and_the_dj_uses_no_name" = "Оставьте поле пустым, и диджей не будет называть имя.";
+
+"settings.dj.retrine.leave_out" = "Исключить";
+
+"settings.dj.retrine.less_often" = "Реже";
+
+"settings.dj.retrine.let_s_go_back_to_songs_you_played_a_lot_before" = "Вернёмся к трекам, которые вы раньше часто слушали.";
+
+"settings.dj.retrine.let_s_look_back_at_the_genre_songs_of_year" = "Вспомним треки {year} года в жанре {genre}.";
+
+"settings.dj.retrine.let_s_play_some_songs_you_liked" = "Послушаем треки, которые вы отметили как любимые.";
+
+"settings.dj.retrine.let_s_put_on_some_christmas_music" = "Включим рождественскую музыку.";
+
+"settings.dj.retrine.let_s_put_on_some_halloween_music" = "Включим музыку к Хэллоуину.";
+
+"settings.dj.retrine.let_s_start_with_one_i_played_you_before" = "Начнём с песни, которую я уже ставил.";
+
+"settings.dj.retrine.let_the_dj_decide" = "Пусть решает DJ";
+
+"settings.dj.retrine.let_the_dj_pick_it_again" = "Разрешить DJ снова его выбирать";
+
+"settings.dj.retrine.liked_songs" = "Любимые треки";
+
+"settings.dj.retrine.more_often" = "Чаще";
+
+"settings.dj.retrine.more_songs_close_to_what_you_asked_for" = "Ещё треки, близкие к тому, что ты просишь.";
+
+"settings.dj.retrine.new_music" = "Новая музыка";
+
+"settings.dj.retrine.no_holiday_music" = "Без праздничной музыки";
+
+"settings.dj.retrine.no_preference" = "Без предпочтений";
+
+"settings.dj.retrine.one_from_an_earlier_set_first_then_songs_you_know" = "Сначала песня из одного из прошлых сетов, потом те, которые ты знаешь.";
+
+"settings.dj.retrine.picked_for_right_now" = "Подобрано для этого момента";
+
+"settings.dj.retrine.press_play_to_try_again" = "Чтобы попробовать ещё раз, нажмите «Воспроизвести»";
+
+"settings.dj.retrine.radios" = "Радио";
+
+"settings.dj.retrine.ready_made" = "Готовые";
+
+"settings.dj.retrine.refuse" = "Не этот трек";
+
+"settings.dj.retrine.retrine_here_your_dj_great_to_have_you_along_name" = "Retrine на связи, твой диджей. Здорово, что ты со мной, {name}.";
+
+"settings.dj.retrine.romantic_songs" = "Романтичные треки";
+
+"settings.dj.retrine.sad_songs" = "Грустные треки";
+
+"settings.dj.retrine.save_as_playlist" = "Сохранить как плейлист";
+
+"settings.dj.retrine.save_this_set_as_a_playlist" = "Сохранить этот сет как плейлист?";
+
+"settings.dj.retrine.saved_to_your_library" = "Сохранено в вашей медиатеке";
+
+"settings.dj.retrine.shown_while_retrine_dj_is_on" = "Показывается, пока включён Retrine DJ";
+
+"settings.dj.retrine.since_you_liked_seed_try_these" = "Раз вам понравилось {seed}, послушайте и эти треки.";
+
+"settings.dj.retrine.slow_songs" = "Медленные треки";
+
+"settings.dj.retrine.songs_at_a_medium_tempo" = "Треки в среднем темпе";
+
+"settings.dj.retrine.songs_liked_or_added_to_a_playlist_lu" = "Понравившиеся или добавленные в плейлист треки: %lu";
+
+"settings.dj.retrine.songs_played_lu_skipped_lu" = "Воспроизведено треков: %lu, пропущено: %lu";
+
+"settings.dj.retrine.songs_the_dj_no_longer_picks" = "Треки, которые DJ больше не выбирает";
+
+"settings.dj.retrine.songs_you_used_to_play_a_lot" = "Треки, которые вы раньше часто слушали";
+
+"settings.dj.retrine.songs_you_ve_heard_before" = "Песни, которые уже звучали";
+
+"settings.dj.retrine.spotify_did_not_make_the_playlist" = "Spotify не создал плейлист";
+
+"settings.dj.retrine.spotify_is_not_playing_this_song_right_now" = "Spotify сейчас не воспроизводит эту песню";
+
+"settings.dj.retrine.start_near_the_singing" = "Начинать ближе к вокалу";
+
+"settings.dj.retrine.staying_close_to_request" = "Держимся рядом с этим: {request}.";
+
+"settings.dj.retrine.stop_after_this_set" = "Остановиться после этого сета";
+
+"settings.dj.retrine.tap_one_to_change_it" = "Коснитесь пункта, чтобы изменить его.";
+
+"settings.dj.retrine.that_was_seed_and_these_go_well_with_it" = "Это было: {seed}, и эти треки хорошо сочетаются.";
+
+"settings.dj.retrine.that_was_seed_here_s_more_like_it" = "Это было: {seed}. Вот ещё в том же духе.";
+
+"settings.dj.retrine.the_best_genre_songs_of_year" = "{genre}: лучшие треки {year} года";
+
+"settings.dj.retrine.the_best_of_the_year" = "Лучшее за год";
+
+"settings.dj.retrine.the_dj_goes_on" = "Диджей продолжает";
+
+"settings.dj.retrine.the_dj_goes_on_when_a_song_plays_again" = "DJ продолжит, когда песня снова заиграет";
+
+"settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "Диджей иногда приветствует вас по имени. Оно остаётся на этом iPhone.";
+
+"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "DJ учится на треках, которые вы дослушиваете, пропускаете, отмечаете как понравившиеся, скрываете или добавляете в плейлист. Он запоминает исполнителей, жанры, настроение и темп. Эти данные остаются на этом iPhone. Когда функция выключена, DJ по-прежнему использует то, что узнал раньше.";
+
+"settings.dj.retrine.the_dj_stops_after_it" = "После него диджей остановится";
+
+"settings.dj.retrine.these_genre_songs_stood_out_in_year" = "Эти треки в жанре {genre} выделились в {year} году.";
+
+"settings.dj.retrine.these_go_well_with_what_you_asked_for" = "Эти хорошо подходят к твоей просьбе.";
+
+"settings.dj.retrine.this_deletes_what_the_dj_learned_and_what_you_told_it_this_cannot_be_undone" = "Будет удалено то, что узнал DJ, и то, что вы ему сказали. Это нельзя отменить.";
+
+"settings.dj.retrine.this_is_the_last_set" = "Это последний сет";
+
+"settings.dj.retrine.this_one_fits_the_moment" = "Это подходит к моменту.";
+
+"settings.dj.retrine.time_for_a_few_christmas_songs" = "Время для рождественских песен.";
+
+"settings.dj.retrine.time_for_a_few_halloween_songs" = "Время для песен к Хэллоуину.";
+
+"settings.dj.retrine.unknown_song" = "Неизвестный трек";
+
+"settings.dj.retrine.what_it_thinks_you_like_and_why" = "Что вам нравится, по его мнению, и почему";
+
+"settings.dj.retrine.what_the_dj_learned" = "Что узнал DJ";
+
+"settings.dj.retrine.what_you_told_the_dj" = "Что вы сказали DJ";
+
+"settings.dj.retrine.when_an_album_or_playlist_is_over_the_dj_plays_songs_like_it_in_place_of_spotify_s_autoplay_it_stays_out_if_autoplay_is_off_in_spotify_in_a_jam_while_a_sleep_timer_runs_and_with_crossfade_on" = "Когда альбом или плейлист заканчивается, диджей включает похожие треки вместо автовоспроизведения Spotify. Он не вступает, если автовоспроизведение в Spotify выключено, во время джема, пока работает таймер сна и если включён плавный переход.";
+
+"settings.dj.retrine.you_can_turn_it_on_again_in_the_dj_s_settings" = "Её можно снова включить в настройках диджея";
+
+"settings.dj.retrine.you_chose_seed_and_these_go_well_with_it" = "Вы выбрали {seed}, и эти треки хорошо сочетаются.";
+
+"settings.dj.retrine.you_have_no_liked_songs_yet" = "У вас пока нет «Любимых треков»";
+
+"settings.dj.retrine.you_heard_this_first_one_from_me_before_the_rest_you_know" = "Первая песня у меня уже звучала. Остальные ты знаешь.";
+
+"settings.dj.retrine.you_hid_these_songs_or_tapped_the_x_on_them_the_dj_still_plays_one_when_you_ask_for_the_song_or_its_album_tap_one_to_change_it" = "Вы скрыли эти треки или нажали на них X. DJ по-прежнему включит такой трек, если попросить его или его альбом. Нажмите на трек, чтобы это изменить.";
+
+"settings.dj.retrine.you_just_heard_seed_let_s_stay_with_that_sound" = "Только что звучало: {seed}. Останемся в этом стиле.";
+
+"settings.dj.retrine.you_liked_all_of_these" = "Все эти треки вы отметили как любимые.";
+
+"settings.dj.retrine.you_liked_seed_so_here_s_more_like_it" = "Вам понравилось {seed}, поэтому вот ещё в том же духе.";
+
+"settings.dj.retrine.you_put_on_seed_so_here_s_more_like_it" = "Вы включили {seed}, поэтому вот ещё в том же духе.";
+
+"settings.dj.retrine.you_seem_to_like" = "Похоже, вам нравится";
+
+"settings.dj.retrine.you_seem_to_like_less" = "Похоже, вам нравится меньше";
+
+"settings.dj.retrine.your_choices_go_before_what_the_dj_learns_an_artist_you_leave_out_plays_only_when_you_ask_for_that_artist" = "Ваш выбор важнее того, что узнаёт DJ. Исключённый исполнитель звучит, только когда вы просите его включить.";
+
+"settings.dj.retrine.your_daylist" = "Ваш daylist";
+
+"settings.dj.retrine.your_mixes" = "Ваши миксы";
+
+"settings.dj.retrine.your_name" = "Ваше имя";

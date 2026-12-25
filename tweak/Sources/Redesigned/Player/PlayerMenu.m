@@ -31,6 +31,7 @@
 #import "Shared/LyricsSources/LyricsSources.h"
 #import "Settings/SGPageStyle.h"
 #import "Player.h"
+#import "Diagnostics/SGPlayerLayout.h"
 #import "Redesigned/Theme/PlayerSkin.h"
 #import "PlayerTheme.h"
 #import "Redesigned/Lyrics/LyricsTools.h"
@@ -541,6 +542,8 @@ void SGRPlayerMenuInTitleRow(UIView *title) {
     more.imageView.transform = CGAffineTransformMakeTranslation(rtl ? kMoreTowardTitle : -kMoreTowardTitle, 0);
     BOOL moved = !CGRectEqualToRect(more.frame, frame);
     if (moved) more.frame = frame;
+    SGLayoutRecord(SGLayoutMenu, (SGLayoutDetail){.row = row, .container = title, .more = more,
+        .add = add, .ban = ban, .created = created, .moved = moved, .posted = created || moved});
     if (created || moved) {
         [NSNotificationCenter.defaultCenter postNotificationName:SGRPlayerTitleMenuDidUpdateNotification object:row];
     }

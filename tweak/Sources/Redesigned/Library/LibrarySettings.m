@@ -145,5 +145,7 @@ SGModSection *SGRLibrarySection(void) {
             SGAppliesAtOnce(SGSwitchRow(SGL(@"settings.library.liked.pull", @"Pull down to search playlists and Liked Songs"),
                         SGL(@"settings.library.liked.pull_hint", @"Pull down at the top of the list to search by title, artist or album."), SGKeyLikedPullSearch)),
             SGArtistSearchPinnedRow(),
-        ] arrayByAddingObjectsFromArray:SGRPageAmbientRows()], SGL(@"settings.library.compact.note", @"Folders keep their chips. Whenever the menu cannot reach Spotify's controls, the chips stay."));
+        ] arrayByAddingObjectsFromArray:SGRPageAmbientRows()],
+        [@[SGL(@"settings.library.compact.note", @"Folders keep their chips. Whenever the menu cannot reach Spotify's controls, the chips stay."),
+           SGL(@"settings.library.pin_order.note", @"To move a pinned item in Your Library, hold it until it lifts, then drag right away. The order stays on this device.")] componentsJoinedByString:@"\n\n"]);
 }

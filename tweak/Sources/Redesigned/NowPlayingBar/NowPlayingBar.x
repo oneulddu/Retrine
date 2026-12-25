@@ -79,6 +79,9 @@ static void refreshMiniTint(void) {
     if (pane.overrideUserInterfaceStyle != style) pane.overrideUserInterfaceStyle = style;
     if ([pane isKindOfClass:UIVisualEffectView.class] && ![pane conformsToProtocol:@protocol(SGAdaptiveGlass)]) {
         UIView *content = ((UIVisualEffectView *)pane).contentView;
+        // Round the shade itself; clipping the native effect would cut off its shadow.
+        content.layer.cornerCurve = kCACornerCurveContinuous;
+        content.layer.cornerRadius = sg_glassRadius;
         content.backgroundColor = SGRThemeEnabled() ? nil : [UIColor colorWithWhite:0 alpha:0.45];
     }
     NSInteger mode = SGInt(SGRKeyMiniTintMode, SGRMiniTintDefault);

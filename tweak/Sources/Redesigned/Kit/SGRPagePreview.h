@@ -113,7 +113,7 @@ extern const CGFloat SGRPreviewTitleTop, SGRPreviewTitleRowHeight, SGRPreviewTit
 // The header of the playlist, album and artist pages (Kit/SGRHeaderInfo.h): the artwork in `cover`'s color full
 // bleed at the top, dissolving into the page's field (which takes the cover's color), the title and two lines of
 // detail centered under it, and the row of glass controls with the white Play between `leading` (shuffle, the artist's
-// Info) and `trailing`, in that order right to left too, as the real header keeps it. A glass badge of `badge` sits over
+// Info) and `trailing`, in reading order. A glass badge of `badge` sits over
 // the artwork's lower leading corner, hidden until its alpha is set.
 @interface SGRPreviewHeader : NSObject
 @property (nonatomic) SGRPageStyle pageStyle;

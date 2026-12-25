@@ -19,9 +19,14 @@
 // Install-local rotation receipt, not branding: renaming it would rotate an existing token again.
 #define SGKeyDriverTokenRotated @"vitrine.private.driver.token.rotated"
 #define SGKeyDriverTokenLegacyRotation @"spotifyglass.driver.token.rotated"
-// Credentials and their migration state stay on this install, out of backups and screen trees.
+// Device-local state stays out of backups and screen trees.
+#define SGKeyLyricsOutputDelays @"spotifyglass.lyricsOutputDelays"
 NSSet<NSString *> *SGPrivatePreferenceKeys(void);
 BOOL SGPrivatePreferenceKey(NSString *key);
+
+NSDictionary *SGKeptFor(NSString *key, NSString *identifier);
+// Main-thread writes. Updating moves an entry to newest; nil removes it.
+void SGKeepFor(NSString *key, NSString *identifier, NSDictionary *entry, NSUInteger limit);
 
 BOOL SGFlag(NSString *key, BOOL fallback);
 BOOL SGEnabled(NSString *key);   // an unset switch is on

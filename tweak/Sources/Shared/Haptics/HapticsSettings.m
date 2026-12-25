@@ -187,6 +187,7 @@ static NSArray<SGModSection *> *sections(SGVibrationsPreview *preview, void (^ex
 }
 
 - (void)systemMusicHapticsChanged:(NSNotification *)note {
+    [self.preview reload];
     [self refreshVisibility];
 }
 

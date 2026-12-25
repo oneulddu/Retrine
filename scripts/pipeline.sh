@@ -184,7 +184,8 @@ elif [ -n "$PREBUILT" ]; then
 elif xcrun --sdk iphoneos --find swiftc >/dev/null 2>&1; then
   EXT_DIR="$ROOT/out/extension"
   # Built again only when what it is made from changed: its sources, the host's Info.plist or Xcode.
-  EXT_STAMP="$( { cat "$ROOT/scripts/build-extension.sh" "$ROOT/scripts/extension-plist.py" "$ROOT"/extension/LiveActivity/* \
+  EXT_STAMP="$( { cat "$ROOT/scripts/build-extension.sh" "$ROOT/scripts/extension-plist.py" \
+    "$ROOT"/extension/LiveActivity/*.{swift,plist} "$ROOT"/extension/LiveActivity/*.lproj/*.strings \
     "$ROOT"/extension/OpenInRetrine/*.{m,plist} "$ROOT"/extension/OpenInRetrine/*.lproj/*.strings \
     "$ROOT"/tweak/Sources/Shared/Navigation/LinkURL.{h,m} \
     "$ROOT"/tweak/Sources/Shared/LiveActivity/*.swift "$HOST_INFO_PLIST" "$ROOT/icons/Retrine.png"

@@ -21,7 +21,7 @@ SGModRow *SGLyricsRomanisedRow(void);
 // Inline choices beneath the pronunciation switch.
 SGModRow *SGLyricsJapaneseReadingRow(void);
 SGModRow *SGLyricsAlphabetRow(void);
-SGModRow *SGLyricsDelayRow(void);
+NSArray<SGModRow *> *SGLyricsDelayRows(void);
 
 // Shows a line written in another alphabet (Japanese, Korean, Chinese, Cyrillic, Greek, Thai, Arabic,
 // Hebrew, Devanagari...) again under itself in Latin letters, before its translation. Off by default.
@@ -285,13 +285,18 @@ BOOL SGLyricsStandAsideForEevee(void);
 // The base62 id, a local file's lyrics key (Shared/LocalFiles), nil before the player reported.
 NSString *SGKaraokePlayingTrack(void);
 NSInteger SGKaraokePositionMs(void);     // negative when unknown
-// The Lyrics page's Delay plus the playing track's and current output's offsets. Positive shows
+// The output's custom delay (otherwise General delay) plus track and route offsets. Positive shows
 // lines later, negative earlier: compare with position less this, and seek to a line's start plus
 // this. Kept in memory and safe on any thread; no defaults read on the frame's clock.
 #define SGKeyLyricsDelay @"spotifyglass.lyricsDelay"
 #define SGKeyLyricsTrackOffsets @"spotifyglass.lyrics.trackOffsets"
 #define SGKeyLyricsRouteOffsets @"spotifyglass.lyrics.routeOffsets"
 NSInteger SGKaraokeDelayMs(void);
+NSString *SGLyricsOutputName(void);
+NSInteger SGLyricsDelayMs(void);
+// A negative value means the output uses General delay; zero is a valid custom delay.
+NSInteger SGLyricsOutputDelayMs(void);
+void SGLyricsSetOutputDelayMs(NSInteger ms);
 // Main queue, after an offset is set or the output changes.
 extern NSNotificationName const SGLyricsOffsetsDidChangeNotification;
 NSInteger SGLyricsTrackOffsetMs(NSString *trackID);

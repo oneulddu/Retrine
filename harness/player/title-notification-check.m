@@ -7,6 +7,7 @@
 #import "landscape-lifecycle.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Player/Player.h"
+#import "Shared/Player/PlayerVoice.h"
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/LyricsTranslation/LyricsTranslation.h"
 
@@ -18,6 +19,13 @@
 
 static int failed, checked;
 static SGRLandscapeLyricsController *screen;
+
+@interface _TtCE14Encore_TextKitO16EncoreFoundation6Encore12MarqueeLabel : UIView
+@end
+@implementation _TtCE14Encore_TextKitO16EncoreFoundation6Encore12MarqueeLabel
+- (CGSize)intrinsicContentSize { return self.bounds.size; }
+- (void)layoutSubviews { [super layoutSubviews]; }
+@end
 
 @interface LandscapeBounds : UIView
 @property(nonatomic) UIEdgeInsets insets;
@@ -250,6 +258,30 @@ static void checkLayout(CGSize size, UIEdgeInsets insets, BOOL cinema, BOOL righ
     }
     screen = nil;
 }
+static void checkVoice(UIImageView *still) {
+    UIView *marquee = [[_TtCE14Encore_TextKitO16EncoreFoundation6Encore12MarqueeLabel alloc] initWithFrame:CGRectMake(0, 0, 220, 40)];
+    marquee.traitOverrides.displayScale = 3;
+    marquee.accessibilityIdentifier = @"now-playing-title-label";
+    UILabel *label = [[UILabel alloc] initWithFrame:marquee.bounds];
+    label.attributedText = [[NSAttributedString alloc] initWithString:@"Song A"];
+    [marquee addSubview:label];
+    [marquee setNeedsLayout];
+    [marquee layoutIfNeeded];
+    UIImage *song = still.image;
+    SGMarqueeLabel *title = field(@"title"), *artist = field(@"artist");
+    UIView *scrubber = field(@"scrubber");
+    UIView *stage = field(@"stage");
+    check(stage.superview && stage.alpha == 1, @"the song's lines are open before speech");
+    SGPlayerSetVoice(YES);
+    check([label.text isEqual:@"DJ"], @"pre-song DJ replaces the host's song marquee");
+    check([title.text isEqual:@"DJ"] && !artist.text.length && !scrubber.userInteractionEnabled &&
+          !stage.superview && still.image && still.image != song, @"landscape presents the DJ without lines, artist or seeking");
+    SGPlayerSetVoice(NO);
+    check([label.text isEqual:@"Song A"] && still.image == song && scrubber.userInteractionEnabled &&
+          stage.superview && stage.alpha == 1, @"the same song, lines, artwork and seeking return after speech");
+    textIs(@"Song A", @"Artist A", @"landscape restores song metadata without a new track report");
+}
+
 static void runChecks(void) {
     Method category = class_getInstanceMethod(UIApplication.class, @selector(preferredContentSizeCategory));
     IMP large = imp_implementationWithBlock(^UIContentSizeCategory(id app) { return UIContentSizeCategoryExtraExtraExtraLarge; });
@@ -295,6 +327,7 @@ static void runChecks(void) {
     [screen.view layoutIfNeeded];
     HARNESS_CHECK(!disc.superview && CGRectGetHeight(cover.frame) == 390 &&
                   CGRectGetMaxX(cover.frame) < CGRectGetMinX([field(@"title") frame]));
+    checkVoice(still);
     CGRect split = cover.frame;
     UIView *stage = field(@"stage");
     SGTitleHarnessLoading = YES;

@@ -244,6 +244,10 @@ static void checkOrganizer(UIViewController *owner) {
     SGRSetNavbarStockURIs(@{@"Home":@"spotify:home", @"검색하기":[NSProcessInfo.processInfo.arguments containsObject:@"find"] ? @"spotify:find" : @"spotify:search"});
     NSDictionary *own = @{@"id":@"custom", @"uri":@"spotify:queue", @"title":@"Start", @"icon":@"house", @"iconSet":@"symbols"};
     NSMutableDictionary *homeEntry = [@{@"id":@"Home", @"title":@"Start"} mutableCopy];
+    if ([NSProcessInfo.processInfo.arguments containsObject:@"hold"]) {
+        homeEntry[@"icon"] = @"house";
+        homeEntry[@"iconSet"] = @"symbols";
+    }
     NSDictionary *searchEntry = @{@"id":@"Search", @"title":@"Lookup", @"icon":@"sparkles", @"iconSet":@"symbols"};
     NSArray *original = row.arrangedSubviews;
     NSArray *main = @[own, homeEntry, searchEntry, @{@"id":@"Create"}];
@@ -255,8 +259,31 @@ static void checkOrganizer(UIViewController *owner) {
     HARNESS_CHECK(bar.selectedItem == bar.items[1] && [[row.arrangedSubviews subarrayWithRange:NSMakeRange(0, 4)] isEqual:original]);
     HARNESS_CHECK([raw.text isEqual:@"검색하기"]);
     if ([NSProcessInfo.processInfo.arguments containsObject:@"hold"]) {
+        HARNESS_CHECK([UIImagePNGRepresentation(bar.items[0].image) isEqual:UIImagePNGRepresentation(bar.items[1].image)]);
         SGHarnessOrganizerHold(bar, 0, 1);
         return;
+    }
+    if (sgSwiftIcons) {
+        UIView *library = row.arrangedSubviews[2];
+        ((UILabel *)library.subviews.lastObject).text = @"My shelves";
+        SGHarnessGlyphView *glyph = [[NSClassFromString(@"SPTEncoreIconView") alloc] initWithIcon:[SPTEncoreIcon collection]->icon];
+        glyph.frame = library.subviews.firstObject.frame;
+        [library.subviews.firstObject removeFromSuperview];
+        [library addSubview:glyph];
+        [library layoutSubviews];
+        UITabBarItem *item = bar.items.lastObject;
+        HARNESS_CHECK([item.title isEqual:@"My shelves"] && item.image.isSymbolImage);
+        HARNESS_CHECK([UIImagePNGRepresentation(item.image) isEqual:UIImagePNGRepresentation([UIImage systemImageNamed:@"books.vertical"])]);
+        selectItem(bar, bar.items.count - 1);
+        [glyph show:[SPTEncoreIcon collectionActive]->icon];
+        [library layoutSubviews];
+        HARNESS_CHECK(bar.selectedItem == bar.items.lastObject && bar.selectedItem.selectedImage.isSymbolImage);
+        NSData *filled = UIImagePNGRepresentation([UIImage systemImageNamed:@"books.vertical.fill"]);
+        HARNESS_CHECK([UIImagePNGRepresentation(bar.selectedItem.selectedImage) isEqual:filled]);
+        UIImage *preview = SGRNavbarGlyph(@{SGRNavbarID:@"My shelves"}, YES);
+        HARNESS_CHECK([UIImagePNGRepresentation(preview) isEqual:filled]);
+        puts("[harness] PASS Swift stock symbol stays filled");
+        exit(0);
     }
     if ([NSProcessInfo.processInfo.arguments containsObject:@"korean"]) {
         SGHarnessKoreanSearch(row.superview, search);

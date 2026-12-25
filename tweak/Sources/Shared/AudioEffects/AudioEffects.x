@@ -14,7 +14,7 @@
 //
 // The engine is made the first time the output starts with the master switch on, at the output's rate,
 // and lives as long as Spotify: the render thread may be holding it at any time. With the switch off the
-// notify returns straight away, and Spotify's sound is untouched. Silence goes through the engine too, so a
+// notify returns straight away, and the engine releases its effects. Silence goes through the engine too, so a
 // reverb or a convolver rings out after a track stops.
 //
 // Settings apply as they change: SGDSPApply marks the effect, and a serial queue reads its keys a moment
@@ -216,13 +216,42 @@ static NSString *liveprogRunawayMessage(void) {
     return SGL(@"settings.audioeffects.liveprog.runaway", @"This script took too long and was turned off.");
 }
 
+static NSString *engineMessage(NSString *message) {
+    if ([message isEqualToString:@"This script took too long to start."])
+        return SGL(@"settings.audioeffects.liveprog.starttimeout", @"This script took too long to start.");
+    if ([message isEqualToString:@"This script took too long and was turned off."]) return liveprogRunawayMessage();
+    if ([message isEqualToString:@"This effect produced non-finite audio and was turned off."])
+        return SGL(@"settings.audioeffects.error.stopped", @"This effect stopped working, so it was turned off. Change one of its settings to try it again");
+    if ([message isEqualToString:@"Not in AutoEq's GraphicEQ format (\"GraphicEQ: 20 -1.2; 21 -1.1; ...\")"])
+        return SGL(@"settings.audioeffects.error.graphic_format", @"Not in AutoEq's GraphicEQ format (\"GraphicEQ: 20 -1.2; 21 -1.1; ...\")");
+    if ([message isEqualToString:@"Not enough memory for the curve"])
+        return SGL(@"settings.audioeffects.error.curve_memory", @"Not enough memory for the curve");
+    if ([message isEqualToString:@"Not enough memory for the impulse response"])
+        return SGL(@"settings.audioeffects.error.impulse_memory", @"Not enough memory for the impulse response");
+    if ([message isEqualToString:@"Not enough memory for the DDC file"])
+        return SGL(@"settings.audioeffects.error.ddc_memory", @"Not enough memory for the DDC file");
+    if ([message isEqualToString:@"Not enough memory for the script"])
+        return SGL(@"settings.audioeffects.error.script_memory", @"Not enough memory for the script");
+    if ([message isEqualToString:@"The DDC file could not be read"])
+        return SGL(@"settings.audioeffects.error.ddc_read", @"The DDC file could not be read");
+    if ([message isEqualToString:@"The script could not be read"])
+        return SGL(@"settings.audioeffects.error.script_read", @"The script could not be read");
+    if ([message isEqualToString:@"Not a ViPER DDC file: it needs filters for SR_44100 and SR_48000, five numbers each"])
+        return SGL(@"settings.audioeffects.error.ddc_format", @"Not a ViPER DDC file: it needs filters for SR_44100 and SR_48000, five numbers each");
+    if ([message isEqualToString:@"The DDC file's filters are not stable either way their feedback is read"])
+        return SGL(@"settings.audioeffects.error.ddc_unstable", @"The DDC file's filters are not stable either way their feedback is read");
+    if ([message isEqualToString:@"The impulse response could not be read: a WAV or FLAC file of 1, 2 or 4 channels"])
+        return SGL(@"settings.audioeffects.error.impulse_read", @"The impulse response could not be read: a WAV or FLAC file of 1, 2 or 4 channels");
+    if ([message isEqualToString:@"The impulse response is empty"])
+        return SGL(@"settings.audioeffects.error.impulse_empty", @"The impulse response is empty");
+    if ([message isEqualToString:@"The impulse response is silent"])
+        return SGL(@"settings.audioeffects.error.impulse_silent", @"The impulse response is silent");
+    if ([message isEqualToString:@"No @sample section: Liveprog runs a script's @sample on every sample"])
+        return SGL(@"settings.audioeffects.error.sample_missing", @"No @sample section: Liveprog runs a script's @sample on every sample");
+    return message;
+}
+
 static void setError(NSString *effect, NSString *message) {
-    if ([effect isEqualToString:SGKeyDSPLiveprog] &&
-        [message isEqualToString:@"This script took too long to start."]) {
-        message = SGL(@"settings.audioeffects.liveprog.starttimeout", @"This script took too long to start.");
-    }
-    if ([effect isEqualToString:SGKeyDSPLiveprog] &&
-        [message isEqualToString:@"This script took too long and was turned off."]) message = liveprogRunawayMessage();
     os_unfair_lock_lock(&sg_errorLock);
     if (!sg_errors) sg_errors = [NSMutableDictionary dictionary];
     BOOL changed = ![sg_errors[effect] isEqualToString:message];
@@ -242,9 +271,9 @@ NSString *SGDSPError(NSString *switchKey) {
     if (!message && [switchKey isEqualToString:SGKeyDSPLiveprog]) {
         SGDSPEngine *engine = atomic_load_explicit(&sg_engine, memory_order_acquire);
         const char *reason = SGDSPEngineLiveprogError(engine);
-        if (reason) return !strcmp(reason, "This script took too long and was turned off.") ? liveprogRunawayMessage() : @(reason);
+        if (reason) return engineMessage(@(reason));
     }
-    return message;
+    return message ? engineMessage(message) : nil;
 }
 
 #pragma mark - the queue: setting the effects
@@ -463,7 +492,7 @@ static BOOL applyMaster(void) {
         SGPlayerSetOutputEffects(NULL);
         SGPlayerSetOutputControl(NO, 0, 0, 100);
         setTending(NO);
-        if (engine) SGDSPEngineCollect(engine);
+        if (engine) SGDSPEngineReset(engine);
         if (wasRunning) SGLog(@"dsp: off, Spotify's sound passes as it is");
         return NO;
     }
@@ -543,8 +572,10 @@ static void drain(void) {
             if (retry & (1u << s)) setEffect(engine, kSlotKeys[s], NO);
     }
     if ([effects containsObject:SGKeyDSP] && applyMaster()) return;
-    // Without an engine nothing is set: it is set up with every effect when it is made.
-    if (!engine) return;
+    if (!engine || !SGDSPSwitch(SGKeyDSP)) {
+        for (NSString *effect in effects) if (userChanges & slotMask(effect)) setError(effect, nil);
+        return;
+    }
     for (NSString *effect in effects) {
         if (![effect isEqualToString:SGKeyDSP]) applyEffect(engine, effect);
     }

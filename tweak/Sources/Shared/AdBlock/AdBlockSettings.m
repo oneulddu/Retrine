@@ -103,7 +103,7 @@ UIViewController *SGAdsSettingsPage(void) {
             SGWithSymbol(fakePremium, @"crown"),
         ], SGL(@"settings.privacy.premium.footer", @"Free accounts only.")),
         SGSection(SGL(@"settings.trim_silence.section", @"Podcasts"),
-                  [SGSponsorBlockSettingsSection().rows arrayByAddingObjectsFromArray:@[SGTrimSilenceRow(), SGTrimSavedRow()]]),
+                  [SGSponsorBlockSettingsSection().rows arrayByAddingObjectsFromArray:@[SGTrimSilenceRow(), SGTrimSavedRow(), SGEpisodeStepRow()]]),
         SGPrivacySection(),
         SGSection(nil, @[statistics]),
     ] footer:nil];

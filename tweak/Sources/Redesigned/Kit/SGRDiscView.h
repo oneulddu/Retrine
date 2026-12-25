@@ -2,7 +2,7 @@
 #import "Core/SGPrefs.h"
 
 typedef NS_ENUM(NSInteger, SGRDiscPrint) {
-    SGRDiscArtwork, SGRDiscColour, SGRDiscSilver, SGRDiscNone
+    SGRDiscArtwork, SGRDiscColour, SGRDiscSilver, SGRDiscNone, SGRDiscVinyl
 };
 
 static inline SGRDiscPrint SGRDiscPrintFor(NSString *key) {
@@ -19,6 +19,8 @@ static inline SGRDiscPrint SGRDiscPrintFor(NSString *key) {
 @property (nonatomic, readonly) CALayer *printLayer;
 @property (nonatomic, copy) dispatch_block_t open;
 @property (nonatomic) CGRect exposedFrame;
+- (void)turnForScroll:(CGFloat)scrolled;
+- (void)slideOutFrom:(CGFloat)x;
 @end
 
 @interface SGRDiscViewer : UIViewController <UIScrollViewDelegate, UIGestureRecognizerDelegate>

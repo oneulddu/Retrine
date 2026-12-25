@@ -25,6 +25,7 @@ extern const CGFloat SGRHeaderInfoTitleRise;  // 56, of the content over the pic
 // edges of the column the songs stand in.
 CGFloat SGRHeaderTextWidth(CGFloat width);
 BOOL SGRHeroCoversStatusBar(UIView *hero);
+UIControl *SGRHeaderDownloadControl(UIView *header);
 
 // Independent header layouts; an album's animated cover still fills the hero in Card mode.
 // The legacy setting migrates into both choices before either is read. Unset, an album is Card and a playlist
@@ -53,6 +54,7 @@ typedef struct { CGFloat titleTop, playTop; } SGRHeaderPlacement;
 
 @interface SGRHeaderInfo : UIView
 @property (nonatomic) BOOL leading;
+@property (nonatomic) BOOL fillsRow;
 - (void)fadeUnderBarOf:(UIView *)page;
 - (void)sgr_refreshTheme;
 // YES when anything shown changed. nil or empty hides that line.
@@ -92,9 +94,19 @@ typedef struct { CGFloat titleTop, playTop; } SGRHeaderPlacement;
 // SGRKeyPlayInPageColour is on; off, they are the accent.
 - (void)showShuffle:(UIView *)shuffle play:(UIView *)play trailing:(UIView *)trailing
    trailingFallback:(UIImage *)trailingFallback playColor:(UIColor *)playColor;
+- (void)showShuffle:(UIView *)shuffle play:(UIView *)play add:(UIView *)add
+           download:(UIControl *)download playColor:(UIColor *)playColor;
 // A picture drawn in the title's place, such as an artist's logo; the title stays its spoken name. nil
 // draws the title again.
 - (void)showTitleImage:(UIImage *)image;
+@property (nonatomic, readonly) NSString *titleText;
+@property (nonatomic, readonly) UIView *titleView;
+@property (nonatomic, readonly) UIImageView *titleImageView;
+@property (nonatomic) CGFloat titleImageMaxHeight, titleImageScale, titleImagePlace;
+@property (nonatomic, readonly) CGFloat titleImageMostScale;
+@property (nonatomic, copy) dispatch_block_t titleImageScaled;
+@property (nonatomic, copy) UIMenu *(^titleMenu)(void);
+- (CGFloat)titleBottomIn:(UIView *)view;
 - (void)showTitleImage:(UIImage *)image trimRect:(CGRect)rect adjustments:(SGArtistLogoAdjustments)a;
 // After a pass that drew or placed the picture in the title's place: the view it is cut to, and the picture in it, with
 // no image once it has gone. The artist's logo effect draws over it from here (Artist/ArtistLogoEffectHost.m).
@@ -111,11 +123,11 @@ typedef struct { CGFloat titleTop, playTop; } SGRHeaderPlacement;
 - (CGFloat)stackedContentHeightForWidth:(CGFloat)width;
 - (SGRHeaderPlacement)stackedPlacementForSize:(CGSize)size pinnedTop:(CGFloat)pinnedTop;
 - (CGFloat)titleHeightForWidth:(CGFloat)width;
-// Where the content starts, from the top; 0 keeps it on the bottom edge. Content that would then run past the
-// bottom goes back on the bottom edge.
+// Where the content starts, from the top; 0 keeps it on the bottom edge. The gap before Play gives way
+// first, then the whole block moves up to keep the bottom inset.
 @property (nonatomic) CGFloat pinnedTop;
 // The artist's name the Music app's way on iOS 26 (Artist/ArtistHeader.x): Large Title bold (34pt at the default size,
-// capped with the rest at Extra Large), the name, the logo standing for it and the lines under it centered like the
+// capped at Accessibility Extra Large), the name, the logo standing for it and the lines under it centered like the
 // album's. NO is the album's and the playlist's centered Title 2.
 @property (nonatomic) BOOL largeTitle;
 // Play a circle 72pt across with its glyph alone, its word only what VoiceOver reads, in a 72pt row, and the buttons

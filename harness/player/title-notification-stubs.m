@@ -58,6 +58,10 @@ void SGTitleHarnessClearState(void) {
     for (id<SGPlayerStateObserver> observer in observers.allObjects) [observer playerStateDidChange:nil];
 }
 SPTPlayerState *SGPlayerState(void) { return state; }
+BOOL SGVitrineDJCanRefuse(void) { return NO; }
+void SGVitrineDJRefuse(void) {}
+BOOL SGVitrineDJOn(void) { return YES; }
+void SGNowPlayingSetExtras(NSString *owner, NSDictionary *extras, NSString *title) {}
 void SGAddPlayerStateObserver(id<SGPlayerStateObserver> observer) {
     if (!observers) observers = [NSHashTable weakObjectsHashTable];
     [observers addObject:observer];
@@ -138,6 +142,7 @@ UIMenu *SGRPlayerLyricsHoldMenu(UIView *glyph) { return nil; }
 UIView *SGRPlayerVolumeRowInked(UIColor *ink, UIColor *empty) { return [UIView new]; }
 // The lyrics turned sideways: with them closed the screen is the player's, laid out without lines.
 BOOL SGRPlayerLyricsOpen(void) { return !SGTitleHarnessLyricsClosed; }
+void SGRPlayerLyricsStayAway(void) {}
 BOOL SGRPlayerPageOpen(void) { return SGRPlayerLyricsOpen(); }
 void SGRBackdropInkObserve(UIView *view, void (^changed)(void)) {}
 UIColor *SGRInkFor(UIView *view, CGFloat alpha, CGFloat lightAlpha, BOOL *plusL) {

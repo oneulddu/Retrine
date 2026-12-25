@@ -11,6 +11,8 @@
 #import "Settings/SGPageStyle.h"
 #import "Shared/Lyrics/Lyrics.h"
 #import "Sing.h"
+#import "SGSingCache.h"
+#import "Shared/ModelDownload/SGModelPicker.h"
 #import "SGSingModelPicker.h"
 
 UIView *SGSingCardView(void);   // SGSingCard.m
@@ -40,6 +42,17 @@ NSNotificationName const SGSingButtonDidChangeNotification = @"SGSingButtonDidCh
 
 BOOL SGSingButtonShown(void) {
     return SGFlag(SGKeySingButton, SGSingOSSupported());
+}
+
+static SGModRow *savedRow(void) {
+    return SGStatActionRow(SGL(@"settings.karaoke.saved.title", @"Saved Karaoke"),
+                           SGL(@"settings.karaoke.saved.subtitle", @"Songs you've sung before start sooner and use less battery."),
+                           ^NSString *{ return SGSingCacheSummary() ?: SGL(@"settings.karaoke.saved.none", @"None"); }, ^{
+        if (!SGSingCacheSummary()) return;
+        SGModelAsk(SGL(@"settings.karaoke.saved.delete", @"Delete saved Karaoke?"),
+                   SGL(@"settings.karaoke.saved.message", @"The voice model will process each song again the next time you sing it. Your songs in Spotify will stay."),
+                   SGL(@"common.delete", @"Delete"), YES, ^{ SGSingForgetSongs(); });
+    });
 }
 
 UIViewController *SGSingSettingsPage(void) {
@@ -109,6 +122,7 @@ UIViewController *SGSingSettingsPage(void) {
         SGNotedSection(SGL(@"settings.karaoke.model.instruments", @"Instruments"), @[instrument(SGL(@"settings.karaoke.drums", @"Drums"), SGKeySingDrums), instrument(SGL(@"settings.karaoke.bass", @"Bass"), SGKeySingBass), instrument(SGL(@"settings.karaoke.other", @"Other"), SGKeySingOther)],
                        SGL(@"settings.karaoke.levels.footer", @"How loud each part plays while Karaoke is on: 0% takes it out, 100% leaves it as recorded. Other is "
                        @"everything but the vocals, the drums and the bass.")),
+        SGNotedSection(nil, @[savedRow()], SGL(@"settings.karaoke.saved.footer", @"Saves the voice model's results, not audio. Above 500 MB, songs you haven't sung in the longest time are removed first.")),
         SGSection(nil, @[stage]),
         SGNotedSection(SGL(@"settings.karaoke.advanced.header", @"Advanced"), @[units, prepare],
                        SGL(@"settings.karaoke.advanced.footer", @"Karaoke turns a song's vocals down to sing over, or the rest down to hear the vocals alone, with a voice model that "

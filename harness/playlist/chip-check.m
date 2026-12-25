@@ -394,7 +394,7 @@ __attribute__((objc_runtime_name("_TtC24ListUXPlatform_LayoutKit10ListLayout")))
 + (NSObject *)populate:(UICollectionView *)list tracks:(NSInteger)tracks prompts:(BOOL)prompts;
 @end
 
-static void checkRecommendations(UIView *host, NSInteger tracks, BOOL prompts, CGFloat end, CGFloat withEstimates) {
+static void checkRecommendations(UIView *host, UIContentSizeCategory category, NSInteger tracks, BOOL prompts, CGFloat end, CGFloat withEstimates) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     id saved = [defaults objectForKey:SGRKeyPlaylistHideRecommendations];
     SGSetEnabled(SGRKeyPlaylistHideRecommendations, YES);
@@ -411,6 +411,7 @@ static void checkRecommendations(UIView *host, NSInteger tracks, BOOL prompts, C
         }];
     UICollectionView *list = [[UICollectionView alloc] initWithFrame:CGRectMake(0, 0, 390, 844) collectionViewLayout:layout];
     list.traitOverrides.displayScale = 3;
+    list.traitOverrides.preferredContentSizeCategory = category;
     list.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     list.contentInset = UIEdgeInsetsMake(583, 0, 205, 0);
     list.accessibilityIdentifier = SGRPlaylistListIdentifier;
@@ -423,7 +424,8 @@ static void checkRecommendations(UIView *host, NSInteger tracks, BOOL prompts, C
         for (NSNumber *offset in @[@(-list.contentInset.top), @(-307), @(bottom - 107), @(bottom)]) {
             list.contentOffset = CGPointMake(0, offset.doubleValue);
             [list layoutIfNeeded];
-            HARNESS_CHECK(list.contentSize.height == end && list.contentOffset.y == offset.doubleValue);
+            if (list.contentSize.height != end || list.contentOffset.y != offset.doubleValue)
+                HARNESS_FAIL(@"%@ hidden: height %.1f expected %.1f, offset %.1f expected %@", category, list.contentSize.height, end, list.contentOffset.y, offset);
             for (NSIndexPath *path in list.indexPathsForVisibleItems) HARNESS_CHECK(path.section <= 1);
         }
         HARNESS_CHECK([list.indexPathsForVisibleItems containsObject:[NSIndexPath indexPathForItem:tracks-1 inSection:1]]);
@@ -433,7 +435,8 @@ static void checkRecommendations(UIView *host, NSInteger tracks, BOOL prompts, C
     [controller viewWillAppear:NO];
     list.contentOffset = CGPointMake(0, -list.contentInset.top);
     [list layoutIfNeeded];
-    HARNESS_CHECK(list.contentSize.height == withEstimates);
+    if (list.contentSize.height != withEstimates)
+        HARNESS_FAIL(@"%@ visible: height %.1f expected %.1f", category, list.contentSize.height, withEstimates);
     list.contentOffset = CGPointMake(0, withEstimates + list.contentInset.bottom - list.bounds.size.height);
     [list layoutIfNeeded];
     for (NSInteger section = 2; section < list.numberOfSections; section++)
@@ -699,8 +702,10 @@ static void checkGlass(UIView *host) {
         exit(0);
     }
     checkEdges(self.view);
-    checkRecommendations(self.view, 11, NO, 764, 1276);
-    checkRecommendations(self.view, 1000, YES, 64060, 64636);
+    checkRecommendations(self.view, UIContentSizeCategoryLarge, 11, NO, 676, 1188);
+    checkRecommendations(self.view, UIContentSizeCategoryLarge, 1000, YES, 56060, 56636);
+    checkRecommendations(self.view, UIContentSizeCategoryAccessibilityMedium, 11, NO, 764, 1276);
+    checkRecommendations(self.view, UIContentSizeCategoryAccessibilityMedium, 1000, YES, 64060, 64636);
     checkMix(LegacyList.class, MixPage.class, YES);
     checkFreeToolbar(LegacyList.class);
     check(LegacyList.class, MockDefaultToolbarElement.class);

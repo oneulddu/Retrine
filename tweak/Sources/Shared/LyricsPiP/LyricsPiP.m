@@ -15,6 +15,7 @@
 #import "Shared/Player/SGLastTrack.h"
 #import "Shared/LyricsSources/LyricsSources.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Player/PlayerVoice.h"
 #import "Shared/Player/SpeedPitch.h"
 #import "Shared/Player/NowPlayingExtras.h"
 #import <AVKit/AVKit.h>
@@ -131,6 +132,7 @@ extern NSNotificationName const SGKaraokeLookupReadyNotification;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     // No queued notification observer: a posting Spotify thread must never wait for main.
     [center addObserver:self selector:@selector(lyricsChanged:) name:SGKaraokeLinesKeptNotification object:nil];
+    [center addObserver:self selector:@selector(lyricsChanged:) name:SGPlayerVoiceDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(lyricsChanged:) name:SGKaraokeLookupReadyNotification object:nil];
     [center addObserver:self selector:@selector(lyricsChanged:) name:SGLyricsOffsetsDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(lyricsChanged:) name:SGLyricsDidReloadNotification object:nil];
@@ -407,6 +409,7 @@ static NSArray *stylePreferences(void) {
 - (void)clockAdvanced:(NSNotification *)note { [self scheduleReportRefresh]; }
 
 - (NSArray<NSString *> *)metadataSnapshotForTrack:(NSString *)artworkTrack {
+    if (SGPlayerVoice()) return @[SGL(@"settings.dj.section", @"DJ"), @"", @"", @""];
     SGShownTrack *metadata = SGShownTrackNow();
     BOOL current = metadata.current && [metadata.uri isEqual:artworkTrack];
     return @[current ? metadata.title ?: @"" : @"",
@@ -419,16 +422,18 @@ static NSArray *stylePreferences(void) {
     if ((!_active && !_starting) || _seekCompletion || !_shown || !_style || _pendingLines || _linesDirty ||
         _waitingLayer || _poolObserver || !_timebase) return NO;
     if (self.displayLayer.status == AVQueuedSampleBufferRenderingStatusFailed) return NO;
-    NSString *track = SGKaraokePlayingTrack();
+    BOOL voice = SGPlayerVoice();
+    NSString *track = voice ? nil : SGKaraokePlayingTrack();
     SPTPlayerState *state = [(id<SPTPlayer>)SGKaraokePlayer() state];
     NSString *artworkTrack = SGURIString(state.track.URI);
     if ((_track || track) && ![_track isEqualToString:track]) return NO;
     if ((_artworkTrack || artworkTrack) && ![_artworkTrack isEqualToString:artworkTrack]) return NO;
     NSArray<SGKaraokeLine *> *lines = track.length ? SGKaraokeLinesForTrack(track) : nil;
     if (lines != _sourceLines) return NO;
-    if (!lines.count && SGLyricsLoadFailed(track) != _armedLoadFailed) return NO;
+    if (!voice && !lines.count && SGLyricsLoadFailed(track) != _armedLoadFailed) return NO;
     if (![_armedMetadata isEqualToArray:[self metadataSnapshotForTrack:artworkTrack]]) return NO;
     BOOL playing = state && state.isPlaying && !state.isPaused && !state.isLoading;
+    if (voice) return _playing == playing && _speed == 0;
     double duration = isfinite(state.duration) && state.duration > 0 ? state.duration : 0;
     double speed = isfinite(state.playbackSpeed) && state.playbackSpeed > 0 ? state.playbackSpeed : 1;
     if (playing != _playing || duration != _duration || speed != _speed) return NO;
@@ -511,14 +516,15 @@ static NSArray *stylePreferences(void) {
         [self fail:[NSString stringWithFormat:@"display layer failed: %@", self.displayLayer.error]];
         return;
     }
-    NSString *track = SGKaraokePlayingTrack();
+    BOOL voice = SGPlayerVoice();
+    NSString *track = voice ? nil : SGKaraokePlayingTrack();
     SPTPlayerState *state = [(id<SPTPlayer>)SGKaraokePlayer() state];
     NSString *artworkTrack = SGURIString(state.track.URI);
-    NSInteger positionMs = SGKaraokePositionMs();
+    NSInteger positionMs = voice ? 0 : SGKaraokePositionMs();
     double position = MAX(0, positionMs) / 1000.0;
     BOOL changedTrack = ![_track isEqualToString:track] && (_track || track);
     changedTrack |= ![_artworkTrack isEqualToString:artworkTrack] && (_artworkTrack || artworkTrack);
-    if (_seekCompletion && ![_seekTrack isEqual:artworkTrack]) [self completeSeek];
+    if (_seekCompletion && (voice || ![_seekTrack isEqual:artworkTrack])) [self completeSeek];
     BOOL seekArrived = _seekCompletion && !state.isLoading && fabs(position - _seekTarget / 1000.0) <= .75;
     // Spotify reports loading/not-playing while an asynchronous seek is in flight. That is not
     // a user pause. Keep the pre-seek clock rate until a report lands or a real play/pause arrives.
@@ -529,8 +535,8 @@ static NSArray *stylePreferences(void) {
     BOOL jumped = !isfinite(clock) || fabs(clock - position) > 0.25;
     if (changedTrack || jumped) [self resetFrames];
     BOOL playing = seeking ? _seekWasPlaying : state && state.isPlaying && !state.isPaused && !state.isLoading;
-    double duration = isfinite(state.duration) && state.duration > 0 ? state.duration : 0;
-    double speed = isfinite(state.playbackSpeed) && state.playbackSpeed > 0 ? state.playbackSpeed : 1;
+    double duration = !voice && isfinite(state.duration) && state.duration > 0 ? state.duration : 0;
+    double speed = voice ? 0 : isfinite(state.playbackSpeed) && state.playbackSpeed > 0 ? state.playbackSpeed : 1;
     BOOL playbackChanged = changedTrack || jumped || playing != _playing || duration != _duration || speed != _speed;
     _track = [track copy];
     _artworkTrack = [artworkTrack copy];
@@ -614,7 +620,9 @@ static NSArray *stylePreferences(void) {
         [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
     }
     BOOL loadFailed = NO;
-    if (kind == SGLyricsPiPTextNoLyrics) {
+    if (voice) {
+        current = SGL(@"settings.dj.section", @"DJ");
+    } else if (kind == SGLyricsPiPTextNoLyrics) {
         loadFailed = SGLyricsLoadFailed(track);
         current = loadFailed ? SGL(@"settings.lyrics.load_failed", @"Couldn't load lyrics · Retry")
             : SGL(@"settings.lyrics.pip.no_lyrics", @"No lyrics available");
@@ -758,6 +766,7 @@ static NSArray *stylePreferences(void) {
     NSString *credit = track.length ? SGLyricsCreditFor(track) : nil;
     NSArray<SGLyricsLink *> *links = SGLyricsCreditLinks(credit);
     _restoreCredit = NO;
+    if (SGPlayerVoice()) return;
     if (SGLyricsLoadFailed(SGKaraokeLinesTrack(track))) {
         UIAlertController *alert = [UIAlertController alertControllerWithTitle:
             SGL(@"settings.lyrics.load_failed", @"Couldn't load lyrics · Retry") message:nil preferredStyle:UIAlertControllerStyleAlert];
@@ -818,7 +827,7 @@ static NSArray *stylePreferences(void) {
     SPTPlayerState *state = [(id<SPTPlayer>)SGKaraokePlayer() state];
     NSString *track = SGURIString(state.track.URI);
     double duration = state.duration;
-    if (controller == _pip && !_stopping && _timebase && isfinite(delta) && isfinite(duration) && duration > 0) {
+    if (controller == _pip && !_stopping && !SGPlayerVoice() && _timebase && isfinite(delta) && isfinite(duration) && duration > 0) {
         BOOL sameSeekTrack = _seekCompletion && track.length && [_seekTrack isEqual:track];
         double origin = sameSeekTrack ? _seekTarget / 1000.0 : SGKaraokePositionMs() / 1000.0;
         [self completeSeek];
@@ -859,11 +868,11 @@ static NSArray *stylePreferences(void) {
         // Success, timeout, replacement, stop and track switch all acknowledge with the actual
         // player clock/rate, never the optimistic target or a stale loading state.
         SPTPlayerState *state = [(id<SPTPlayer>)SGKaraokePlayer() state];
-        _position = MAX(0, SGKaraokePositionMs()) / 1000.0;
+        _position = SGPlayerVoice() ? 0 : MAX(0, SGKaraokePositionMs()) / 1000.0;
         _playing = state && state.isPlaying && !state.isPaused && !state.isLoading;
         if (_timebase) {
             CMTimebaseSetTime(_timebase, CMTimeMakeWithSeconds(_position, 1000));
-            CMTimebaseSetRate(_timebase, _playing ? _speed : 0);
+            CMTimebaseSetRate(_timebase, _playing && !SGPlayerVoice() ? _speed : 0);
         }
         completion();
     }

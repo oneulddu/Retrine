@@ -17,6 +17,8 @@
 // behind the next result. Leaving the page or a layout with no results releases both stretches and the card.
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRPalette.h"
+#import "Redesigned/Kit/SGRHeaderInfo.h"
+#import "Redesigned/Kit/SGRRestingCovers.h"
 #import "Redesigned/Kit/SGRGlass.h"
 #import "Redesigned/Kit/SGRRestyle.h"
 #import "Redesigned/Kit/SGRSideways.h"
@@ -496,7 +498,7 @@ static void fitCard(SGRSearchCard *card) {
     CGRect art = SGFrameIn(cover, row);
     CGRect bounds = row.bounds;
     CGFloat inset = MIN(CGRectGetMinX(art) - CGRectGetMinX(bounds), CGRectGetMaxX(bounds) - CGRectGetMaxX(art)) - kCardPadding;
-    CGRect frame = card.holding ? CGRectInset(bounds, SGRSideMargin, kCardGap) : CGRectInset(bounds, inset, 0);
+    CGRect frame = card.holding ? CGRectInset(cardColumn(bounds), SGRSideMargin, kCardGap) : CGRectInset(bounds, inset, 0);
     if (!CGRectEqualToRect(card.frame, frame)) card.frame = frame;
     alignSave(row, card);
 }
@@ -655,6 +657,7 @@ static void emboldenTitle(SGRSearchCard *card, UILabel *title) {
 static void unstyleCard(SGRSearchWash *wash) {
     SGRSearchCard *card = wash.card;
     if (!card) return;
+    if (card.superview) SGRRestingCoversMoved();
     releaseCard(card);
     restoreTitle(card);
     restoreInks(card);
@@ -704,6 +707,12 @@ static void styleCard(SGRSearchWash *wash, BOOL result) {
     emboldenTitle(card, enlarged ? nil : lines.firstObject);
     if (SGRThemeStyle) themeResultRow(row, nil, card, lines);
     else inkLines(card, lines);
+    SGRRestingCoverNote(row, NO, ^UIImageView *(UIView *view) {
+        SGRSearchWash *owner = objc_getAssociatedObject(view, &kRow);
+        return owner.card.superview == view && [owner.card.cover isDescendantOfView:view] ? (UIImageView *)owner.card.cover : nil;
+    }, ^SGRRestingCover *(UIView *view) {
+        return albumOf((UICollectionViewCell *)view);
+    });
 }
 
 #pragma mark - suggestions

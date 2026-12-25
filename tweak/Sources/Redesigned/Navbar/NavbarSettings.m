@@ -14,6 +14,7 @@
 #import "Shared/Navigation/StartPage.h"
 #import "Redesigned/Kit/SGRTokens.h"
 #import "Redesigned/Kit/SGRPagePreview.h"
+#import "Redesigned/Theme/AppLook.h"
 
 // What "Add a tab" offers: URIs Spotify's own router resolves to a page of its own, each with the
 // name of the SPTEncoreIcon class method that draws its glyph. Playlists was spotify:collection:playlists
@@ -45,6 +46,7 @@ static NSArray<NSDictionary *> *tabPresets(void) {
 NSArray<NSDictionary *> *SGRNavbarShownTabs(void) {
     NSArray *stock = SGRCurrentNavbarStock(NO);
     NSArray *visible = SGRVisibleNavbarGroups(SGRReadNavbarGroups(NSUserDefaults.standardUserDefaults, stock), stock, SGEnabled(SGRKeyNavbar), NULL);
+    if (SGRSystemTabBarOn()) visible = SGRSystemTabGroups(visible);
     NSMutableArray<NSDictionary *> *tabs = [NSMutableArray array];
     for (NSArray<NSDictionary *> *group in visible) for (NSDictionary *entry in group) {
         NSString *ident = entry[SGRNavbarID], *uri = entry[SGRNavbarURI];
@@ -95,14 +97,15 @@ static UIImage *glyphFor(NSDictionary *entry, BOOL active) {
     SGRLegacyPlatterView *_platter;
 }
 - (void)refreshTint:(NSNotification *)note {
-    if ([note.name isEqual:SGPageThemeDidChange]) SGRStyleTabBar(self);
+    if ([note.name isEqual:SGRAccentDidChangeNotification] && !SGHidden(SGRKeyTabTintAccent)) return;
+    SGRStyleTabBar(self);
     [self setNeedsLayout];
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
     if (!SGBelowiOS26()) {
         for (UIView *sub in self.subviews)
-            if ([NSStringFromClass(sub.class) hasSuffix:@"PlatterView"]) SGRTintTabPane(sub, YES);
+            if ([NSStringFromClass(sub.class) hasSuffix:@"PlatterView"]) SGRStyleTabPlatter(sub);
         return;
     }
     if (!_platter) { _platter = [SGRLegacyPlatterView new]; [self addSubview:_platter]; }
@@ -112,7 +115,7 @@ static UIImage *glyphFor(NSDictionary *entry, BOOL active) {
 
 static UITabBar *previewBar(void) {
     UITabBar *bar = [SGRTabPreviewControl new];
-    for (NSString *name in @[SGRKeyTabTint, UIAccessibilityReduceTransparencyStatusDidChangeNotification, SGPageThemeDidChange])
+    for (NSString *name in @[SGRKeyTabTint, SGRAccentDidChangeNotification, UIAccessibilityReduceTransparencyStatusDidChangeNotification, SGPageThemeDidChange])
         [NSNotificationCenter.defaultCenter addObserver:bar selector:@selector(refreshTint:) name:name object:nil];
     SGRStyleTabBar(bar);
     bar.userInteractionEnabled = NO;
@@ -280,7 +283,7 @@ static NSArray<UITabBarItem *> *itemsFor(NSArray<NSDictionary *> *entries, BOOL 
     }
     [_main setItems:itemsFor(main, names) animated:NO];
     _main.selectedItem = _main.items.firstObject;
-    [_apart setItems:itemsFor(apart, names) animated:NO];
+    [_apart setItems:itemsFor(apart, names && !SGRSystemTabBarOn()) animated:NO];
     _apart.selectedItem = nil;
     _apart.hidden = !apart.count;
     [self refreshBackdrop];
@@ -295,7 +298,7 @@ static NSArray<UITabBarItem *> *itemsFor(NSArray<NSDictionary *> *entries, BOOL 
 }
 
 - (void)refreshBackdrop {
-    _fade.hidden = !SGEnabled(SGRKeyNavbarFade);
+    _fade.hidden = SGRSystemTabBarOn() || !SGEnabled(SGRKeyNavbarFade);
     [_fade refresh];
     [self setNeedsLayout];
 }
@@ -327,6 +330,18 @@ static NSArray<UITabBarItem *> *itemsFor(NSArray<NSDictionary *> *entries, BOOL 
         [bar layoutIfNeeded];
         SGRShrinkTabTitles(bar);
     }
+    if (_apart.hidden || !SGRSystemTabBarOn()) return;
+    CGRect plates[2] = {};
+    NSUInteger i = 0;
+    for (UITabBar *bar in @[_main, _apart]) {
+        UIView *plate = SGFirstView(bar, ^BOOL(UIView *v) { return !v.hidden && SGClassNamed(v.class, @"PlatterView"); });
+        if (!plate) return;
+        plates[i++] = SGFrameIn(plate, self);
+    }
+    if (CGRectGetMinX(plates[1]) - CGRectGetMaxX(plates[0]) <= SGRBarPlatterGapPt) return;
+    CGFloat x = floor((bounds.size.width - plates[0].size.width - SGRBarPlatterGapPt - plates[1].size.width) / 2);
+    _main.frame = CGRectOffset(main, x - CGRectGetMinX(plates[0]), 0);
+    _apart.frame = CGRectOffset(apart, x + plates[0].size.width + SGRBarPlatterGapPt - CGRectGetMinX(plates[1]), 0);
 }
 
 @end
@@ -472,7 +487,8 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGFloat height = self.contentView.bounds.size.height;
-    self.check.frame = CGRectMake(4, (height - 44) / 2, 44, 44);
+    BOOL rtl = self.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    self.check.frame = CGRectMake(rtl ? self.contentView.bounds.size.width - 48 : 4, (height - 44) / 2, 44, 44);
 }
 @end
 
@@ -505,6 +521,7 @@ static BOOL tabSection(NSInteger section) {
     SGRTabBarPreview *_preview;
     UIView *_header;
     SGRLabelCard *_withNames, *_iconsOnly;
+    SGModRow *_tint;
 }
 
 - (instancetype)init {
@@ -523,6 +540,9 @@ static BOOL tabSection(NSInteger section) {
     self.tableView.tableHeaderView = _header;
     _withNames = [[SGRLabelCard alloc] initWithTitle:SGL(@"settings.tabbar.labels.icons_and_names", @"Icons and names") names:YES];
     _iconsOnly = [[SGRLabelCard alloc] initWithTitle:SGL(@"settings.tabbar.labels.icons_only", @"Icons only") names:NO];
+    _tint = SGRGlassColorRow(SGRBarTintTitle(), SGRKeyTabTint, SGRKeyTabTintAccent, SGRKeyTabTintCustom, ^{
+        [NSNotificationCenter.defaultCenter postNotificationName:SGRKeyTabTint object:nil];
+    });
     for (SGRLabelCard *card in @[_withNames, _iconsOnly]) [card addTarget:self action:@selector(labelsPicked:) forControlEvents:UIControlEventTouchUpInside];
     for (NSNotificationName name in @[SGRNavbarStockDidChange, SGRRadioPlacementChanged])
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(compositionDidChange:) name:name object:nil];
@@ -564,6 +584,7 @@ static BOOL tabSection(NSInteger section) {
     NSArray *stock = SGRCurrentNavbarStock(YES);
     NSArray *visible = SGRVisibleNavbarGroups(SGRReadNavbarGroups(NSUserDefaults.standardUserDefaults, stock), stock, SGEnabled(SGRKeyNavbar), &_fallback);
     visible = SGRNavbarWithRadio(visible, NULL);
+    if (SGRSystemTabBarOn()) visible = SGRSystemTabGroups(visible);
     [_preview showGroups:visible];
     NSArray *shown = [visible[0] arrayByAddingObjectsFromArray:visible[1]];
     BOOL names = !SGHidden(SGRKeyNavbarHideLabels);
@@ -575,13 +596,13 @@ static BOOL tabSection(NSInteger section) {
 }
 
 - (NSArray<SGModRow *> *)sg_searchPageRows {
-    return @[SGSearchIdentified(SGPageRow(SGL(@"settings.startpage.title", @"Start page"), ^UIViewController *{
+    SGModRow *start = SGSearchIdentified(SGPageRow(SGL(@"settings.startpage.title", @"Start page"), ^UIViewController *{
         return SGStartPageSettingsPage(SGRNavbarShownTabs());
-    }), @"page.startpage"),
+    }), @"page.startpage");
 #if SG_CLOVER
-        SGShaderPortBarRow(),
+    if (!SGRSystemTabBarOn()) return @[start, SGShaderPortBarRow()];
 #endif
-    ];
+    return @[start];
 }
 
 - (void)reload {
@@ -606,7 +627,8 @@ static BOOL tabSection(NSInteger section) {
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section {
     if (tabSection(section)) return [self group:section].count + 1;
     if (section == SGRNavbarSectionSymbols && SGBelowiOS26()) return 2;
-    if (section == SGRNavbarSectionTint) return SGInt(SGRKeyTabTint, -1) < 0 ? 1 : 2;
+    if (section == SGRNavbarSectionTint && SGRLookNow() && !SGRSystemTabBarOn()) return 0;
+    if (section == SGRNavbarSectionFade && SGRSystemTabBarOn()) return 0;
 #if SG_CLOVER
     if (section == SGRNavbarSectionFade) return 6;
 #else
@@ -626,7 +648,9 @@ static BOOL tabSection(NSInteger section) {
         return SGL(@"settings.tabbar.custom_off.footer", @"Off, the bar shows Spotify's own tabs in Spotify's order. Your list is kept for when it is on again.");
     if (section == SGRNavbarSectionApart && _fallback)
         return SGL(@"settings.tabbar.fallback", @"No tabs are visible. The bar shows the available stock tabs until you show a tab.");
-    if (section == SGRNavbarSectionApart && SGBelowiOS26())
+    if (section == SGRNavbarSectionLabels && SGRSystemTabBarOn())
+        return SGL(@"settings.tabbar.system.labels", @"Names show when the tab bar stands at the bottom of the screen.");
+    if (section == SGRNavbarSectionApart && (SGBelowiOS26() || SGRSystemTabBarOn()))
         return SGL(@"settings.tabbar.legacy.apart", @"Only the last visible tab is shown apart. The others stay on the main bar; your saved order is kept.");
     if (section == SGRNavbarSectionApart)
         return SGL(@"settings.tabbar.organize", @"Drag to move a tab. Tap its name to edit, or its check button to show or hide it.");
@@ -639,6 +663,7 @@ static BOOL tabSection(NSInteger section) {
 }
 
 - (CGFloat)tableView:(UITableView *)table heightForHeaderInSection:(NSInteger)section {
+    if (![self tableView:table numberOfRowsInSection:section]) return CGFLOAT_MIN;
     return [self headerFor:section] ? SGSectionHeaderHeight() : SGSectionGap;
 }
 
@@ -772,6 +797,7 @@ static BOOL tabSection(NSInteger section) {
 
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     if (path.section == SGRNavbarSectionLabels) return [self labelsCell:table];
+    if (path.section == SGRNavbarSectionTint) return _tint.cell(table);
     if (tabSection(path.section)) {
         if (path.row < (NSInteger)[self group:path.section].count) return [self tabCell:table at:path];
         // A permanent insertion slot lets UIKit target an empty section during interactive reordering.
@@ -786,16 +812,6 @@ static BOOL tabSection(NSInteger section) {
     }
     UITableViewCell *cell = SGDequeueCell(table, @"navbar");
     switch (path.section) {
-        case SGRNavbarSectionTint: {
-            NSInteger rgb = SGInt(SGRKeyTabTint, -1);
-            NSString *value = rgb < 0 ? SGL(@"menu.default", @"Default") : [NSString stringWithFormat:@"#%06lX", (long)rgb];
-            SGFillCell(cell, path.row ? SGL(@"menu.reset", @"Reset to default") : SGRBarTintTitle(),
-                       path.row ? nil : value, path.row ? SGRAccent() : nil, nil);
-            if (!path.row && rgb >= 0) cell.accessoryView = SGRBarTintSwatch(rgb);
-            cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-            cell.accessibilityTraits = UIAccessibilityTraitButton;
-            break;
-        }
         case SGRNavbarSectionSwitch: {
             SGFillCell(cell, SGL(@"settings.tabbar.custom_bar.title", @"Custom tab bar"), SGL(@"settings.tabbar.custom_bar.subtitle", @"Your order, hidden tabs and tabs you add"), nil, nil);
             UISwitch *toggle = [UISwitch new];
@@ -990,20 +1006,6 @@ static BOOL tabSection(NSInteger section) {
     [table deselectRowAtIndexPath:path animated:YES];
     __weak typeof(self) weakSelf = self;
     switch (path.section) {
-        case SGRNavbarSectionTint: {
-            void (^update)(NSInteger) = ^(NSInteger rgb) {
-                if (rgb < 0) {
-                    [NSUserDefaults.standardUserDefaults removeObjectForKey:SGRKeyTabTint];
-                    SGPrefsChanged();
-                } else SGSetInt(SGRKeyTabTint, rgb);
-                [NSNotificationCenter.defaultCenter postNotificationName:SGRKeyTabTint object:nil];
-                [weakSelf.tableView reloadSections:[NSIndexSet indexSetWithIndex:SGRNavbarSectionTint]
-                                  withRowAnimation:UITableViewRowAnimationNone];
-            };
-            if (path.row) update(-1);
-            else SGPickColor(SGRBarTintTitle(), SGInt(SGRKeyTabTint, SGRDefaultAccent), update);
-            break;
-        }
         case SGRNavbarSectionFade:
 #if SG_CLOVER
             if (path.row == 5) [self.navigationController pushViewController:SGShaderPortBarRow().page() animated:YES];

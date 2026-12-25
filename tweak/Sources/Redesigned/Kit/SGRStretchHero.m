@@ -2,6 +2,7 @@
 #import "SGRStretchHero.h"
 #import "SGRTokens.h"
 #import "SGRHeaderInfo.h"
+#import "SGRSideways.h"
 #import <objc/runtime.h>
 
 static void *kListContext = &kListContext;
@@ -231,12 +232,15 @@ static void detach(SGRStretchHero *hero, UIScrollView *list, SGRPageIndicator *i
 - (void)sgr_place {
     if (self.sideways) {
         if (!CGRectEqualToRect(self.frame, _sidewaysFrame)) self.frame = _sidewaysFrame;
+        SGRFadeUnderPlayer(self, nil);
         return;
     }
     if (!self.superview || _restHeight <= 0) return;
     CGFloat pull = self.pull;
-    CGRect frame = CGRectMake(0, -pull - _topOverhang, self.superview.bounds.size.width, _restHeight + pull);
+    CGRect across = _dissolves ? SGRCoverAcross(self.superview) : self.superview.bounds;
+    CGRect frame = CGRectMake(CGRectGetMinX(across), -pull - _topOverhang, across.size.width, _restHeight + pull);
     if (!CGRectEqualToRect(self.frame, frame)) self.frame = frame;
+    SGRFadeUnderPlayer(self, _dissolves ? self.superview : nil);
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {

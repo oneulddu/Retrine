@@ -1,5 +1,7 @@
 /* Retrine's Korean. Historical license and Pixie lookup keys remain stable. Follow existing terminology and tone. */
 
+"library.pin.move_earlier" = "앞으로 이동";
+"library.pin.move_later" = "뒤로 이동";
 "menu.chapters" = "챕터";
 "menu.releases" = "이 곡이 수록된 발매작 보기";
 "menu.releases.current" = "현재 발매작";
@@ -67,6 +69,11 @@
 
 "player.landscape.exit" = "전체 화면 종료";
 "player.track.position" = "재생 위치";
+"settings.album.disc.vinyl" = "바이닐";
+"settings.album.resting_covers.subtitle" = "스크롤이나 입력을 멈췄을 때 한 번에 하나씩, Wi-Fi에서만 재생";
+"settings.album.resting_covers.title" = "홈 및 검색에서 움직이는 커버";
+"settings.appearance.glass.tab_bar_note" = "탭 막대 설정에서 탭 막대의 유리 색상을 선택하세요.";
+"settings.library.pin_order.note" = "내 라이브러리에서 고정된 항목을 이동하려면 떠오를 때까지 길게 누른 다음 바로 드래그하세요. 순서는 이 기기에만 저장됩니다.";
 "settings.library.pinned_row" = "고정된 항목을 한 줄로";
 "settings.library.pinned_row.subtitle" = "내 라이브러리 목록 위에 큰 커버를 표시하고 옆으로 스크롤해요";
 "settings.look.bubbles" = "거품";
@@ -129,6 +136,7 @@
 "settings.sponsorblock.stats" = "통계";
 "settings.sponsorblock.count" = "건너뛴 횟수";
 "settings.sponsorblock.saved" = "절약한 시간";
+"settings.tabbar.system.labels" = "탭 막대가 화면 하단에 있을 때 이름이 표시됩니다.";
 "settings.trim_silence.section" = "팟캐스트";
 "settings.trim_silence.title" = "무음 구간 줄이기";
 "settings.trim_silence.subtitle" = "팟캐스트와 오디오북의 긴 침묵을 줄입니다. 음악에는 적용되지 않습니다.";
@@ -322,6 +330,10 @@
 "common.cancel" = "취소";
 
 "common.delete" = "삭제";
+"studio.logo.color" = "사용자 지정 색상";
+"studio.logo.large" = "이미지가 너무 큽니다. 더 작은 이미지나 더 짧은 애니메이션을 사용해 보세요.";
+"studio.logo.position" = "가로 위치";
+"studio.logo.size" = "로고 크기";
 "studio.title" = "커버 및 로고 스튜디오";
 "studio.keywords" = "사용자 지정 커스텀 앨범 커버 표지 아티스트 로고 이미지 사진 디자인 효과 초점 크기";
 "studio.all" = "전체";
@@ -331,6 +343,12 @@
 "folder.cover.error" = "폴더 커버를 변경하지 못했어요. 사진과 남은 저장 공간을 확인해 주세요.";
 "studio.album_logo" = "앨범 로고";
 "studio.edit_cover" = "커버 편집";
+"studio.trim" = "로고 자르기";
+"studio.trim.amount" = "%.0f%% 잘림";
+"studio.trim.bottom" = "아래쪽 가장자리";
+"studio.trim.left" = "왼쪽 가장자리";
+"studio.trim.right" = "오른쪽 가장자리";
+"studio.trim.top" = "위쪽 가장자리";
 "studio.x" = "가로 초점";
 "studio.y" = "세로 초점";
 
@@ -453,7 +471,7 @@
 "player.speed_pitch.collapsed" = "접힘";
 "player.speed_pitch.expanded" = "펼쳐짐";
 "player.speed_pitch.follows_speed" = "속도에 맞춤";
-"player.speed_pitch.keep_song" = "이 곡에 유지";
+"player.speed_pitch.keep_song" = "곡별 속도와 피치 유지";
 "player.speed_pitch.off" = "끔";
 "player.speed_pitch.original_pitch" = "원래 피치";
 "player.video_switch.audio" = "오디오로 전환";
@@ -517,7 +535,7 @@
 "settings.album.animated_covers.subtitle" = "해당 기능이 있는 앨범 상단에 표시되며 각 약 5MB입니다";
 "settings.album.animated_covers.title" = "움직이는 커버";
 "settings.album.apple_music.header" = "Apple Music";
-"settings.album.apple_music.note" = "아티스트 이름과 앨범 제목이 Apple Music으로 전송됩니다. 저전력 모드에서는 커버가 움직이지 않습니다.";
+"settings.album.apple_music.note" = "Apple Music은 앨범 및 아티스트 이름을 수신하며 앨범 또는 트랙 식별자도 수신할 수 있습니다. 홈 및 검색에서 움직이는 커버에는 화면에 표시된 앨범과 검색 최상단 결과가 포함됩니다. 저전력 모드에서는 커버가 움직이지 않습니다.";
 "settings.album.artist_picture.subtitle" = "아티스트 이름 옆에 아티스트 사진을 표시합니다.";
 "settings.album.artist_picture.title" = "아티스트 사진";
 "settings.album.artwork_background.title" = "아트워크 배경";
@@ -1912,7 +1930,7 @@
 "settings.lyrics.card.share.label" = "가사 카드 공유";
 "settings.lyrics.card.title" = "가사 카드";
 "settings.lyrics.delay.format" = "%ld ms";
-"settings.lyrics.delay.title" = "지연 시간";
+"settings.lyrics.delay.title" = "일반 지연";
 "settings.lyrics.display.header" = "표시";
 "settings.lyrics.fill_words.subtitle" = "별표나 대시로 가린 단어를 사용 중인 다른 가사 소스에서 찾아 채웁니다";
 "settings.lyrics.fill_words.title" = "가려진 가사 복원";
@@ -2050,8 +2068,8 @@
 "settings.lyrics.sources.header" = "소스";
 "settings.lyrics.sources.row.title" = "소스";
 "settings.lyrics.sources.summary.format" = "%@ +%lu";
-"settings.lyrics.timing.footer" = "가사보다 약간 늦게 재생되는 Bluetooth 헤드폰을 위해 모든 줄이 노래보다 이 시간만큼 늦게 표시됩니다. 즉시 적용됩니다.";
-"settings.lyrics.timing.footer.redesigned" = "Bluetooth 헤드폰처럼 가사보다 조금 늦게 들리는 경우를 위해 모든 줄을 이만큼 늦게 표시합니다. 가사 모서리 메뉴의 싱크에서 곡별 오프셋과 지금 쓰는 헤드폰의 오프셋을 따로 더할 수 있습니다. 바로 적용됩니다.";
+"settings.lyrics.timing.footer" = "가사를 더 늦게 표시해요. 블루투스 헤드폰이 가사보다 늦게 재생될 때 써요. 사용자 지정 지연은 해당 출력으로 재생할 때마다 일반 지연을 대신해요.";
+"settings.lyrics.timing.footer.redesigned" = "사용자 지정 지연은 해당 출력이 재생될 때마다 일반 지연을 대체합니다. 가사 메뉴의 동기화는 곡과 헤드폰의 오프셋을 추가합니다.";
 "settings.lyrics.timing.header" = "타이밍";
 "settings.lyrics.title" = "가사";
 "settings.lyrics.translation_ai.automatic.header" = "자동 번역";
@@ -2358,7 +2376,6 @@
 "settings.mod.export_settings.title" = "설정 내보내기";
 "settings.mod.import_settings.title" = "설정 가져오기";
 "settings.mod.include_betas.subtitle" = "정식 릴리스 전에 테스트 빌드 제공";
-"settings.mod.include_betas.title" = "베타 포함";
 "settings.mod.language.title" = "Retrine 언어";
 "settings.mod.language.system" = "시스템";
 "settings.mod.language.chinese" = "简体中文";
@@ -3764,7 +3781,6 @@
 "settings.stats.a11y.next_month" = "다음 달";
 "settings.stats.a11y.next_week" = "다음 주";
 "settings.stats.a11y.next_year" = "다음 연도";
-"settings.stats.a11y.no_plays" = "이 기간에 재생 기록 없음";
 "settings.stats.a11y.open_chart" = "이 기간의 차트를 엽니다";
 "settings.stats.a11y.period" = "기간";
 "settings.stats.a11y.preparing_export" = "내보내기 준비 중";
@@ -4943,3 +4959,386 @@
 "settings.stage.voice_only" = "보컬만";
 "settings.stage.width" = "스테레오 폭";
 "settings.stage.you" = "나";
+
+/* W3-2 */
+"playback.resume.album" = "앨범으로 돌아가기";
+"playback.resume.continue_album" = "이 앨범 이어 듣기";
+"playback.resume.episode" = "에피소드로 돌아가기";
+"playback.resume.hint" = "멈춘 부분부터 재생합니다.";
+"playback.resume.playlist" = "플레이리스트로 돌아가기";
+"playback.resume.song" = "곡으로 돌아가기";
+"playback.resume.timer.detail" = "타이머를 설정한 위치";
+"playback.resume.timer.title" = "%@(으)로 돌아가기";
+"settings.audioeffects.error.stopped" = "이 효과가 작동을 멈춰서 껐어요. 다시 시도하려면 설정 중 하나를 바꾸세요";
+"settings.audioeffects.library.error.ddc" = "%@은(는) DDC 파일이 아니에요";
+"settings.audioeffects.library.error.file" = "파일";
+"settings.audioeffects.library.error.impulse" = "%@은(는) 임펄스 응답이 아니에요";
+"settings.audioeffects.library.error.liveprog" = "%@은(는) Liveprog 스크립트가 아니에요";
+"settings.audioeffects.library.error.read" = "%@을(를) 읽을 수 없어요";
+"settings.episode_step.title" = "일시 정지 후 되감기";
+"settings.episode_step.subtitle" = "팟캐스트와 오디오북은 5분 일시정지 후 5초, 1시간 후 10초, 6시간 후 15초 뒤로 돌아갑니다. 수면 타이머로 에피소드가 멈춘 경우 이 설정이 꺼져 있어도 타이머를 설정한 위치로 돌아갈지 묻습니다.";
+"settings.lyrics.delay.custom" = "사용자 지정 지연";
+"settings.lyrics.delay.mode" = "이 출력의 지연";
+"settings.lyrics.delay.mode.general" = "일반";
+"settings.lyrics.delay.output" = "재생 중인 출력";
+"settings.stats.one" = "내 재생";
+"settings.vibrations.preview.covered" = "이 곡의 음악 햅틱은 iOS가 재생하고 있어요. 탭 진동을 느끼려면 컨트롤을 켜세요";
+"settings.stats.menu" = "메뉴에 내 재생 표시";
+"settings.stats.menu.note" = "곡, 아티스트, 앨범 메뉴에 내 재생을 표시합니다.";
+"settings.stats.others" = "다른 기기에서 재생한 기록";
+"settings.stats.others.note" = "청취 통계를 열 때 최대 한 시간에 한 번 Spotify의 최근 재생을 확인합니다. 반복 재생은 빠질 수 있습니다. 청취 시간은 끝까지 재생된 것으로 보이는 곡만 계산합니다. 이 재생 기록은 내보내지지 않습니다.";
+"settings.stats.period.dates" = "날짜 선택";
+"settings.stats.period.seven" = "최근 7일";
+"settings.stats.period.thirty" = "최근 30일";
+"settings.stats.period.today" = "오늘";
+"settings.stats.period.year" = "최근 365일";
+"settings.audioeffects.error.curve_memory" = "곡선을 처리할 메모리가 부족해요";
+"settings.audioeffects.error.ddc_format" = "ViPER DDC 파일이 아니에요. SR_44100과 SR_48000용 필터가 숫자 다섯 개씩 있어야 해요";
+"settings.audioeffects.error.ddc_memory" = "DDC 파일을 처리할 메모리가 부족해요";
+"settings.audioeffects.error.ddc_read" = "DDC 파일을 읽을 수 없어요";
+"settings.audioeffects.error.ddc_unstable" = "DDC 파일의 필터는 피드백 부호를 어느 쪽으로 읽어도 안정적이지 않아요";
+"settings.audioeffects.error.graphic_format" = "AutoEq의 GraphicEQ 형식이 아니에요(\"GraphicEQ: 20 -1.2; 21 -1.1; ...\")";
+"settings.audioeffects.error.impulse_empty" = "임펄스 응답이 비어 있어요";
+"settings.audioeffects.error.impulse_memory" = "임펄스 응답을 처리할 메모리가 부족해요";
+"settings.audioeffects.error.impulse_read" = "임펄스 응답을 읽을 수 없어요. 1, 2 또는 4채널의 WAV나 FLAC 파일이어야 해요";
+"settings.audioeffects.error.impulse_silent" = "임펄스 응답에 소리가 없어요";
+"settings.audioeffects.error.sample_missing" = "@sample 섹션이 없어요. Liveprog는 스크립트의 @sample을 샘플마다 실행해요";
+"settings.audioeffects.error.script_memory" = "스크립트를 처리할 메모리가 부족해요";
+"settings.audioeffects.error.script_read" = "스크립트를 읽을 수 없어요";
+"player.sleep_timer.chapter" = "챕터 끝";
+"settings.karaoke.note.saved" = "노래방이 이 곡을 마지막으로 불렀을 때 저장된 결과를 사용하므로 음성 모델을 다시 실행할 필요가 없습니다.";
+"settings.karaoke.saved.delete" = "저장된 Karaoke를 삭제할까요?";
+"settings.karaoke.saved.footer" = "오디오가 아닌 음성 모델의 결과를 저장합니다. 500 MB를 넘으면 가장 오래 부르지 않은 곡부터 삭제됩니다.";
+"settings.karaoke.saved.message" = "다음에 각 곡을 부를 때 음성 모델이 다시 처리합니다. Spotify의 곡은 그대로 유지됩니다.";
+"settings.karaoke.saved.none" = "없음";
+"settings.karaoke.saved.subtitle" = "이전에 불렀던 곡은 더 빨리 시작되고 배터리를 덜 사용합니다.";
+"settings.karaoke.saved.title" = "저장된 Karaoke";
+"settings.karaoke.status.saved" = "켬, 저장됨";
+"settings.stats.chart.by_year" = "연도별 청취 시간";
+"settings.stats.first" = "첫 재생";
+"settings.stats.from" = "시작일";
+"settings.stats.last" = "마지막 재생";
+"settings.stats.list" = "순위 목록";
+"settings.stats.no_time" = "청취 시간 기록 없음";
+"settings.stats.plays_over_time" = "재생 변화";
+"settings.stats.previous" = "이전 기간: %@";
+"settings.stats.ranks" = "순위 변화";
+"settings.stats.ranks.from" = "%@부터 볼 수 있습니다.";
+"settings.stats.since" = "기록은 %@부터 시작됩니다.";
+"settings.stats.sort" = "정렬 기준";
+"settings.stats.through" = "까지";
+"settings.stats.weekdays" = "요일별 평균 청취 시간";
+"sponsorblock.vote_unknown_note" = "투표가 도착했는지 알 수 없습니다.";
+
+"settings.mod.update.show_betas" = "베타 표시";
+"update.ota.consent" = "로컬 설치에는 신뢰할 수 있는 루트 인증서가 필요합니다. 프로필을 저장하면 로컬 HTTPS용 인증서가 이 기기에 생성됩니다. 전체 신뢰는 기기 전체에 영향을 미칩니다. 이 변경 사항을 이해한 경우에만 계속하세요. 설정을 건너뛰려면 대신 서명된 IPA를 공유하세요.";
+"update.ota.guide" = "파일에 저장한 다음 거기서 프로필을 여세요. 설정 → 일반 → VPN 및 기기 관리에서 “%@”만 설치하세요. 일반 → 정보 → 인증서 신뢰 설정에서 해당 이름에 대한 전체 신뢰를 활성화하세요. 여기로 돌아와 신뢰 상태를 확인하세요. 더 이상 필요하지 않으면 프로필을 제거하세요.";
+"update.ota.install" = "신뢰 확인 및 설치 요청";
+"update.ota.ready" = "IPA 서명이 완료되었습니다. 이 기기의 임시 HTTPS 서버를 통해 설치를 요청하거나 파일을 공유하세요.";
+"update.ota.requested" = "요청을 보냈지만 아직 확인되지 않았습니다. 전송 중에는 이 화면을 열어 두세요. 홈 화면에서 설치를 확인하세요. 완료를 누르면 로컬 공유가 중지됩니다.";
+"update.ota.setup" = "신뢰 프로필 저장";
+"update.ota.share" = "서명된 IPA 공유";
+"update.ota.unavailable" = "로컬 설치를 사용할 수 없거나 요청이 만료되었습니다. 다시 시도하기 전에 홈 화면을 확인하거나 서명된 IPA를 공유하세요.";
+"updater.add" = "인증서 추가";
+"updater.adhoc" = "Ad Hoc";
+"updater.beta" = "베타";
+"updater.bundle" = "번들 ID";
+"updater.cancelling" = "취소 중…";
+"updater.certificate" = "서명 인증서";
+"updater.cleanup_error" = "임시 파일을 지울 수 없습니다. Retrine을 다시 시작해 다시 시도하세요.";
+"updater.copy" = "번들 ID를 변경하면 별도의 앱으로 하나 더 설치됩니다.";
+"updater.details" = "%@ · 만료: %@\n번들 ID: %@";
+"updater.development" = "Development";
+"updater.enterprise" = "Enterprise";
+"updater.expired" = "서명 인증서 또는 프로필이 만료되었습니다.";
+"updater.files" = ".p12 및 해당 .mobileprovision 파일을 선택하세요";
+"updater.import_error" = ".p12 암호를 확인하고 일치하는 유효한 프로필을 선택하세요.";
+"updater.importing" = "인증서 확인 중…";
+"updater.inspect" = "Spotify 확인 중…";
+"updater.install" = "밀어서 설치";
+"updater.installed" = "설치됨 (%@)";
+"updater.invalid" = "com.example.app 같은 점으로 구분된 ID를 사용하세요. 각 부분에는 영문자, 숫자, 하이픈만 사용할 수 있습니다.";
+"updater.ipa_error" = "읽을 수 있는 복호화된 Spotify .ipa를 선택하세요.";
+"updater.mismatch" = "이 번들 ID가 위의 프로필과 일치하지 않습니다.";
+"updater.no_release" = "먼저 릴리스를 확인하세요";
+"updater.package_error" = "서명된 IPA를 열 수 없습니다. 여유 공간을 확인하고 다시 시도하세요.";
+"updater.packaging" = "Retrine 패키징 중…";
+"updater.password" = "인증서 암호";
+"updater.pick_ipa" = "복호화된 Spotify .ipa 선택";
+"updater.preparing" = "Retrine 준비 중…";
+"updater.ready" = "서명된 IPA 준비됨";
+"updater.reinstall" = "밀어서 다시 설치";
+"updater.release" = "Retrine 버전";
+"updater.remove" = "선택한 인증서 제거";
+"updater.remove_error" = "인증서를 제거할 수 없습니다.";
+"updater.removing" = "인증서 제거 중…";
+"updater.sign_error" = "서명에 실패했습니다. 인증서, 프로필 및 번들 ID를 확인하세요.";
+"updater.signing" = "Retrine 서명 중…";
+"updater.space" = "임시 저장 공간을 준비할 수 없습니다. 여유 공간을 확인하세요.";
+"updater.spotify" = "Spotify 버전";
+"updater.stable" = "정식";
+"updater.stage_error" = "이 릴리스를 준비할 수 없습니다. 연결과 여유 공간을 확인하거나 다른 버전을 시도하세요.";
+"updater.store" = "App Store";
+"updater.store_error" = "App Store 프로필로는 직접 설치할 수 없습니다.";
+"updater.widgets" = "이 프로필로 설치하면 위젯이 유지되지 않습니다.";
+"updater.continue" = "이 기능 없이 계속";
+"updater.no_spotify_widget" = "이번 설치에는 Spotify 위젯이 포함되지 않습니다.";
+"updater.omitted" = "포함되지 않는 확장 프로그램: %@";
+
+"settings.dj.retrine.a_few_sets_for_christmas_and_halloween_close_to_the_day_automatic_waits_until_you_play_or_ask_for_such_songs" = "크리스마스와 할로윈이 가까워지면 몇 세트를 재생합니다. 자동은 그런 노래를 재생하거나 요청할 때까지 기다립니다.";
+
+"settings.dj.retrine.add_an_artist" = "아티스트 추가";
+
+"settings.dj.retrine.added_to_the_queue" = "대기열에 추가했습니다";
+
+"settings.dj.retrine.an_ai_can_put_each_introduction_in_new_words_if_you_choose_one_with_your_own_key_it_gets_the_song_the_artist_and_why_they_were_picked" = "AI가 소개를 매번 새로운 말로 바꿀 수 있습니다. 내 키를 쓰는 AI를 고르면 곡, 아티스트, 고른 이유가 전달됩니다.";
+
+"settings.dj.retrine.back_to_name" = "‘{name}’(으)로 돌아가기";
+
+"settings.dj.retrine.because_you_liked_seed" = "{seed} 곡에 좋아요를 눌러서";
+
+"settings.dj.retrine.because_you_queued_seed" = "{seed} 곡을 대기열에 추가해서";
+
+"settings.dj.retrine.calm_songs" = "차분한 곡";
+
+"settings.dj.retrine.christmas" = "크리스마스";
+
+"settings.dj.retrine.christmas_music" = "크리스마스 음악";
+
+"settings.dj.retrine.classical_music" = "클래식 음악";
+
+"settings.dj.retrine.close_to_request" = "비슷한 음악: {request}";
+
+"settings.dj.retrine.close_to_what_you_asked_for" = "요청하신 것과 비슷한 음악";
+
+"settings.dj.retrine.continue_when_your_music_ends" = "음악이 끝나면 이어서 재생";
+
+"settings.dj.retrine.dark_songs" = "어두운 곡";
+
+"settings.dj.retrine.did_you_hear_these_genre_songs_in_year" = "{year}년의 이 {genre} 곡들, 들어 보셨나요?";
+
+"settings.dj.retrine.dj_s_words" = "DJ의 말";
+
+"settings.dj.retrine.do_you_remember_these" = "이 곡들 기억나세요?";
+
+"settings.dj.retrine.energetic_songs" = "에너지 넘치는 곡";
+
+"settings.dj.retrine.fast_songs" = "빠른 곡";
+
+"settings.dj.retrine.finding_out_what_you_re_in_the_mood_for" = "지금 듣고 싶은 음악을 찾는 중";
+
+"settings.dj.retrine.forget_everything" = "모두 잊기";
+
+"settings.dj.retrine.forget_everything_confirm" = "모두 잊을까요?";
+
+"settings.dj.retrine.forget_this" = "이 항목 잊기";
+
+"settings.dj.retrine.from_your_liked_songs" = "내 좋아요 표시한 곡에서";
+
+"settings.dj.retrine.genre_songs" = "{genre} 곡";
+
+"settings.dj.retrine.good_pick_seed_let_s_stay_with_that" = "{seed}, 좋은 선택이에요. 이 느낌으로 계속 갈게요.";
+
+"settings.dj.retrine.halloween" = "할로윈";
+
+"settings.dj.retrine.halloween_is_close_so_here_are_some_songs_for_it" = "곧 할로윈이니 어울리는 노래를 들려드릴게요.";
+
+"settings.dj.retrine.halloween_music" = "할로윈 음악";
+
+"settings.dj.retrine.happy_songs" = "밝은 곡";
+
+"settings.dj.retrine.hello_name_this_is_retrine_your_dj_nice_of_you_to_stop_by" = "어서 오세요, {name}님. 당신의 DJ, Retrine이에요. 들러 주셔서 고마워요.";
+
+"settings.dj.retrine.here_are_some_of_the_best_genre_songs_of_year" = "{year}년 최고의 {genre} 곡들을 들려드릴게요.";
+
+"settings.dj.retrine.here_are_some_of_your_liked_songs" = "좋아요 표시한 곡 중에서 몇 곡 골랐어요.";
+
+"settings.dj.retrine.here_are_some_songs_you_used_to_play_a_lot" = "예전에 자주 듣던 곡들이에요.";
+
+"settings.dj.retrine.here_s_more_that_goes_with_request" = "함께 듣기 좋은 곡을 더 준비했어요: {request}.";
+
+"settings.dj.retrine.here_s_something_for_right_now" = "지금 듣기 좋은 곡들이에요.";
+
+"settings.dj.retrine.hey_name_it_s_retrine_your_dj_good_to_have_you_here" = "안녕하세요, {name}님. 당신의 DJ, Retrine이에요. 와 주셔서 좋아요.";
+
+"settings.dj.retrine.hi_name_i_m_retrine_your_dj_glad_you_re_here" = "반가워요, {name}님. 저는 당신의 DJ, Retrine이에요. 함께해서 기뻐요.";
+
+"settings.dj.retrine.holiday_music" = "시즌 음악";
+
+"settings.dj.retrine.how_about_some_christmas_songs" = "크리스마스 노래 어떠세요?";
+
+"settings.dj.retrine.how_about_some_halloween_music" = "할로윈 음악 어떠세요?";
+
+"settings.dj.retrine.i_played_you_this_first_one_before_after_it_songs_you_know" = "첫 곡은 전에 틀어 드렸어요. 그다음은 아는 곡들이에요.";
+
+"settings.dj.retrine.i_saw_you_liked_seed_here_s_more_of_that" = "{seed} 곡에 좋아요를 누르셨네요. 비슷한 곡을 더 들려드릴게요.";
+
+"settings.dj.retrine.in_the_dj_s_own_sets_a_song_with_a_long_intro_starts_a_few_seconds_before_the_singing_not_with_crossfade_on" = "DJ가 직접 고른 세트에서 전주가 긴 곡은 보컬이 시작되기 몇 초 전부터 재생됩니다. 크로스페이드가 켜져 있으면 작동하지 않습니다";
+
+"settings.dj.retrine.it_adds_a_playlist_with_lu_songs_to_your_library" = "%lu곡이 담긴 플레이리스트를 내 라이브러리에 추가합니다.";
+
+"settings.dj.retrine.it_s_december_so_here_s_some_christmas_music" = "12월이니 크리스마스 음악을 들려드릴게요.";
+
+"settings.dj.retrine.latin_songs" = "라틴 곡";
+
+"settings.dj.retrine.learn_from_what_i_play" = "내가 듣는 곡에서 학습";
+
+"settings.dj.retrine.leave_it_empty_and_the_dj_uses_no_name" = "비워 두면 DJ가 이름을 부르지 않습니다.";
+
+"settings.dj.retrine.leave_out" = "제외";
+
+"settings.dj.retrine.less_often" = "덜 자주";
+
+"settings.dj.retrine.let_s_go_back_to_songs_you_played_a_lot_before" = "예전에 자주 듣던 곡으로 돌아가 볼게요.";
+
+"settings.dj.retrine.let_s_look_back_at_the_genre_songs_of_year" = "{year}년의 {genre} 곡들을 돌아볼게요.";
+
+"settings.dj.retrine.let_s_play_some_songs_you_liked" = "좋아요를 누른 곡들을 들어 볼게요.";
+
+"settings.dj.retrine.let_s_put_on_some_christmas_music" = "크리스마스 음악을 틀어 볼게요.";
+
+"settings.dj.retrine.let_s_put_on_some_halloween_music" = "할로윈 음악을 틀어 볼게요.";
+
+"settings.dj.retrine.let_s_start_with_one_i_played_you_before" = "전에 틀어 드린 곡으로 시작할게요.";
+
+"settings.dj.retrine.let_the_dj_decide" = "DJ에게 맡기기";
+
+"settings.dj.retrine.let_the_dj_pick_it_again" = "DJ가 다시 고를 수 있게 하기";
+
+"settings.dj.retrine.liked_songs" = "좋아요 표시한 곡";
+
+"settings.dj.retrine.more_often" = "더 자주";
+
+"settings.dj.retrine.more_songs_close_to_what_you_asked_for" = "요청하신 음악과 비슷한 곡을 더 들려드릴게요.";
+
+"settings.dj.retrine.new_music" = "새로운 음악";
+
+"settings.dj.retrine.no_holiday_music" = "시즌 음악 끄기";
+
+"settings.dj.retrine.no_preference" = "선호 없음";
+
+"settings.dj.retrine.one_from_an_earlier_set_first_then_songs_you_know" = "먼저 예전 세트에서 한 곡, 그다음은 아는 곡들이에요.";
+
+"settings.dj.retrine.picked_for_right_now" = "지금에 맞춰 골랐어요";
+
+"settings.dj.retrine.press_play_to_try_again" = "다시 시도하려면 재생을 누르세요";
+
+"settings.dj.retrine.radios" = "라디오";
+
+"settings.dj.retrine.ready_made" = "준비된 문장";
+
+"settings.dj.retrine.refuse" = "이 노래는 아니에요";
+
+"settings.dj.retrine.retrine_here_your_dj_great_to_have_you_along_name" = "당신의 DJ, Retrine이에요. 함께해서 정말 좋아요, {name}님.";
+
+"settings.dj.retrine.romantic_songs" = "로맨틱한 곡";
+
+"settings.dj.retrine.sad_songs" = "슬픈 곡";
+
+"settings.dj.retrine.save_as_playlist" = "플레이리스트로 저장";
+
+"settings.dj.retrine.save_this_set_as_a_playlist" = "이 세트를 플레이리스트로 저장할까요?";
+
+"settings.dj.retrine.saved_to_your_library" = "내 라이브러리에 저장됨";
+
+"settings.dj.retrine.shown_while_retrine_dj_is_on" = "Retrine DJ가 켜져 있을 때 표시";
+
+"settings.dj.retrine.since_you_liked_seed_try_these" = "{seed} 곡이 마음에 드셨다면 이 곡들도 들어보세요.";
+
+"settings.dj.retrine.slow_songs" = "느린 곡";
+
+"settings.dj.retrine.songs_at_a_medium_tempo" = "중간 템포의 곡";
+
+"settings.dj.retrine.songs_liked_or_added_to_a_playlist_lu" = "좋아요를 누르거나 플레이리스트에 추가한 곡: %lu";
+
+"settings.dj.retrine.songs_played_lu_skipped_lu" = "재생한 곡: %lu, 건너뛴 곡: %lu";
+
+"settings.dj.retrine.songs_the_dj_no_longer_picks" = "DJ가 더 이상 고르지 않는 노래";
+
+"settings.dj.retrine.songs_you_used_to_play_a_lot" = "예전에 자주 듣던 곡";
+
+"settings.dj.retrine.songs_you_ve_heard_before" = "들어 본 곡";
+
+"settings.dj.retrine.spotify_did_not_make_the_playlist" = "Spotify가 플레이리스트를 만들지 않았습니다";
+
+"settings.dj.retrine.spotify_is_not_playing_this_song_right_now" = "Spotify가 지금 이 곡을 재생하지 못하고 있어요";
+
+"settings.dj.retrine.start_near_the_singing" = "보컬 시작 직전부터 재생";
+
+"settings.dj.retrine.staying_close_to_request" = "계속 비슷한 느낌으로 갈게요: {request}.";
+
+"settings.dj.retrine.stop_after_this_set" = "이 세트 후에 멈추기";
+
+"settings.dj.retrine.tap_one_to_change_it" = "변경하려면 항목을 탭하세요.";
+
+"settings.dj.retrine.that_was_seed_and_these_go_well_with_it" = "지금까지 {seed}, 이제 잘 어울리는 곡들이에요.";
+
+"settings.dj.retrine.that_was_seed_here_s_more_like_it" = "방금 들으신 건 {seed}, 비슷한 곡들을 이어 갈게요.";
+
+"settings.dj.retrine.the_best_genre_songs_of_year" = "{year}년 최고의 {genre} 곡";
+
+"settings.dj.retrine.the_best_of_the_year" = "연간 베스트";
+
+"settings.dj.retrine.the_dj_goes_on" = "DJ가 계속합니다";
+
+"settings.dj.retrine.the_dj_goes_on_when_a_song_plays_again" = "곡이 다시 재생되면 DJ가 이어 가요";
+
+"settings.dj.retrine.the_dj_greets_you_by_it_now_and_then_it_stays_on_this_iphone" = "DJ가 가끔 이름을 부르며 인사합니다. 이름은 이 iPhone에만 남습니다.";
+
+"settings.dj.retrine.the_dj_learns_from_the_songs_you_finish_skip_like_hide_or_add_to_a_playlist_it_learns_their_artists_genres_moods_and_tempos_this_stays_on_this_iphone_when_this_is_off_the_dj_still_uses_what_it_learned_before" = "DJ는 끝까지 들은 곡, 건너뛴 곡, 좋아요를 누른 곡, 숨긴 곡, 플레이리스트에 추가한 곡에서 학습합니다. 아티스트, 장르, 분위기, 템포를 학습합니다. 이 정보는 이 iPhone에만 남습니다. 꺼도 DJ는 이전에 학습한 내용을 계속 사용합니다.";
+
+"settings.dj.retrine.the_dj_stops_after_it" = "이 세트가 끝나면 DJ가 멈춥니다";
+
+"settings.dj.retrine.these_genre_songs_stood_out_in_year" = "{year}년에 주목받은 {genre} 곡들이에요.";
+
+"settings.dj.retrine.these_go_well_with_what_you_asked_for" = "요청하신 음악과 잘 어울리는 곡들이에요.";
+
+"settings.dj.retrine.this_deletes_what_the_dj_learned_and_what_you_told_it_this_cannot_be_undone" = "DJ가 학습한 내용과 DJ에게 알려준 내용이 삭제됩니다. 이 작업은 취소할 수 없습니다.";
+
+"settings.dj.retrine.this_is_the_last_set" = "마지막 세트입니다";
+
+"settings.dj.retrine.this_one_fits_the_moment" = "지금 이 순간에 어울리는 곡들이에요.";
+
+"settings.dj.retrine.time_for_a_few_christmas_songs" = "크리스마스 노래를 들을 시간이에요.";
+
+"settings.dj.retrine.time_for_a_few_halloween_songs" = "할로윈 노래를 들을 시간이에요.";
+
+"settings.dj.retrine.unknown_song" = "알 수 없는 노래";
+
+"settings.dj.retrine.what_it_thinks_you_like_and_why" = "DJ가 생각하는 취향과 그 이유";
+
+"settings.dj.retrine.what_the_dj_learned" = "DJ가 학습한 내용";
+
+"settings.dj.retrine.what_you_told_the_dj" = "DJ에게 알려준 내용";
+
+"settings.dj.retrine.when_an_album_or_playlist_is_over_the_dj_plays_songs_like_it_in_place_of_spotify_s_autoplay_it_stays_out_if_autoplay_is_off_in_spotify_in_a_jam_while_a_sleep_timer_runs_and_with_crossfade_on" = "앨범이나 플레이리스트가 끝나면 Spotify 자동 재생 대신 DJ가 비슷한 곡을 재생합니다. Spotify에서 자동 재생이 꺼져 있거나, Jam 중이거나, 수면 타이머나 크로스페이드가 켜져 있으면 재생하지 않습니다.";
+
+"settings.dj.retrine.you_can_turn_it_on_again_in_the_dj_s_settings" = "DJ 설정에서 다시 켤 수 있습니다";
+
+"settings.dj.retrine.you_chose_seed_and_these_go_well_with_it" = "{seed} 곡을 고르셨네요. 잘 어울리는 곡들이에요.";
+
+"settings.dj.retrine.you_have_no_liked_songs_yet" = "아직 좋아요 표시한 곡이 없어요";
+
+"settings.dj.retrine.you_heard_this_first_one_from_me_before_the_rest_you_know" = "첫 곡은 전에 저한테서 들으셨어요. 나머지는 아는 곡들이에요.";
+
+"settings.dj.retrine.you_hid_these_songs_or_tapped_the_x_on_them_the_dj_still_plays_one_when_you_ask_for_the_song_or_its_album_tap_one_to_change_it" = "숨겼거나 X를 탭한 노래입니다. 그 노래나 앨범을 요청하면 DJ가 여전히 재생합니다. 변경하려면 노래를 탭하세요.";
+
+"settings.dj.retrine.you_just_heard_seed_let_s_stay_with_that_sound" = "방금 {seed} 들으셨어요. 이 느낌으로 계속 갈게요.";
+
+"settings.dj.retrine.you_liked_all_of_these" = "모두 좋아요를 누른 곡이에요.";
+
+"settings.dj.retrine.you_liked_seed_so_here_s_more_like_it" = "{seed} 곡을 좋아하시니 비슷한 곡을 더 들려드릴게요.";
+
+"settings.dj.retrine.you_put_on_seed_so_here_s_more_like_it" = "{seed} 곡을 트셨으니 비슷한 곡을 더 들려드릴게요.";
+
+"settings.dj.retrine.you_seem_to_like" = "좋아하시는 것 같아요";
+
+"settings.dj.retrine.you_seem_to_like_less" = "덜 좋아하시는 것 같아요";
+
+"settings.dj.retrine.your_choices_go_before_what_the_dj_learns_an_artist_you_leave_out_plays_only_when_you_ask_for_that_artist" = "직접 선택한 내용이 DJ가 학습한 내용보다 우선합니다. 제외한 아티스트는 그 아티스트를 요청할 때만 재생됩니다.";
+
+"settings.dj.retrine.your_daylist" = "내 daylist";
+
+"settings.dj.retrine.your_mixes" = "내 믹스";
+
+"settings.dj.retrine.your_name" = "내 이름";

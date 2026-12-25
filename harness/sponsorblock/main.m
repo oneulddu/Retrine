@@ -384,6 +384,29 @@ static BOOL manualAndOwnSeeks(void) {
     return YES;
 }
 
+static BOOL rewindAfterPause(void) {
+    SBProbe *automatic = probe(200);
+    [automatic at:10];
+    CHECK([automatic.session stepBackFrom:21 to:16] == 21, "an in-flight skip wins over rewind");
+    [automatic at:21];
+    CHECK([automatic.session stepBackFrom:24 to:14] == 20, "rewind stops at a skipped segment's end");
+    SBProbe *undo = probe(200);
+    [undo at:10];
+    [undo at:20.05];
+    undo.undo();
+    [undo at:9.75];
+    [undo at:24];
+    CHECK([undo.session stepBackFrom:24 to:14] == 14, "Undo permits rewinding through a segment");
+    SBProbe *manual = [[SBProbe alloc] initWithStatus:200 rules:@{@"sponsor": @(SGBlockAuto)} minimum:1 respect:YES body:fixture];
+    [manual at:6];
+    [manual at:14];
+    [manual at:24];
+    CHECK([manual.session stepBackFrom:24 to:14] == 14, "manual playthrough permits a rewind");
+    [manual at:14];
+    CHECK(!manual.seeks.count && manual.ask, "landing inside that segment still asks instead of auto-skipping");
+    return YES;
+}
+
 static BOOL resetStats(void) {
     SBProbe *p = probe(200);
     [p at:12]; SGSponsorBlockResetStats(p.stats);
@@ -726,7 +749,7 @@ int main(int argc, const char *argv[]) {
                                 failure, emptyResponse, staleReplyAndUndo, safetyBoundaries, requestPrivacy,
                                 overlappingStaleReport, pendingSkipTarget, mergedChain, adjacentChain,
                                 mergedUndo, laterSegmentAfterUndo, customServer, migration, behaviorsAndMarkers,
-                                manualAndOwnSeeks, resetStats, sparsePlayback, pauseCancelsWake, delayedLanding,
+                                manualAndOwnSeeks, rewindAfterPause, resetStats, sparsePlayback, pauseCancelsWake, delayedLanding,
                                 promptPreservesUndo, responseCaps, boundedRevisits, savedWhileRefreshing, staleReplyDropped, expiredUndoLanding,
                                 privateServerDiagnostic, scrubBeforeLanding, liveLandingInsideAsk, promptRequiresFreshState,
                                 staleReportKeepsWake, landingVisibleAfterCheck};

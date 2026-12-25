@@ -9,6 +9,7 @@
 #import "Redesigned/Kit/SGRHeaderClip.h"
 #import "Redesigned/Kit/SGRHeaderInfo.h"
 #import "Redesigned/Kit/SGRKit.h"
+#import "Redesigned/Kit/SGRLogoMotion.h"
 #import "Redesigned/Player/Player.h"
 #import "Redesigned/Theme/SGRTheme.h"
 #import "Artist.h"
@@ -182,12 +183,15 @@ static char kHostKey, kScrollContext;
 @end
 
 void SGRArtistLogoEffectApply(SGRHeaderInfo *info) {
-    SGRLogoEffect effect = SGRArtistLogoEffect();
+    BOOL moving = SGRLogoMoves(info);
+    SGRLogoEffect effect = moving ? SGRLogoEffectOff : SGRArtistLogoEffect();
     SGRLogoEffectHost *host = objc_getAssociatedObject(info, &kHostKey);
     if (effect == SGRLogoEffectOff) {
         if (!host) return;
-        info.titleImagePlaced = nil;
-        info.barCutMoved = nil;
+        if (!moving) {
+            info.titleImagePlaced = nil;
+            info.barCutMoved = nil;
+        }
         [host leave];
         objc_setAssociatedObject(info, &kHostKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;

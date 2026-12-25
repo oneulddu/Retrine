@@ -70,6 +70,7 @@
 // Under the text rather than the whole row, as the Music app draws it; the trailing end clears the page
 // margin.
 static const CGFloat kHairline = 0.5;
+static const CGFloat kHairlineEnd = 20, kLinePadding = 6.5;
 // Between the end of the title's text and the badge drawn after it.
 static const CGFloat kBadgeGap = 4;
 // Between the play count and the box of ⋯ or of the liked check before it, whose glyph is inset in it already, and
@@ -86,9 +87,7 @@ static void clearSurface(UIView *view) {
     if (color && SGIsBaseSurface(color.CGColor)) view.backgroundColor = UIColor.clearColor;
 }
 
-// `leading`: how far in from the row's leading edge the line starts, where the text does; it ends SGRSideMargin short of
-// the trailing edge, both mirrored right to left.
-static void applyHairline(UIView *row, CGFloat leading, BOOL rtl, CGFloat bottom) {
+static void applyHairline(UIView *cell, UIView *row, CGFloat leading, CGFloat end, BOOL rtl, CGFloat bottom) {
     CALayer *line = objc_getAssociatedObject(row, &kLineKey);
     if (!line) {
         line = [CALayer layer];
@@ -97,9 +96,8 @@ static void applyHairline(UIView *row, CGFloat leading, BOOL rtl, CGFloat bottom
     }
     line.backgroundColor = SGRHairline().CGColor;
     if (line.superlayer != row.layer) [row.layer addSublayer:line];
-    CGRect bounds = row.bounds;
-    CGFloat width = MAX(0, bounds.size.width - leading - SGRSideMargin);
-    CGRect frame = CGRectMake(rtl ? SGRSideMargin : leading, bottom - kHairline, width, kHairline);
+    CGFloat width = MAX(0, cell.bounds.size.width - leading - end);
+    CGRect frame = CGRectMake(rtl ? end : leading, bottom - kHairline, width, kHairline);
     if (CGRectEqualToRect(line.frame, frame)) return;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -282,7 +280,8 @@ static void reserveLabel(SGRAlbumFrames *frames, UILabel *label, CGRect rect) {
 static void silenceBadge(UIView *cell, UIView *source, SGRCreditChange *change) {
     if (!source) return;
     source.alpha = 0;
-    __weak UIView *weakCell = cell, *weakSource = source;
+    __weak UIView *weakCell = cell;
+    __weak UIView *weakSource = source;
     __weak SGRCreditChange *weakChange = change;
     SGRObserveVisibilityForKey(source, &kBadgeVisibility, ^{
         UIView *badge = weakSource;
@@ -826,7 +825,8 @@ static UIView *applyCount(UIView *cell, UIView *row, UIView *page, NSArray<UIVie
     CGRect trailing = countControls(menu, row);
     NSString *identifier = [menu.accessibilityIdentifier copy];
     BOOL hadTitle = title != nil;
-    __weak UIView *weakCell = cell, *weakRow = row;
+    __weak UIView *weakCell = cell;
+    __weak UIView *weakRow = row;
     // Encore can finish binding the track and its controls without another cell pass.
     [checks addObject:^{
         UIView *row = weakRow;
@@ -859,7 +859,7 @@ static UIView *applyCount(UIView *cell, UIView *row, UIView *page, NSArray<UIVie
     }
     // The row is measured for Spotify's fixed type, so the count grows with Dynamic Type only up to Large.
     count.font = SGMonospacedDigitsFont(SGCategoryCappedFont(UIFontTextStyleCaption1, UIFontWeightRegular, UIContentSizeCategoryLarge));
-    count.textColor = SGRSecondary();
+    count.textColor = SGRPageSecondary();
     if (![count.text isEqual:text]) count.text = text;
     if (count.numberOfLines != 1) resetCountLayout(count);
     CGSize size = [count sizeThatFits:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX)];
@@ -907,9 +907,11 @@ static UIView *applyCount(UIView *cell, UIView *row, UIView *page, NSArray<UIVie
     CGFloat available = MAX(column, size.width);
     BOOL crowded = NO;
     UIView *obstacle = nil;
+    // Fixed-height rows cannot wrap large accessibility text to recover space taken by the count.
+    BOOL keepText = !below && UIContentSizeCategoryIsAccessibilityCategory(row.traitCollection.preferredContentSizeCategory);
     for (UILabel *label in labels) {
         CGRect box = [label.superview convertRect:labelFrame(frames, label) toView:row];
-        CGFloat keep = MIN(box.size.width, label.font.lineHeight * (label == title ? 3 : 1));
+        CGFloat keep = keepText ? box.size.width : MIN(box.size.width, label.font.lineHeight * (label == title ? 3 : 1));
         CGFloat room = (rtl ? CGRectGetMaxX(box) - edge : edge - CGRectGetMinX(box)) - keep - kCountTextGap;
         if (reserveControls && room + kCountTextGap < 0 && box.size.width > 0) return label;
         if (room < available) { available = room; obstacle = label; }
@@ -1226,7 +1228,8 @@ static void keepLabelLayout(UIView *cell, UILabel *title, SGRAlbumLabelFrame *pl
     UIView *owner = title.superview;
     if (!owner) return;
     __weak UILabel *weakTitle = title;
-    __weak UIView *weakCell = cell, *weakOwner = owner;
+    __weak UIView *weakCell = cell;
+    __weak UIView *weakOwner = owner;
     CGSize size = owner.bounds.size;
     CGRect frame = placement.settled;
     CGFloat naturalWidth = placement.natural.size.width;
@@ -1360,7 +1363,8 @@ static UIFont *ordinalFont(UILabel *title) {
 }
 
 static SGRGutter gutterOf(UIView *page, UIView *row, UILabel *title, BOOL rtl) {
-    if (!sg_trackNumbers) return (SGRGutter){0, 0};
+    if (!sg_trackNumbers || UIContentSizeCategoryIsAccessibilityCategory(row.traitCollection.preferredContentSizeCategory))
+        return (SGRGutter){0, 0};
     SGRAlbumTrackIndex *index = objc_getAssociatedObject(page, &kTrackIndex);
     CGFloat width = SGRInlineBarsWidth;
     if (index && title.font) {
@@ -1446,7 +1450,7 @@ static SGROrdinal *applyOrdinal(UIView *cell, UIView *row, UIView *page, BOOL ba
     if (!title.text.length || !CGAffineTransformIsIdentity(title.transform)) return nil;
     UIView *menu = SGRFindByIdentifier(row, @"Components.UI.ContextMenuButton*", &kMenuKey);
     NSString *uri = SGSpotifyTrackFromMenu(menu.accessibilityIdentifier);
-    NSNumber *position = sg_trackNumbers ? [index numberForURI:uri title:title.text] : nil;
+    NSNumber *position = gutter.width ? [index numberForURI:uri title:title.text] : nil;
     bars = bars && [uri isEqual:SGURIString(SGPlayerState().track.URI)] &&
         (indicator || ([objc_getAssociatedObject(page, &kIndexAlbum) isEqual:pageAlbumURI(page)] &&
                     [index numberForURI:uri title:nil] != nil));
@@ -1463,7 +1467,7 @@ static SGROrdinal *applyOrdinal(UIView *cell, UIView *row, UIView *page, BOOL ba
     if (number.text != text && ![number.text isEqual:text]) number.text = text;
     UIFont *font = ordinalFont(title);
     if (![number.font isEqual:font]) number.font = font;
-    if (![number.textColor isEqual:SGRSecondary()]) number.textColor = SGRSecondary();
+    if (![number.textColor isEqual:SGRPageSecondary()]) number.textColor = SGRPageSecondary();
     if (position) {
         if (SGRHasMountedBars(cell)) SGRApplyOrdinalAlpha(cell, number, title.alpha);
         else if (number.alpha != title.alpha) number.alpha = title.alpha;
@@ -1669,7 +1673,7 @@ static CGFloat fitTrack(UICollectionViewCell *cell, UIView *row, SGRCreditChange
         }
         reserveLabel(frames, title, CGRectOffset(labelFrame(frames, title), 0, fit.titleOffset));
         for (UIView *part in line) shiftTrackPart(fit, part, heading + fit.titleOffset);
-        if (!sg_trackNumbers) shiftTrackPart(fit, indicator, fit.titleOffset);
+        if (!number.inGutter) shiftTrackPart(fit, indicator, fit.titleOffset);
         UIImageView *badge = credit.drawnBadge;
         badge.frame = CGRectOffset(badge.frame, 0, fit.titleOffset);
     }
@@ -1696,7 +1700,9 @@ static CGFloat fitTrack(UICollectionViewCell *cell, UIView *row, SGRCreditChange
 }
 
 static void checkCountGeometry(NSMutableArray<dispatch_block_t> *checks, UIView *cell, UIView *row, UIView *view) {
-    __weak UIView *weakCell = cell, *weakRow = row, *weakView = view;
+    __weak UIView *weakCell = cell;
+    __weak UIView *weakRow = row;
+    __weak UIView *weakView = view;
     CGRect box = [view convertRect:view.bounds toView:row];
     BOOL shown = shownUnder(view, row);
     [checks addObject:^{
@@ -1704,6 +1710,21 @@ static void checkCountGeometry(NSMutableArray<dispatch_block_t> *checks, UIView 
         if (![item isDescendantOfView:row] || shown != shownUnder(item, row) ||
             !CGRectEqualToRect(box, [item convertRect:item.bounds toView:row])) [weakCell setNeedsLayout];
     }];
+}
+
+void SGRRowPlaceMore(UIView *row, UIView *title) {
+    if (!title) return;
+    UIView *more = SGRFindByIdentifier(row, @"Components.UI.ContextMenuButton*", &kMenuKey);
+    while (more.superview && ![title isDescendantOfView:more.superview]) more = more.superview;
+    if (!more.superview) return;
+    CGFloat x = 0;
+    if (UIContentSizeCategoryIsAccessibilityCategory(row.traitCollection.preferredContentSizeCategory) &&
+        CGRectGetMinY(more.frame) >= CGRectGetMaxY([title convertRect:title.bounds toView:more.superview])) {
+        BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+        CGFloat half = more.bounds.size.width / 2;
+        x = (rtl ? half : more.superview.bounds.size.width - half) - more.center.x;
+    }
+    if (more.transform.tx != x) more.transform = CGAffineTransformMakeTranslation(x, more.transform.ty);
 }
 
 static void applyRow(UIView *cell, UIView *page) {
@@ -1759,7 +1780,7 @@ static void applyRow(UIView *cell, UIView *page) {
         UILabel *label = (UILabel *)v;
         if (label.numberOfLines == 1 && label.lineBreakMode != NSLineBreakByTruncatingTail)
             label.lineBreakMode = NSLineBreakByTruncatingTail;
-        if (![label.textColor isEqual:SGRSecondary()]) label.textColor = SGRSecondary();
+        if (![label.textColor isEqual:SGRPageSecondary()]) label.textColor = SGRPageSecondary();
     });
     UILabel *title = titleOf(row);
     if (title.numberOfLines == 1 && title.lineBreakMode != NSLineBreakByTruncatingTail)
@@ -1767,11 +1788,12 @@ static void applyRow(UIView *cell, UIView *page) {
     BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
     if (local) {
         CGFloat inset = SGRAlbumPlaceLocalRow(row, titleBoxOf(row), subtitle);
-        applyHairline(row, SGRSideMargin + inset, rtl, CGRectGetHeight(row.bounds));
+        applyHairline(cell, row, SGRSideMargin + inset, SGRSideMargin, rtl, CGRectGetHeight(row.bounds));
         SGRFieldStyleTrack(cell, title, SGRFindByIdentifier(row, @"Components.UI.PlayIndicator", NULL), nil, row, SGRAlbumResolvedColor(cell));
         objc_setAssociatedObject(row, &kRowSizeKey, [NSValue valueWithCGSize:row.bounds.size], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
+    SGRRowPlaceMore(row, title);
     BOOL inRow = countsPlace() == SGRAlbumPlayCountsInRow;
     if (inRow) [title.superview layoutIfNeeded];
     if (container && container != subtitle) [subtitle.superview layoutIfNeeded];
@@ -1787,7 +1809,7 @@ static void applyRow(UIView *cell, UIView *page) {
     }
     SGRObserveIndicator(cell, wrapper, row, nil, nil, nil);
     UIView *indicator = SGRVisibleThroughRow(wrapper, row) ? wrapper : nil;
-    restoreLine(objc_getAssociatedObject(cell, &kOrdinal), sg_trackNumbers ? line : nil);
+    restoreLine(objc_getAssociatedObject(cell, &kOrdinal), gutter.width ? line : nil);
     SGRAlbumFrames *frames = beginLabelLayout(cell);
     SGROrdinal *number = sg_trackNumbers || bars ? applyOrdinal(cell, row, page, bars, indicator, gutter, line, &mark, frames) : nil;
     if (!number) restoreOrdinal(cell);
@@ -1832,7 +1854,7 @@ static void applyRow(UIView *cell, UIView *page) {
     objc_setAssociatedObject(row, &kRowSizeKey, [NSValue valueWithCGSize:row.bounds.size], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     // Under the text where it is drawn: after the numbers' column where the text was moved past it, else at the margin.
     CGFloat column = columnOf(gutter, rtl);
-    applyHairline(row, !number.inGutter ? SGRSideMargin : rtl ? CGRectGetWidth(row.bounds) - column : column, rtl, bottom);
+    applyHairline(cell, row, !number.inGutter ? SGRSideMargin : rtl ? CGRectGetWidth(row.bounds) - column : column, kHairlineEnd, rtl, bottom);
     if (number) {
         UILabel *title = number.titleLabel;
         if (number.inGutter) {
@@ -1971,7 +1993,10 @@ static void motionBatch(UICollectionView *list, NSInteger delta) {
             UICollectionViewLayoutAttributes *natural = %orig;
             return SGRShowFitRow(cell, natural);
         }
-        if (!list || [uri isEqual:@"spotify:local-files"]) return %orig;
+        BOOL local = [uri isEqual:@"spotify:local-files"];
+        UIView *row = SGRListRowIn(cell);
+        if (row) SGRSetRowPadding(row, local ? SGRTrackArtPadding : kLinePadding);
+        if (!list || local) return %orig;
         SGRPageRowSizes *rows = SGRPageMeasurements(list.collectionViewLayout);
         NSNumber *height = rows.sgr_pageRowHeights[attributes.indexPath];
         objc_setAssociatedObject(cell, &kMeasuringTrack, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -2082,6 +2107,11 @@ static void motionBatch(UICollectionView *list, NSInteger delta) {
 %end
 
 %hook _TtCE16Encore_LayoutKitO16EncoreFoundation6Encore7ListRow
+- (CGSize)intrinsicContentSize {
+    CGSize size = %orig;
+    if (SGRRowPadded((UIView *)self)) size.height = UIViewNoIntrinsicMetric;
+    return size;
+}
 - (void)layoutSubviews {
     %orig;
     rowLaidOut((UIView *)self);
@@ -2107,6 +2137,16 @@ static void motionBatch(UICollectionView *list, NSInteger delta) {
         }];
         for (dispatch_block_t check in checks) check();
     } else %orig;
+    UIView *title = (UIView *)self;
+    NSArray<UIView *> *lines = title.superview.subviews;
+    // fitTrack needs the native line gap from the first measurement, before a fit exists.
+    if (lines.count < 2 || lines.firstObject != title || !SGClassEndsWith(lines[1].class, @"SubtitleView") ||
+        objc_getAssociatedObject(cell, &kTrackFitKey) || trackList((UICollectionViewCell *)cell) ||
+        [SGRCreativeWorkURI(SGRAlbumPageOf(title)) isEqual:@"spotify:local-files"]) return;
+    static const CGFloat kSpotifyLineGap = 4;
+    CGFloat y = lines[1].hidden ? 0 : kSpotifyLineGap / 2;
+    if (title.transform.ty != y) title.transform = CGAffineTransformMakeTranslation(title.transform.tx, y);
+    if (lines[1].transform.ty != -y) lines[1].transform = CGAffineTransformMakeTranslation(lines[1].transform.tx, -y);
 }
 %end
 %hook _TtCC36CreativeWorkPlatform_RetrievalRowKit21RetrievalRowElementUI12SubtitleView

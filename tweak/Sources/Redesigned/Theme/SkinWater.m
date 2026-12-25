@@ -10,7 +10,8 @@ static const CGFloat kCover = 470, kTile = 256, kWaves = 6, kWaveHeight = 8;
 
 static UIFont *rounded(CGFloat size, CGFloat most, UIFontWeight weight) {
     UIFont *font = [UIFont systemFontOfSize:SGRSkinTextSize(size, most) weight:weight];
-    return [UIFont fontWithDescriptor:[font.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded] size:0];
+    UIFontDescriptor *round = [font.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignRounded];
+    return round ? [UIFont fontWithDescriptor:round size:font.pointSize] : font;
 }
 
 @implementation SGRSkinWater {

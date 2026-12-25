@@ -144,7 +144,7 @@ static void artistTopSongs(NSArray *records, void (^done)(NSDictionary *songsByI
     NSString *ids = [[identifiers sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@","];
     lookUp([@"artist-top-songs\n" stringByAppendingString:ids], done, ^(void (^answer)(id, BOOL)) {
         NSString *url = [NSString stringWithFormat:@"https://amp-api.music.apple.com/v1/catalog/us/artists?ids=%@"
-            "&views=top-songs&fields%%5Bartists%%5D=name&fields%%5Bsongs%%5D=name&limit%%5Btop-songs%%5D=25", ids];
+            "&views=top-songs&fields%%5Bartists%%5D=name&fields%%5Bsongs%%5D=name&limit%%5Btop-songs%%5D=50", ids];
         askCatalog(url, @"data", YES, ^(NSArray *found, BOOL answered) {
             NSMutableDictionary *songs = [NSMutableDictionary dictionary];
             for (id item in found) {

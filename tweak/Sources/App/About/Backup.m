@@ -10,6 +10,7 @@
 #import "Shared/ArtworkManager/SGArtworkStudio.h"
 #import "Shared/AppBackground/SGAppBackgroundStore.h"
 #import "Shared/AudioEffects/AudioEffectsPresets.h"
+#import "Shared/AutoMix/AutoMix.h"
 #import "Shared/SponsorBlock/SponsorBlock.h"
 #import "Shared/SponsorBlock/SGSponsorBlockContribute.h"
 #import "Shared/ShaderPort/SGShaderPort.h"
@@ -26,6 +27,7 @@
 #import "Redesigned/Kit/SGRHeaderInfo.h"
 #import "Redesigned/Kit/SGRDiscView.h"
 #import "Redesigned/Kit/SGRPageStyle.h"
+#import "Redesigned/Kit/SGRRestingCovers.h"
 #import "Redesigned/Album/Album.h"
 #import "Redesigned/Playlist/Playlist.h"
 #import "Redesigned/Artist/Artist.h"
@@ -58,8 +60,10 @@
 #import "Shared/Player/DJQueue.h"
 #import "Shared/Player/PlayerSettings.h"
 #import "Shared/VitrineDJ/VitrineDJ.h"
+#import "Shared/VitrineDJ/SGDJLearning.h"
 #import "Shared/Player/QueueToast.h"
 #import "Shared/Player/SGPlaybackTransitions.h"
+#import "Diagnostics/SGPlayerLayout.h"
 #import "Shared/Player/SpeedPitchSongs.h"
 #import "Shared/LyricsSources/LyricsSources.h"
 
@@ -77,7 +81,7 @@ static BOOL isSetting(NSString *key) {
         ([key hasPrefix:@"spotifyglass.dsp."] && [key hasSuffix:@".file"])) return NO;
     for (NSString *local in @[@"spotifyglass.adblock.counts", @"spotifyglass.privacy.counts", @"spotifyglass.update.",
                               @"spotifyglass.signing.", @"spotifyglass.onboarding.", @"spotifyglass.navbar.stock",
-                              @"spotifyglass.redesign.navbar.stock", @"spotifyglass.automix.saved",
+                              @"spotifyglass.redesign.navbar.stock", SGKeyAutoMixSaved,
                               @"spotifyglass.lossless.savedQuality", @"spotifyglass.liveActivity.startedAt",
                               @"spotifyglass.font.file", @"spotifyglass.font.name", @"spotifyglass.localFiles.",
                               @"spotifyglass.localfiles.imported", SGKeyDSPUserPresets]) {
@@ -171,6 +175,8 @@ static NSMutableString *diagnosticMetadata(void) {
     }
     [text appendString:@"\n== playback transitions\n"];
     [text appendString:SGPlaybackTransitionDiagnostics()];
+    [text appendString:@"\n== player layout, this launch\n"];
+    [text appendString:SGPlayerLayoutDiagnostics()];
     return text;
 }
 
@@ -187,8 +193,10 @@ static NSPredicate *diagnosticLogPredicate(void) {
             diagnosticLogPrefix, [diagnosticLogPrefix stringByAppendingString:@"screen dump"]];
 }
 
-// Only the writer queue reads the system log and writes diagnostic files.
+// Only the writer queue reads the system log and writes diagnostic reports.
 static NSError *writeDiagnostics(NSMutableString *text, NSURL *url) {
+        [text appendString:@"\n== player layout, latest churn\n"];
+        [text appendString:SGPlayerLayoutLastChurn()];
         // Release builds keep no log of their own. Retain only the newest matching lines, even
         // when a whole day's launch holds tens of thousands.
         [text appendString:@"\n== log, this launch\n"];
@@ -279,7 +287,8 @@ static Class kindOf(id value) {
 // Most settings use fallback arguments, not NSRegistrationDomain. Describe those portable
 // settings here; never let the document itself decide the type of an unset preference.
 static BOOL barTintSetting(NSString *key) {
-    return [key isEqual:SGRKeyTabTint] || [key isEqual:SGRKeyMiniTint] || [key isEqual:SGRKeyMiniTintMode];
+    return [key isEqual:SGRKeyTabTint] || [key isEqual:SGRKeyTabTintCustom] ||
+           [key isEqual:SGRKeyMiniTint] || [key isEqual:SGRKeyMiniTintMode];
 }
 
 static BOOL streamSwitch(NSString *key) {
@@ -305,8 +314,10 @@ static Class settingClass(NSString *key, NSDictionary *registered) {
     if (barTintSetting(key)) return NSNumber.class;
     if ([key isEqual:SGKeyDJQueue] || [key isEqual:SGKeyDJQueuePickButton] || [key isEqual:SGKeyDJQueueSetMode]) return NSNumber.class;
     if ([key isEqual:SGKeyVitrineDJ] || [key isEqual:SGKeyVitrineDJVoice] || [key isEqual:SGKeyVitrineDJTalks] ||
+        [key isEqual:SGKeyVitrineDJAfter] || [key isEqual:SGKeyVitrineDJSinging] || [key isEqual:SGKeyVitrineDJHoliday] ||
+        [key isEqual:SGKeyVitrineDJLearns] ||
         [key isEqual:SGKeyVitrineDJMatch] || [key isEqual:SGKeyVitrineDJMatchFile]) return NSNumber.class;
-    if ([key isEqual:SGKeyVitrineDJRequests]) return NSString.class;
+    if ([key isEqual:SGKeyVitrineDJRequests] || [key isEqual:SGKeyVitrineDJWords]) return NSString.class;
     if ([key isEqual:SGKeyLegacyGlass] || [key isEqual:SGRKeyPodcast]) return NSNumber.class;
     Class kind = kindOf(registered[key]);
     if (kind) return kind;
@@ -466,9 +477,11 @@ static BOOL importable(NSString *key, id value, NSDictionary *registered) {
     if ([key isEqual:SGRKeyAlbumHeaderStyle] || [key isEqual:SGRKeyPlaylistHeaderStyle])
         return SGBackgroundValidNumber(value, SGRPageBeside);
     if ([key isEqual:SGRKeyAlbumDiscPrint]) return SGBackgroundValidNumber(value, SGRDiscNone);
+    if ([key isEqual:SGRKeyPlaylistDisc]) return SGBackgroundValidNumber(value, SGRPlaylistVinyl);
     if ([key isEqual:SGRKeyArtistPhotoStyle]) return SGBackgroundValidNumber(value, SGRArtistPhotoStyleCount - 1);
     if ([key isEqual:SGRKeyArtistLogoEffect]) return SGBackgroundValidNumber(value, SGRLogoEffectCount - 1);
     if ([key isEqual:SGKeyPictureInPicture] || [key isEqual:SGKeySponsorBlockContribute] ||
+        [key isEqual:SGRKeyTabTintAccent] || [key isEqual:SGRKeyDiscVinyl] || [key isEqual:SGRKeyRestingCovers] ||
         [key isEqual:SGRKeyAlbumDiscEntrance] || [key isEqual:SGRKeyAlbumDiscShine] ||
         [key isEqual:SGRKeyAlbumDiscVideo] || [key isEqual:SGRKeyArtistLogoTilt] ||
         [key isEqual:SGKeyQueueToastSwipe] || [key isEqual:SGKeyLiveActivityExplicitBadge] ||
@@ -662,7 +675,12 @@ static NSError *importSettings(NSDictionary *settings, NSUserDefaults *store, NS
         else skipped++;
     }
     if (![store boolForKey:SGKeyRedesign]) [store removeObjectForKey:SGKeyRedesignUntested];
-    if (store == NSUserDefaults.standardUserDefaults) SGReloadTrackColors();
+    if (store == NSUserDefaults.standardUserDefaults) {
+        // Even when AutoMix was already on, apply the imported style without losing the original Spotify settings.
+        if ([store boolForKey:SGKeyAutoMix]) [store setBool:YES forKey:SGKeyAutoMixImported];
+        else [store removeObjectForKey:SGKeyAutoMixImported];
+        SGReloadTrackColors();
+    }
     SGLog(@"import: set %lu keys, skipped %lu", (unsigned long)(settings.count - skipped), (unsigned long)skipped);
     return nil;
 }

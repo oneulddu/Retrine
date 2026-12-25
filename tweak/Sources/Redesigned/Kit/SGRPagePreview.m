@@ -199,26 +199,17 @@ NSString *SGRPreviewList(NSArray<NSString *> *names) {
 @implementation SGRPreviewPart
 @end
 
-// A row whose views keep their order right to left, as the real header's controls do (SGRHeaderInfo.m): it is
-// mirrored as a whole, and what it holds is left where it was laid out.
-@interface SGRPreviewFixedRow : UIView
-@end
-
-@implementation SGRPreviewFixedRow
-@end
-
 static BOOL rightToLeft(UIView *view) {
     return view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
 }
 
 // Every view under `root` moved to the other side of the view it sits in, by its center, so a turned one keeps its
-// turn; done twice, the views are back where they were. A label's and an image view's insides are UIKit's, and a
-// fixed row's are left as they are.
+// turn; done twice, the views are back where they were. A label's and an image view's insides are UIKit's.
 static void mirrorSubviews(UIView *root) {
     CGFloat axis = 2 * CGRectGetMidX(root.bounds);
     for (UIView *view in root.subviews) {
         view.center = CGPointMake(axis - view.center.x, view.center.y);
-        if ([view isKindOfClass:UILabel.class] || [view isKindOfClass:UIImageView.class] || [view isKindOfClass:SGRPreviewFixedRow.class]) continue;
+        if ([view isKindOfClass:UILabel.class] || [view isKindOfClass:UIImageView.class]) continue;
         mirrorSubviews(view);
     }
 }
@@ -577,7 +568,7 @@ static const CGFloat kLogoHeightInBars = 3, kLogoDetailGap = 4;
 // The artwork, and the field it dissolves into with the page's, from the same cover.
 - (void)setCover:(NSUInteger)cover {
     _cover = cover;
-    UIColor *field = SGRFieldColorFor(SGRPreviewColor(cover));
+    UIColor *field = SGRPageColorFor(SGRPreviewColor(cover));
     self.card.fieldColor = field;
     setGradient(self.dissolve, @[[field colorWithAlphaComponent:0], field]);
     self.artwork.image = SGRPreviewArt(cover);
@@ -616,7 +607,7 @@ SGRPreviewHeader *SGRPreviewAddHeader(SGRPagePreview *card, NSUInteger cover, NS
     UIImageView *logo = SGRPreviewSymbol(@"signature", SGRPrimary());
     logo.alpha = 0;
     UIView *shuffle = SGRPreviewGlass(), *trailing = SGRPreviewGlass(), *play = SGRPreviewBar(UIColor.whiteColor);
-    UIView *controls = [SGRPreviewFixedRow new];
+    UIView *controls = [UIView new];
     controls.accessibilityIdentifier = @"retrine.preview.header.controls";
     for (UIView *view in @[shuffle, play, trailing]) [controls addSubview:view];
     UIImageView *shuffleGlyph = SGRPreviewAddSymbol(shuffle, leadingSymbol, SGRPrimary());

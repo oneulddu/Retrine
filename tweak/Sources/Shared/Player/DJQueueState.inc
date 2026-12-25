@@ -224,7 +224,7 @@ static NSString *describeMeta(NSDictionary *metadata) {
 // The page leaves the DJ's avatar off the "Up next" card's row (a placeholder where its image is), so it is drawn here:
 // the card's image_url is fetched once and put in the row's image view when the cell lays out.
 static UIImage *sCardAvatar;
-static NSString *sCardAvatarURL, *sCardTitle;
+static NSString *sCardAvatarURL, *sCardTitle, *sAvatarFailedFor;
 static NSHashTable<UITableViewCell *> *sQueueCells;
 // The avatar views put in rows, taken off when the DJ's session ends; and whether it is the DJ's session, as the queue
 // was last made up, so the page's cells and table do nothing of this anywhere else.
@@ -236,18 +236,24 @@ static __weak UIView *sQueuePageView;
 static void drawNewSegmentButtonSoon(UIView *page);
 static void hideNextDJSet(UIView *page);
 
-static void loadCardAvatar(NSString *url) {
-    if (!url.length || [url isEqualToString:sCardAvatarURL]) return;
-    sCardAvatarURL = url;
-    NSUInteger generation = sQueueSessionGeneration, request = ++sAvatarRequest;
+static void loadCardAvatar(NSString *url, NSString *card) {
+    if (!url.length || [url isEqualToString:sCardAvatarURL] || [card isEqualToString:sAvatarFailedFor]) return;
     NSURL *address = [NSURL URLWithString:url];
     if (!address) return;
+    sAvatarFailedFor = nil;
+    sCardAvatar = nil;
+    sCardAvatarURL = url;
+    NSUInteger generation = sQueueSessionGeneration, request = ++sAvatarRequest;
     [[[NSURLSession sharedSession] dataTaskWithURL:address completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         UIImage *image = data.length ? [UIImage imageWithData:data] : nil;
         SGLog(@"queue: card avatar %@: %@", url, image ? @"loaded" : (error.localizedDescription ?: @"no image"));
-        if (!image) return;
         dispatch_async(dispatch_get_main_queue(), ^{
             if (generation != sQueueSessionGeneration || request != sAvatarRequest) return;
+            if (!image) {
+                sCardAvatarURL = nil;
+                sAvatarFailedFor = card;
+                return;
+            }
             sCardAvatar = image;
             for (UITableViewCell *cell in sQueueCells.allObjects) [cell setNeedsLayout];
         });
@@ -388,7 +394,7 @@ static NSArray<SPTPlayerTrack *> *djFuture(NSArray<SPTPlayerTrack *> *future) {
             sCardTracks[track.UID] = track;
             card = track;
             sCardTitle = track.metadata[@"title"];
-            loadCardAvatar(track.metadata[@"image_url"]);
+            loadCardAvatar(track.metadata[@"image_url"], track.UID);
             track = cardRow(track);
         } else if (!track.metadata[@"segment"] && ((card && [card.UID isEqualToString:track.UID]) || [sCarded containsObject:track.UID])) {
             // The card's track: with the card before it, and after the card has gone, the same row.

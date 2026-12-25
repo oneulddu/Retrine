@@ -159,10 +159,13 @@ static BOOL looksLike(SGDSPFileKind kind, NSData *data) {
 NSString *SGDSPImportFile(SGDSPFileKind kind, NSURL *url, NSError **error) {
     NSString *name = url.lastPathComponent;
     NSArray<NSString *> *extensions = SGDSPFileExtensions(kind);
-    NSString *kindName = kind == SGDSPFileImpulseResponse ? @"an impulse response" : kind == SGDSPFileDDC ? @"a DDC file" : @"a Liveprog script";
+    NSString *invalid = [NSString stringWithFormat:kind == SGDSPFileImpulseResponse
+        ? SGL(@"settings.audioeffects.library.error.impulse", @"%@ is not an impulse response")
+        : kind == SGDSPFileDDC ? SGL(@"settings.audioeffects.library.error.ddc", @"%@ is not a DDC file")
+        : SGL(@"settings.audioeffects.library.error.liveprog", @"%@ is not a Liveprog script"),
+        name ?: SGL(@"settings.audioeffects.library.error.file", @"The file")];
     if (!name.length || [name hasPrefix:@"."] || ![extensions containsObject:name.pathExtension.lowercaseString]) {
-        if (error) *error = fileError([NSString stringWithFormat:@"%@ is not %@ (.%@)", name ?: @"The file", kindName,
-                                       [extensions componentsJoinedByString:@", ."]]);
+        if (error) *error = fileError([NSString stringWithFormat:@"%@ (.%@)", invalid, [extensions componentsJoinedByString:@", ."]]);
         return nil;
     }
     BOOL scoped = [url startAccessingSecurityScopedResource];
@@ -172,11 +175,11 @@ NSString *SGDSPImportFile(SGDSPFileKind kind, NSURL *url, NSError **error) {
         : SGDSPReadTextFile(url, &readError);
     if (scoped) [url stopAccessingSecurityScopedResource];
     if (!data) {
-        if (error) *error = readError ?: fileError([NSString stringWithFormat:@"%@ could not be read", name]);
+        if (error) *error = readError ?: fileError([NSString stringWithFormat:SGL(@"settings.audioeffects.library.error.read", @"%@ could not be read"), name]);
         return nil;
     }
     if (!looksLike(kind, data)) {
-        if (error) *error = fileError([NSString stringWithFormat:@"%@ is not %@", name, kindName]);
+        if (error) *error = fileError(invalid);
         return nil;
     }
     NSString *path = [SGDSPLibraryDirectory(kind) stringByAppendingPathComponent:name];

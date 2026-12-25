@@ -352,6 +352,7 @@
             CGFloat slot = circle ? width : count <= 4 ? SGRTabNativeSlotWidth(width,count) : width/count;
             button.frame = CGRectMake([self centerFor:i]-slot/2,0,slot,self.bounds.size.height);
             button.accessibilityLabel = item.accessibilityLabel;
+            button.isAccessibilityElement = group == _white;
             button.accessibilityHint = item.accessibilityHint;
             button.accessibilityTraits = UIAccessibilityTraitButton | (selected ? UIAccessibilityTraitSelected : 0);
         }

@@ -101,7 +101,7 @@ static CGFloat height(float rms) {
 }
 
 - (void)setAndSend:(float)level {
-    level = roundf(level / kLevelStep) * kLevelStep;
+    level = fmaxf(0, fminf(2, roundf(level / kLevelStep) * kLevelStep));
     if (level == _level) return;
     // A tick at each stop the segments below name.
     if (floorf(level) != floorf(_level) || level == 2) [_feedback selectionChanged];
@@ -551,13 +551,14 @@ static CGFloat height(float rms) {
     NSString *detail = SGSingStatusDetail();
     if (!detail) return;
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:SGL(@"settings.karaoke.state.alert.title", @"Karaoke") message:detail preferredStyle:UIAlertControllerStyleAlert];
-    if (SGSingCurrentState() == SGSingStateFailed) {
+    BOOL retries = SGSingCanRetry();
+    if (retries) {
         [alert addAction:[UIAlertAction actionWithTitle:SGL(@"settings.karaoke.state.action.tryagain", @"Try again") style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
             SGSetSingOn(NO);
             SGSetSingOn(YES);
         }]];
     }
-    [alert addAction:[UIAlertAction actionWithTitle:SGSingCurrentState() == SGSingStateFailed ? SGL(@"common.cancel", @"Cancel") : SGL(@"common.ok", @"OK") style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:retries ? SGL(@"common.cancel", @"Cancel") : SGL(@"common.ok", @"OK") style:UIAlertActionStyleCancel handler:nil]];
     SGPresentDark(alert);
     [SGTopController() presentViewController:alert animated:YES completion:nil];
 }

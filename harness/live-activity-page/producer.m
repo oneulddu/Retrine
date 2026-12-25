@@ -113,6 +113,7 @@ double SGSingLeadOf(SPTPlayerState *s) { return 0; }
 NSString *SGSingMissing(void) { return nil; }
 void SGSetSingOn(BOOL on) {}
 BOOL SGLikePlayingTrack(void) { return NO; }
+void SGVitrineDJShortcut(NSString *ask, NSMutableDictionary *reply) { reply[@"failed"] = @"DJ unavailable in fixture"; }
 NSString *SGL(NSString *key, NSString *english) { return english; }
 void SGPrefsChanged(void) {}
 void SGMigrateKey(NSString *from, NSString *to) {}

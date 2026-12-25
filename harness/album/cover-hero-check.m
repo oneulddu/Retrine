@@ -15,7 +15,7 @@
 //         with an earlier revision's
 //   dissolve  (with the setting off or on) flat bright, dark, neutral and vibrant covers dissolving into the page: no
 //         step, crease (dissolve-profile.h) or seam, and with it off the title's area mostly the page's colour
-//   pulled  (the setting on) a light cover with its title scrim pulled down into the field's fade to black and let go:
+//   pulled  (the setting on) a light cover with its title scrim pulled down into the field's shade and let go:
 //         no seam at the hero's foot, the title's area held to L 0.58, drawn as before once let go
 //
 // Logs PASS or FAIL lines and exits 1 on the first failure (../harness-fail.h).
@@ -1104,7 +1104,11 @@ static void checkCover(NSString *name, UIImage *cover, CGFloat sharpFrom, CGFloa
     NSData *onPage = pixels(wide, high + under, scale, ^(CGContextRef c) { [fieldOf(p).layer renderInContext:c]; });
     const uint8_t *field = (const uint8_t *)onPage.bytes + (high + under - 1) * wide * 4;
     const uint8_t *bar = (const uint8_t *)onPage.bytes + (size_t)(44 * scale) * wide * 4;
+#if SGR_COVER_BASELINE
     CGFloat alpha = CGColorGetAlpha(SGRSecondary().CGColor);
+#else
+    CGFloat alpha = CGColorGetAlpha(SGRPageSecondary().CGColor);
+#endif
     uint8_t secondary[3];
     for (int i = 0; i < 3; i++) secondary[i] = lround(field[i] + alpha * (255 - field[i]));
     double navContrast = 1.05 / (luminance(bar) + .05);
@@ -1240,12 +1244,12 @@ static void checkEdges(UIWindow *window) {
 }
 
 // The light sleeve drawn picture-aware, its title scrim on, its square hero pulled down until the foot is well inside
-// the field's fade to black (which begins at 55% of the window's height), then let go. Pulled, the page's rows just
+// the field's lower shade, then let go. Pulled, the page's rows just
 // above and just below the foot are the same colour, the field under the foot darker than at rest (so the foot is in
 // the fade), and at most 10% of the title's area (the hero's last SGRHeaderInfoTitleRise) over L 0.58; let go, the
 // page is drawn as before the pull.
 static void checkPulledFoot(void) {
-    static const CGFloat kUnder = 24, kSeamLevels = 2, kDarkerLevels = 10, kTitleL = 0.58, kTitleShare = 0.9;
+    static const CGFloat kUnder = 24, kSeamLevels = 2, kTitleL = 0.58, kTitleShare = 0.9;
     static const CGFloat kPulls[] = {0, 160, 300, 0};
     UIImage *cover = solidLightCover();
     Page p = makePage(cover);
@@ -1296,8 +1300,8 @@ static void checkPulledFoot(void) {
                 int difference = rowDifference(drawn, rest, wide, row);
                 if (difference > 1) HARNESS_FAIL(@"let go: row %zu is drawn %d levels from before the pull", row, difference);
             }
-        } else if (pull == kPulls[2] && restBelow - brightest < kDarkerLevels) {
-            HARNESS_FAIL(@"pulled %.0fpt: the field under the foot (%.1f) is not in its fade to black (%.1f at rest)", pull, brightest, restBelow);
+        } else if (pull == kPulls[2] && !(brightest < restBelow && brightest >= 0.79 * restBelow)) {
+            HARNESS_FAIL(@"pulled %.0fpt: expected shade retaining the cover color (%.1f, %.1f at rest)", pull, brightest, restBelow);
         }
     }
     NSLog(@"[harness] PASS pulled foot, scrim %.2f:%@ let go, drawn as before", scrim, measured);
@@ -1835,6 +1839,43 @@ static void checkTemplatePages(UIWindow *window) {
     SGRDiscView *disc = (id)hero.content.subviews.firstObject;
     HARNESS_CHECK([disc isKindOfClass:SGRDiscView.class] && !disc.hidden && disc.artwork == f.cover.image);
     HARNESS_CHECK(!hero.dissolves && !renderOf(hero) && CGRectGetMaxX(disc.frame) > 330 && CGRectGetMaxX(disc.frame) <= 374);
+    setAlbumLaunchFlag(SGRKeyDiscVinyl, YES, NO);
+    layoutAlbumFixture(f);
+    HARNESS_CHECK(disc.print == SGRDiscVinyl && !disc.hidden && !hero.dissolves);
+    UIView *songs = [UIView new];
+    songs.accessibilityIdentifier = @"CreativeWorkPlatform.Tab";
+    songs.translatesAutoresizingMaskIntoConstraints = NO;
+    [f.page addSubview:songs];
+    [NSLayoutConstraint activateConstraints:@[[songs.leadingAnchor constraintEqualToAnchor:f.page.leadingAnchor],
+        [songs.topAnchor constraintEqualToAnchor:f.page.topAnchor], [songs.widthAnchor constraintEqualToConstant:1],
+        [songs.heightAnchor constraintEqualToConstant:1]]];
+    CGRect portrait = f.page.frame;
+    f.page.frame = CGRectMake(0, 0, 1024, 768);
+    layoutAlbumFixture(f); layoutAlbumFixture(f);
+    HARNESS_CHECK([SGRWidePane on:f.page] && hero.superview == [SGRWidePane on:f.page] && info.leading);
+    HARNESS_CHECK(!disc.superview && ![hero valueForKey:@"disc"] && SGHidden(SGRKeyDiscVinyl));
+    f.page.frame = portrait;
+    layoutAlbumFixture(f); layoutAlbumFixture(f);
+    disc = [hero valueForKey:@"disc"];
+    HARNESS_CHECK(![SGRWidePane on:f.page] && hero.superview == f.header && disc.print == SGRDiscVinyl && !disc.hidden);
+    setAlbumLaunchFlag(SGRKeyCoverBeside, YES, NO);
+    f.header.regularPad = YES;
+    f.page.frame = CGRectMake(0, 0, 820, 1000);
+    layoutAlbumFixture(f); layoutAlbumFixture(f);
+    HARNESS_CHECK(info.sgr_coverBeside && !disc.superview && ![hero valueForKey:@"disc"]);
+    f.header.regularPad = NO;
+    f.page.frame = portrait;
+    layoutAlbumFixture(f); layoutAlbumFixture(f);
+    disc = [hero valueForKey:@"disc"];
+    HARNESS_CHECK(!info.sgr_coverBeside && disc.print == SGRDiscVinyl && !disc.hidden);
+    setAlbumLaunchFlag(SGRKeyCoverBeside, NO, NO);
+    setAlbumLaunchFlag(SGRKeyDiscVinyl, NO, NO);
+    f.page.frame = CGRectMake(0, 0, 1024, 768);
+    layoutAlbumFixture(f); layoutAlbumFixture(f);
+    HARNESS_CHECK([SGRWidePane on:f.page] && disc.superview == hero.content && !disc.hidden && disc.print == SGRDiscArtwork);
+    f.page.frame = portrait;
+    layoutAlbumFixture(f); layoutAlbumFixture(f);
+    HARNESS_CHECK(hero.superview == f.header && disc.superview == hero.content && !disc.hidden);
     f.cover.image = solidLightCover();
     HARNESS_CHECK(disc.artwork == f.cover.image);
     f.title.text = [@"Title" stringByPaddingToLength:160 withString:@" and more" startingAtIndex:0];

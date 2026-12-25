@@ -12,8 +12,8 @@
 //
 // The `rtl` launch (build.sh's second, the app right to left) runs the same checks, its PNGs named <...>-rtl.png, then
 // the mirror check against the layouts the left to right launch noted (png/mirror-ltr.plist): every view of each card,
-// in the card's coordinates, on the other side of the card, but for the header's controls, which keep their order as
-// the real header does (SGRHeaderInfo.m); each label's text, as drawn, on the other side too; and the back button's
+// in the card's coordinates, on the other side of the card, including the header's controls;
+// each label's text, as drawn, on the other side too; and the back button's
 // chevron the left to right one turned around.
 // Exits nonzero on the first failure (harness-fail.h).
 #import <UIKit/UIKit.h>
@@ -324,6 +324,11 @@ static void runCoverChoices(void) {
     HARNESS_AWAIT(disc.print == SGRDiscColour && !disc.hidden);
     SGSetInt(SGRKeyAlbumDiscPrint, 2);
     HARNESS_AWAIT(disc.print == SGRDiscSilver && !disc.hidden);
+    SGSetEnabled(SGRKeyDiscVinyl, YES);
+    HARNESS_AWAIT(disc.print == SGRDiscVinyl && !disc.hidden && !animating(sleeve));
+    writePNG(card, @"album-vinyl");
+    SGSetEnabled(SGRKeyDiscVinyl, NO);
+    HARNESS_AWAIT(disc.print == SGRDiscSilver && !disc.hidden);
     SGSetInt(SGRKeyAlbumDiscPrint, 3);
     HARNESS_AWAIT(disc.hidden && CGRectEqualToRect(beforeDisc, sleeve.frame) && !animating(sleeve));
     SGSetInt(SGRKeyAlbumHeaderStyle, 1);
@@ -354,12 +359,23 @@ static void runCoverChoices(void) {
     HARNESS_CHECK(showsRow(tableOf(SGRAlbumSettingsPage()), @"Count source"));
     SGSetInt(SGRKeyAlbumPlayCountsPlace, SGRAlbumPlayCountsOff);
     HARNESS_CHECK(!showsRow(tableOf(SGRAlbumSettingsPage()), @"Count source"));
+    card = show(^UIViewController *{ return SGRPlaylistSettingsPage(); });
+    sleeve = identified(card, @"retrine.preview.header.artwork");
+    SGSetInt(SGRKeyPlaylistDisc, 1);
+    settleCard(card);
+    disc = (id)SGFirstView(sleeve.superview, ^BOOL(UIView *v) { return [v isKindOfClass:SGRDiscView.class]; });
+    HARNESS_CHECK(disc && disc.print == SGRDiscSilver && !disc.hidden && CGRectIntersectsRect(disc.frame, sleeve.frame));
+    SGSetInt(SGRKeyPlaylistDisc, 2);
+    HARNESS_AWAIT(disc.print == SGRDiscVinyl && !disc.hidden && !animating(sleeve));
+    writePNG(card, @"playlist-vinyl");
+    SGSetInt(SGRKeyPlaylistDisc, 0);
+    HARNESS_AWAIT(disc.hidden && !animating(sleeve));
     printf("PASS four cover combinations and both count sources in row/menu previews\n");
 }
 
 #pragma mark - the mirror check
 
-static NSString *const kControlsID = @"retrine.preview.header.controls", *const kBackID = @"retrine.preview.back";
+static NSString *const kBackID = @"retrine.preview.back";
 // A label's text drawn right to left sits within this of the left to right one's mirror: the glyphs themselves are
 // not mirrored, so their side bearings swap ends.
 static const CGFloat kInkTolerance = 1.5;
@@ -407,14 +423,13 @@ static CGRect inkOf(UILabel *label, UIView *card) {
 }
 
 // The views under `view` top down, as the card lays them out, in the card's coordinates; not into a label's or an
-// image view's insides. Each: its class (kind), frame, whether it is in the header's controls (fixed), a label's
+// image view's insides. Each: its class (kind), frame, a label's
 // text as drawn (ink), and the back button's brightness (pixels, `columns` wide).
-static void collect(UIView *view, UIView *card, BOOL fixed, NSMutableArray<NSDictionary *> *into) {
+static void collect(UIView *view, UIView *card, NSMutableArray<NSDictionary *> *into) {
     for (UIView *sub in view.subviews) {
         NSMutableDictionary *placed = [NSMutableDictionary dictionary];
         placed[@"kind"] = NSStringFromClass(sub.class);
         placed[@"frame"] = NSStringFromCGRect([sub convertRect:sub.bounds toView:card]);
-        placed[@"fixed"] = @(fixed);
         CGRect ink = [sub isKindOfClass:UILabel.class] ? inkOf((UILabel *)sub, card) : CGRectNull;
         if (!CGRectIsNull(ink)) placed[@"ink"] = NSStringFromCGRect(ink);
         if ([sub.accessibilityIdentifier isEqual:kBackID]) {
@@ -427,7 +442,7 @@ static void collect(UIView *view, UIView *card, BOOL fixed, NSMutableArray<NSDic
         }
         [into addObject:placed];
         if ([sub isKindOfClass:UILabel.class] || [sub isKindOfClass:UIImageView.class]) continue;
-        collect(sub, card, fixed || [sub.accessibilityIdentifier isEqual:kControlsID], into);
+        collect(sub, card, into);
     }
 }
 
@@ -467,12 +482,11 @@ static void compareMirrored(NSString *name, NSArray<NSDictionary *> *ltr, NSArra
         NSString *kind = a[@"kind"];
         if (![kind isEqual:b[@"kind"]]) HARNESS_FAIL(@"%@: view %lu is a %@ left to right, a %@ right to left", name, (unsigned long)i, kind, b[@"kind"]);
         CGRect from = CGRectFromString(a[@"frame"]), to = CGRectFromString(b[@"frame"]);
-        BOOL fixed = [a[@"fixed"] boolValue];
-        CGFloat x = fixed ? from.origin.x : width - CGRectGetMaxX(from);
+        CGFloat x = width - CGRectGetMaxX(from);
         if (!near(to.origin.x, x, kFrameTolerance) || !near(to.origin.y, from.origin.y, kFrameTolerance) ||
             !near(to.size.width, from.size.width, kFrameTolerance) || !near(to.size.height, from.size.height, kFrameTolerance)) {
-            HARNESS_FAIL(@"%@: %@ %lu at %@ right to left, expected x %.2f (%@ left to right%@)", name, kind, (unsigned long)i,
-                         NSStringFromCGRect(to), x, NSStringFromCGRect(from), fixed ? @", kept in place" : @", mirrored");
+            HARNESS_FAIL(@"%@: %@ %lu at %@ right to left, expected x %.2f (%@ left to right)", name, kind, (unsigned long)i,
+                         NSStringFromCGRect(to), x, NSStringFromCGRect(from));
         }
         if ((a[@"ink"] != nil) != (b[@"ink"] != nil)) HARNESS_FAIL(@"%@: label %lu draws text in one direction only", name, (unsigned long)i);
         if (a[@"ink"]) {
@@ -503,7 +517,7 @@ static void runMirror(NSString *name, UIViewController *(^builder)(void), void (
     if (setup) setup();
     SGRPagePreview *card = show(builder);
     NSMutableArray<NSDictionary *> *views = [NSMutableArray array];
-    collect(card, card, NO, views);
+    collect(card, card, views);
     CGFloat width = card.bounds.size.width;
     if (!rtlRun) {
         layouts[name] = @{@"width": @(width), @"views": views};

@@ -201,6 +201,7 @@ NSArray<SGUpdateRelease *> *SGUpdateReleases(void) {
         release.prerelease = prerelease;
         release.date = stringOr(entry[@"date"], @"");
         release.url = githubLink(entry[@"url"]);
+        if ([entry[@"kitDigests"] isKindOfClass:NSDictionary.class]) release.kitDigests = entry[@"kitDigests"];
         release.changes = SGUpdateChangesIn(stringOr(entry[@"notes"], @""));
         [releases addObject:release];
     }
@@ -242,6 +243,21 @@ NSString *SGUpdateStatus(void) {
 
 #pragma mark - the check
 
+static NSDictionary *kitDigests(id assets) {
+    if (![assets isKindOfClass:NSArray.class]) return nil;
+    NSMutableDictionary *digests = [NSMutableDictionary dictionary];
+    for (id asset in assets) {
+        if (![asset isKindOfClass:NSDictionary.class]) continue;
+        NSString *name = stringOr(asset[@"name"], nil);
+        if (![name isEqual:SGUpdateKitArchive] && ![name isEqual:SGUpdateKitChecksum]) continue;
+        NSString *digest = stringOr(asset[@"digest"], nil);
+        if (digests[name] || !digest ||
+            [digest rangeOfString:@"\\Asha256:[0-9a-f]{64}\\z" options:NSRegularExpressionSearch].location != 0) return nil;
+        digests[name] = [digest substringFromIndex:@"sha256:".length];
+    }
+    return digests.count == 2 ? digests : nil;
+}
+
 // Drafts never count, and pre-releases only while Include betas is on. GitHub answers newest first;
 // the sort keeps that true whatever order a hand-made release lands in. A reply with nothing that counts
 // -- betas left out while every release is a beta -- is an empty list, which reads as up to date; only a
@@ -259,13 +275,15 @@ NSArray<NSDictionary *> *SGUpdateReleasesFrom(NSData *data) {
         // A beta tag published without GitHub's mark is still a beta.
         BOOL prerelease = [release[@"prerelease"] boolValue] || isPrerelease(tag);
         if (prerelease && !betas) continue;
-        [entries addObject:@{
+        NSMutableDictionary *entry = [@{
             @"version": [tag hasPrefix:@"v"] ? [tag substringFromIndex:1] : tag,
             @"notes": stringOr(release[@"body"], @""),
             @"date": stringOr(release[@"published_at"], @""),
             @"url": githubLink(release[@"html_url"]) ?: @"",
             @"prerelease": @(prerelease),
-        }];
+        } mutableCopy];
+        entry[@"kitDigests"] = kitDigests(release[@"assets"]);
+        [entries addObject:entry];
     }
     [entries sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
         if (SGVersionIsNewer(a[@"version"], b[@"version"])) return NSOrderedAscending;

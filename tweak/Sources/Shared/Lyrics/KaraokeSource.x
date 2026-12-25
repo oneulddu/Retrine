@@ -140,8 +140,9 @@ static char kBodyKey;
 NSNotificationName const SGLyricsOffsetsDidChangeNotification = @"spotifyglass.lyrics.offsetsDidChange";
 static NSObject *sg_offsetsLock;
 static NSMutableDictionary<NSString *, NSNumber *> *sg_trackOffsets, *sg_routeOffsets;
-static NSString *sg_routeUID, *sg_routeName;
-static NSInteger sg_delay;
+static NSString *sg_outputUID, *sg_outputName, *sg_routeUID;
+static NSInteger sg_delay, sg_outputDelay = -1;
+static const NSUInteger kKeptOutputs = 20;
 
 static NSInteger offsetMs(id value) {
     return [value isKindOfClass:NSNumber.class] ? MAX(-5000, MIN(5000, [value integerValue])) : 0;
@@ -165,13 +166,24 @@ static void offsetsChanged(void) {
     else dispatch_async(dispatch_get_main_queue(), post);
 }
 
+static void readOutputDelay(void) {
+    id ms = sg_outputUID ? SGKeptFor(SGKeyLyricsOutputDelays, sg_outputUID)[@"ms"] : nil;
+    sg_outputDelay = [ms isKindOfClass:NSNumber.class] ? MAX(0, MIN(1000, [ms integerValue])) : -1;
+}
+
+static NSInteger effectiveDelay(void) {
+    return sg_outputDelay >= 0 ? sg_outputDelay : sg_delay;
+}
+
 static void readRoute(void) {
     AVAudioSessionPortDescription *output = AVAudioSession.sharedInstance.currentRoute.outputs.firstObject;
     BOOL external = output && ![output.portType isEqualToString:AVAudioSessionPortBuiltInSpeaker]
                            && ![output.portType isEqualToString:AVAudioSessionPortBuiltInReceiver];
     @synchronized (sg_offsetsLock) {
-        sg_routeUID = external && output.UID.length ? [output.UID copy] : nil;
-        sg_routeName = sg_routeUID ? [output.portName copy] : nil;
+        sg_outputUID = output.UID.length ? [output.UID copy] : nil;
+        sg_outputName = sg_outputUID ? ([output.portName copy] ?: sg_outputUID) : nil;
+        sg_routeUID = external ? sg_outputUID : nil;
+        readOutputDelay();
     }
 }
 
@@ -185,6 +197,7 @@ static void readOffsets(void) {
         }
         sg_routeOffsets = offsetsFrom([defaults objectForKey:SGKeyLyricsRouteOffsets]);
         sg_delay = MAX(0, MIN(1000, [defaults integerForKey:SGKeyLyricsDelay]));
+        readOutputDelay();
     }
 }
 
@@ -204,9 +217,9 @@ static void setUpOffsets(void) {
                                                     usingBlock:^(NSNotification *note) {
             BOOL delayChanged;
             @synchronized (sg_offsetsLock) {
-                NSInteger before = sg_delay;
+                NSInteger before = effectiveDelay();
                 readOffsets();
-                delayChanged = sg_delay != before;
+                delayChanged = effectiveDelay() != before;
             }
             if (delayChanged) offsetsChanged();
         }];
@@ -234,9 +247,37 @@ void SGLyricsSetTrackOffsetMs(NSString *trackID, NSInteger ms) {
     offsetsChanged();
 }
 
+NSString *SGLyricsOutputName(void) {
+    setUpOffsets();
+    @synchronized (sg_offsetsLock) { return sg_outputName; }
+}
+
+NSInteger SGLyricsOutputDelayMs(void) {
+    setUpOffsets();
+    @synchronized (sg_offsetsLock) { return sg_outputDelay; }
+}
+
+NSInteger SGLyricsDelayMs(void) {
+    setUpOffsets();
+    @synchronized (sg_offsetsLock) { return effectiveDelay(); }
+}
+
+void SGLyricsSetOutputDelayMs(NSInteger ms) {
+    setUpOffsets();
+    ms = MAX(-1, MIN(1000, ms));
+    NSString *uid;
+    @synchronized (sg_offsetsLock) {
+        if (!sg_outputUID || ms == sg_outputDelay) return;
+        uid = sg_outputUID;
+        sg_outputDelay = ms;
+    }
+    SGKeepFor(SGKeyLyricsOutputDelays, uid, ms < 0 ? nil : @{@"ms": @(ms)}, kKeptOutputs);
+    offsetsChanged();
+}
+
 NSString *SGLyricsRouteName(void) {
     setUpOffsets();
-    @synchronized (sg_offsetsLock) { return sg_routeName; }
+    @synchronized (sg_offsetsLock) { return sg_routeUID ? sg_outputName : nil; }
 }
 
 NSInteger SGLyricsRouteOffsetMs(void) {
@@ -1570,7 +1611,7 @@ NSInteger SGKaraokeDelayMs(void) {
     NSString *track;
     @synchronized (sg_seenTracks) { track = sg_lastSeenID; }
     @synchronized (sg_offsetsLock) {
-        return sg_delay + (track ? sg_trackOffsets[track].integerValue : 0)
+        return effectiveDelay() + (track ? sg_trackOffsets[track].integerValue : 0)
                         + (sg_routeUID ? sg_routeOffsets[sg_routeUID].integerValue : 0);
     }
 }

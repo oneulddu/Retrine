@@ -4,6 +4,7 @@
 #import "PlayerSettings.h"
 #import "DJQueue.h"
 #import "SleepTimer.h"
+#import "EpisodeStep.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
 #import "Shared/LockScreenLyrics/LockScreenLyrics.h"
 #import "Shared/Lyrics/Lyrics.h"
@@ -28,6 +29,12 @@ SGModSection *SGDJSettingsSection(void) {
     SGSearchKeywords(queue, SGL(@"settings.dj.keywords", @"AI DJ reorder remove upcoming tracks"));
     return SGNotedSection(SGL(@"settings.dj.section", @"DJ"), @[queue, button, action],
         SGL(@"settings.dj.footer", @"Reorder or remove tracks on Spotify's DJ queue page. Restart after changing DJ queue. The button and its action update immediately."));
+}
+
+SGModRow *SGEpisodeStepRow(void) {
+    SGModRow *row = SGSwitchRow(SGL(@"settings.episode_step.title", @"Rewind after a pause"),
+        SGL(@"settings.episode_step.subtitle", @"Podcasts and audiobooks rewind 5 seconds after 5 minutes, 10 after an hour and 15 after six hours. If a sleep timer stops an episode, Retrine offers to return to where you set it even with this off."), SGKeyEpisodeStep);
+    return SGWithSymbol(SGAppliesAtOnce(row), @"gobackward");
 }
 
 // The sleep timer's fade, under either look and on every iOS: the Live Activity's Timer tab, the Sleep Timer

@@ -10,6 +10,7 @@
 #import "Settings/SGModPage.h"
 #import "Settings/SGSettingsIndex.h"
 #import "About.h"
+#import "Updater/SGUpdaterFlow.h"
 
 // "2026-09-18T17:25:02Z" written out, and the empty string for a release GitHub never dated. Every
 // word of the mod's is English, so the month is too, whatever the phone is set to.
@@ -98,12 +99,13 @@ static void showAppSource(void) {
 
 #pragma mark - the page
 
-@interface SGUpdatePageController : SGPage <SGSettingsSearchPages>
+@interface SGUpdatePageController : SGPage <SGSettingsSearchPages, SGUpdaterNotes>
 @end
 
 @implementation SGUpdatePageController {
     NSArray<SGModSection *> *_groups;
     UIView *_intro;
+    SGUpdaterFlow *_installer;
 }
 
 - (instancetype)init {
@@ -116,6 +118,7 @@ static void showAppSource(void) {
 }
 
 - (void)dealloc {
+    [_installer cancel];
     [NSNotificationCenter.defaultCenter removeObserver:self];
 }
 
@@ -177,7 +180,23 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
         SGWithSymbol(SGLinkRow(@"Telegram", SGL(@"settings.community.release_help", @"Questions, setup help, and release news"), SGTelegramURL), @"paperplane"),
     ])];
 
-    for (SGUpdateRelease *release in releasesToShow()) {
+    [self appendChanges:releasesToShow() to:groups];
+    return groups;
+}
+
+- (void)showNotesForRelease:(SGUpdateRelease *)release {
+    NSMutableArray<SGModSection *> *groups = [NSMutableArray array];
+    [self appendChanges:@[release] to:groups];
+    if (release.url.length && release.changes.count) {
+        NSString *title = [SGL(@"settings.mod.update.get_version.title_prefix", @"Release notes for ") stringByAppendingString:release.version];
+        [groups addObject:SGSection(nil, @[SGLinkRow(title, SGL(@"settings.mod.update.release.subtitle", @"On GitHub"), release.url)])];
+    }
+    SGShowPage(self, [[SGModPage alloc] initWithTitle:SGL(@"settings.mod.whats_new.title", @"What's New")
+        intro:nil sections:groups footer:nil]);
+}
+
+- (void)appendChanges:(NSArray<SGUpdateRelease *> *)releases to:(NSMutableArray<SGModSection *> *)groups {
+    for (SGUpdateRelease *release in releases) {
         NSMutableArray<NSString *> *kinds = [NSMutableArray array];
         NSMutableDictionary<NSString *, NSMutableArray<SGModRow *> *> *byKind = [NSMutableDictionary dictionary];
         for (SGUpdateChange *change in release.changes) {
@@ -209,19 +228,29 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
             [groups addObject:SGSection(title, byKind[kind])];
         }];
     }
-    return groups;
 }
 
 - (NSArray<SGModRow *> *)sg_searchPageRows {
     SGModRow *notice = SGWithSymbol(SGSwitchRow(SGL(@"settings.mod.update.auto_check.title", @"Auto check updates"), nil, SGKeyUpdateNotice), @"bell");
-    SGModRow *betas = SGSwitchRow(SGL(@"settings.mod.include_betas.title", @"Include betas"), SGL(@"settings.mod.include_betas.subtitle", @"Offer test builds ahead of each release"), SGKeyUpdateBetas);
+    SGModRow *betas = SGSwitchRow(SGL(@"settings.mod.update.show_betas", @"Show betas"), SGL(@"settings.mod.include_betas.subtitle", @"Offer test builds ahead of each release"), SGKeyUpdateBetas);
     betas.defaultOn = SGBuildIsBeta();
-    betas.changed = ^(BOOL on) { SGCheckForUpdate(YES); };
+    __weak typeof(self) weakSelf = self;
+    betas.changed = ^(BOOL on) {
+        [weakSelf refreshInstaller];
+        SGCheckForUpdate(YES);
+    };
     return @[notice, betas];
+}
+
+- (void)refreshInstaller {
+    [_installer setReleases:SGUpdateReleases()];
 }
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    _installer = [[SGUpdaterFlow alloc] initWithPage:self];
+    [self refreshInstaller];
+    self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
     _intro = SGNote([self introText]);
     self.tableView.tableHeaderView = _intro;
 }
@@ -245,6 +274,7 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
 }
 
 - (void)readStatus {
+    [_installer refreshProgress];
     for (UITableViewCell *cell in self.tableView.visibleCells) {
         SGModRow *row = [self rowAt:[self.tableView indexPathForCell:cell]];
         UILabel *label = (UILabel *)cell.accessoryView;
@@ -259,6 +289,7 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
 // intro and all, and faded in where it stands.
 - (void)checkLanded {
     _groups = [self build];
+    [self refreshInstaller];
     UILabel *note = (UILabel *)_intro.subviews.firstObject;
     note.text = [self introText];
     [self.view setNeedsLayout];
@@ -268,7 +299,8 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
 
 - (SGModRow *)rowAt:(NSIndexPath *)path {
     if (!path) return nil;
-    return _groups[(NSUInteger)path.section].rows[(NSUInteger)path.row];
+    NSInteger row = path.row - (path.section == 1);
+    return row < 0 ? nil : _groups[(NSUInteger)path.section].rows[(NSUInteger)row];
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)table {
@@ -276,7 +308,7 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
 }
 
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section {
-    return (NSInteger)_groups[(NSUInteger)section].rows.count;
+    return (NSInteger)_groups[(NSUInteger)section].rows.count + (section == 1);
 }
 
 - (UIView *)tableView:(UITableView *)table viewForHeaderInSection:(NSInteger)section {
@@ -298,6 +330,7 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
 
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     SGModRow *row = [self rowAt:path];
+    if (!row) return _installer;
     UITableViewCell *cell = SGDequeueCell(table, row.symbol ? @"tiled" : @"line");
     SGFillCell(cell, row.title, row.subtitle, nil, nil);
     if (row.symbol) {

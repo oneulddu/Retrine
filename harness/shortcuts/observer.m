@@ -36,6 +36,13 @@ void SGHarnessObserve(NSInteger waitPosts) {
         static NSInteger total;
         // The player not up for the first posts: no answer, as runShortcut gives none without a track.
         if (++total <= waitPosts ||[action isEqualToString:@"previous"]) return;
+        if ([action hasPrefix:@"dj:"]) {
+            static NSString *asked;
+            static NSInteger looks;
+            if (![action isEqualToString:asked]) looks = 0;
+            asked = action;
+            if (++looks < 40) return;
+        }
         if ([action isEqualToString:@"sing:on"]) reply[@"failed"] = @"Karaoke needs its voice model.";
         else reply[@"said"] = [action isEqualToString:@"like"] ? @"Added Song to Liked Songs." : @"";
     }];

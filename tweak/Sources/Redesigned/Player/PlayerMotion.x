@@ -78,6 +78,7 @@
 #endif
 #import "Shared/Player/PlayerEvents.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Player/PlayerVoice.h"
 #import "Shared/Player/SGLastTrack.h"
 #import "Shared/Player/SpeedPitch.h"
 #import "Shared/CustomVideo/CustomVideo.h"
@@ -661,7 +662,7 @@ static BOOL motionAllowed(void) {
 // What Animated artwork is shown under: Animated chosen and Spotify's video not showing.
 // Video clips additionally require motionAllowed(); static full-screen stills do not.
 static BOOL animatedBackground(void) {
-    return SGRPlayerBackground() == SGRPlayerBackgroundAnimated && !SGRPlayerNativeVideoShowing() && !sg_customVideo;
+    return SGRPlayerBackground() == SGRPlayerBackgroundAnimated && !SGRPlayerNativeVideoShowing() && !sg_customVideo && !SGPlayerVoice();
 }
 
 static BOOL clipWanted(void) {
@@ -1244,6 +1245,8 @@ static void lifecycleChanged(NSNotificationName name) {
     if (!SGRedesignedUI()) return;
     SGRPlayerReconcileFallbackSwitches();
     sg_videos = [NSMapTable weakToWeakObjectsMapTable];
+    [NSNotificationCenter.defaultCenter addObserverForName:SGPlayerVoiceDidChangeNotification object:nil queue:nil
+        usingBlock:^(NSNotification *note) { [sg_follower restart]; }];
     dispatch_async(dispatch_get_main_queue(), ^{
         SGCustomVideo *videos = SGCustomVideos();
         [videos useCover:^UIView *{

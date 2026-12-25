@@ -3,6 +3,8 @@
 #import "motion-player-double.h"
 @interface _TtC19LegacyUI_ECMCoreKit12HeaderLayout : UIView @end
 @implementation _TtC19LegacyUI_ECMCoreKit12HeaderLayout @end
+@interface _TtC28CreativeWorkPlatform_TabsKit27PCFFTabLayoutViewController : UIViewController @end
+@implementation _TtC28CreativeWorkPlatform_TabsKit27PCFFTabLayoutViewController @end
 #if __has_include("Shared/AnimatedArtwork/SGAlbumCovers.h")
 #import "../album-covers/automatic-stills.h"
 #import "Redesigned/ArtworkStudio/SGRArtworkStudio.h"

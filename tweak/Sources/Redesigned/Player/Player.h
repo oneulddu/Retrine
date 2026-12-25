@@ -235,6 +235,7 @@ void SGRPlayerTitleSetFloatingObserver(void (^observer)(void));
 // PlayerTitle.x: bind the AI DJ footer holder for title-row relocation. `place` is called whenever the auxiliary slot
 // comes, goes or moves, possibly from inside a layout pass: it may only position the footer's glyphs and the DJ holder.
 void SGRPlayerTitleBindDJ(UIView *footerHost, UIView *djHolder, void (^place)(void));
+void SGRPlayerTitleSetDJRefuse(UIControl *button);
 // PlayerTitle.x: the reserved DJ auxiliary slot converted into `host`'s coordinates (call after SGRPlayerLowerRow).
 // Returns NO and sets *rectOut = CGRectNull when DJ is not currently relocated.
 BOOL SGRPlayerTitleDJSlotRectIn(UIView *host, CGRect *rectOut);
@@ -301,6 +302,7 @@ BOOL SGRPlayerLyricsAvailable(void);
 BOOL SGRPlayerLyricsNone(void);
 // Whether the player is showing them (not the queue page in their place).
 BOOL SGRPlayerLyricsOpen(void);
+void SGRPlayerLyricsStayAway(void);
 // Hides a control without room or while lyrics are alone; only fitting controls return when they wake.
 BOOL SGRPlayerLyricsFadeView(UIView *view, BOOL fits);
 // Shows them, or puts the cover back; does nothing when there are none to show.

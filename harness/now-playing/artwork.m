@@ -857,6 +857,11 @@ static void playerDeadlines(void) {
         MPMediaItemPropertyArtist:@"Artist", MPNowPlayingInfoPropertyElapsedPlaybackTime:@0, MPNowPlayingInfoPropertyPlaybackRate:@1};
     harnessRate = 2;
     [NSNotificationCenter.defaultCenter postNotificationName:SGPlayerSpeedDidChangeNotification object:nil];
+    check([harnessSystem()[MPNowPlayingInfoPropertyPlaybackRate] doubleValue] == 2,
+          @"a speed edit updates the system bar before any metadata change");
+    NSUInteger rateSets = harnessSets();
+    [NSNotificationCenter.defaultCenter postNotificationName:SGPlayerSpeedDidChangeNotification object:nil];
+    check(harnessSets() == rateSets, @"an unchanged rate does not republish the system bar");
     if (getenv("LSL")) check(harnessRowDelay == (int64_t)(12.0005 * NSEC_PER_SEC), @"speed alone halves the row deadline");
     check(harnessArtDelay == (int64_t)(10.0005 * NSEC_PER_SEC), @"speed alone halves the artwork deadline");
     harnessExtrasNow += 2;

@@ -10,6 +10,7 @@
 #import "../shared/bars-player.h"
 #import "../harness-fail.h"
 #import "../harness-wait.h"
+#define SGR_TRACK_LINKS_RESTYLE 1
 #import "track-only.h"
 
 static NSString *const firstURI = @"spotify:track:0000000000000000000001";

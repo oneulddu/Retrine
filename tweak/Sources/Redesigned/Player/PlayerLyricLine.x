@@ -32,12 +32,14 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/LyricsTranslation/LyricsTranslation.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Player/PlayerVoice.h"
 #import "Shared/Player/PlayerSettings.h"
 #import "Redesigned/Lyrics/AutoTranslation.h"
 #import "Redesigned/Lyrics/LyricsText.h"
 #import <math.h>
 #import <stdatomic.h>
 #import "Player.h"
+#import "Diagnostics/SGPlayerLayout.h"
 #import "PlayerLyricLine.h"
 #import "SGRLyricLine.h"
 #import "PlayerLyricLineReading.h"
@@ -1015,6 +1017,7 @@ static void installPrimarySwitchHooks(void) {
     }];
     SGRPlayerMenuSetChaptersProvider(^UIControl *{ return liveChaptersControl(); }, ^BOOL { return fireLiveChapters(); });
     [NSNotificationCenter.defaultCenter addObserverForName:SGRPlayerTitleMenuDidUpdateNotification object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+        SGLayoutScope(SGLayoutLineObserver, sg_host);
         refreshFloatingHost();
     }];
     [NSNotificationCenter.defaultCenter addObserverForName:SGSceneActivityDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {

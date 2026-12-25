@@ -462,6 +462,14 @@ void SGTestLifecycle(void) {
     SGTestAssert([openedCredit isEqual:supplierCredit], @"restoration opens the supplier's credit links");
     loadFailed = NO;
     pairedSong = nil;
+    clockReads = 0;
+    SGPlayerSetVoice(YES);
+    SGTestAssert(SGTestPump(^BOOL { return [engine.shown[0] isEqual:@"DJ"]; }) &&
+        ![engine.shown[1] length] && ![engine.shown[3] length] && ![engine.shown[4] length] &&
+        !clockReads && CMTimebaseGetRate(engine.clock) == 0, @"DJ intro hides song lines, supplements and clock");
+    SGPlayerSetVoice(NO);
+    SGTestAssert(SGTestPump(^BOOL { return [engine.shown[0] isEqual:@"Original"] && [engine.shown[4] isEqual:@"Saved translation"]; }),
+        @"PiP resumes the same song without another report");
     word.textReads = 0;
     [engine refresh];
     SGTestAssert(word.textReads == 1 && [engine.shown[4] isEqual:@"Saved translation"],

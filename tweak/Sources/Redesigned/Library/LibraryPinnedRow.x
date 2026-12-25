@@ -6,14 +6,14 @@
 // anything is pinned; the list's own sections take the safe area as their inset reference and it does not) is replaced
 // by one that scrolls sideways. With nothing pinned Spotify makes no such section, so there is no gap.
 //
-// The cells stay Spotify's, so a tap, a hold and the sort order are the list's. A compact tile (id=Shortcut.Card.Home)
-// is a small cover beside its name: it is kept unseen under a card of ours that shows its cover large over its name,
-// and sized so that its own cover comes out the card's size, which is the size Spotify loads the picture at.
+// Spotify reuses a grid card in this row from 9.2.10. Only the earlier compact tile needs resizing
+// to make Spotify load a picture as large as its replacement.
 #import "Core/SGCore.h"
 #import "Core/SGUIMode.h"
 #import "Settings/SGModPage.h"
 #import "Redesigned/Kit/SGRKit.h"
 #import "Redesigned/Kit/SGRedesign.h"
+#import "Redesigned/Theme/AppLook.h"
 #import "Library.h"
 
 static const CGFloat kEdge = 16, kGap = 12, kTextGap = 8;
@@ -48,6 +48,17 @@ static BOOL isPins(NSCollectionLayoutSection *made) {
 #pragma mark - the card
 
 static char kCardKey;   // on a cell
+static char kReadKey;
+
+static void hideItem(UIView *item, BOOL hidden) {
+    SGRHideDropdownPeer(item, hidden);
+    item.alpha = hidden ? 0 : 1;
+    item.userInteractionEnabled = !hidden;
+    item.accessibilityElementsHidden = hidden;
+}
+
+static BOOL isTile(UIView *view) { return [view.accessibilityIdentifier isEqualToString:@"Shortcut.Card.Home"]; }
+static BOOL isItem(UIView *view) { return isTile(view) || [view.accessibilityIdentifier isEqualToString:@"Components.UI.CardLibrary"]; }
 
 // An artist's picture comes already cut to a circle: it is clear just inside its corner, where a cover with the corners
 // of a row's (4 of 64) is not. The tile says nothing else of its kind.
@@ -62,6 +73,16 @@ BOOL SGRPictureIsRound(UIImage *image) {
     return alpha < 64;
 }
 
+static void markRead(UIView *view) {
+    if (view && !objc_getAssociatedObject(view, &kReadKey)) objc_setAssociatedObject(view, &kReadKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+static BOOL isPlayingColor(UIColor *color) {
+    CGFloat saturation = 0;
+    [color getHue:NULL saturation:&saturation brightness:NULL alpha:NULL];
+    return saturation > 0.1 && ![color isEqual:SGRLookNow().ink] && ![color isEqual:SGRLookNow().dimInk];
+}
+
 @interface SGRPinnedCard : UIView
 - (void)readTile;
 @end
@@ -69,9 +90,12 @@ BOOL SGRPictureIsRound(UIImage *image) {
 @implementation SGRPinnedCard {
     UIView *_holder;
     UIImageView *_cover;
+    UIImageView *_icon;
     UILabel *_title;
     __weak UIView *_tile;
-    BOOL _round;
+    __weak UIImageView *_source;
+    __weak UIView *_artwork;
+    BOOL _cut, _round;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -88,6 +112,8 @@ BOOL SGRPictureIsRound(UIImage *image) {
     _cover.contentMode = UIViewContentModeScaleAspectFill;
     _cover.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [_holder addSubview:_cover];
+    _icon = [UIImageView new];
+    [_holder addSubview:_icon];
     _title = [UILabel new];
     _title.numberOfLines = 2;
     [self addSubview:_holder];
@@ -98,41 +124,66 @@ BOOL SGRPictureIsRound(UIImage *image) {
 - (NSString *)accessibilityLabel { return _tile.accessibilityLabel ?: _title.text; }
 - (NSArray<UIAccessibilityCustomAction *> *)accessibilityCustomActions { return _tile.accessibilityCustomActions; }
 
-- (void)show:(UIImage *)image {
-    if (image == _cover.image) return;
-    _cover.image = image;
-    BOOL round = SGRPictureIsRound(image);
-    if (round == _round) return;
-    _round = round;
-    _holder.layer.cornerRadius = 0;
-    [self setNeedsLayout];
-    [self.superview setNeedsLayout];   // the cell, whose pass an app look finishes the cover in
-}
-
 - (void)follow:(UIView *)tile {
     static char kImageKey, kHolderKey;
+    if (_tile && _tile != tile) hideItem(_tile, NO);
     _tile = tile;
-    UIView *source = nil;
-    for (UIView *view in SGRFindByIdentifier(tile, @"Encore.ImageView", &kHolderKey).subviews) if ([view isKindOfClass:UIImageView.class]) source = view;
-    [self show:((UIImageView *)source).image];
-    __weak SGRPinnedCard *weakSelf = self;
-    if (source) SGRObserveImageForKey((UIImageView *)source, &kImageKey, ^(UIImageView *view) {
-        SGRPinnedCard *card = weakSelf;
-        if (!card || ![view isDescendantOfView:card->_tile]) return;
-        [card show:view.image];
-        [card readTile];
-    });
-    [self readTile];
+    if (tile) hideItem(tile, YES);
+    _artwork = tile ? SGFindRemembered(tile, &kHolderKey, ^BOOL(UIView *view) {
+        return [view.accessibilityIdentifier isEqual:@"Encore.ImageView"] || SGClassEndsWith(view.class, @"Encore9ImageView");
+    }) : nil;
+    markRead(_artwork);
+    UIImageView *source = nil;
+    for (UIView *view in _artwork.subviews) if ([view isKindOfClass:UIImageView.class]) source = (UIImageView *)view;
+    if (_source != source) {
+        if (_source) SGRObserveImageForKey(_source, &kImageKey, nil);
+        _source = source;
+        __weak SGRPinnedCard *weakSelf = self;
+        if (source) SGRObserveImageForKey(source, &kImageKey, ^(UIImageView *view) {
+            SGRPinnedCard *card = weakSelf;
+            if (card && view == card->_source) [card readTile];
+        });
+    }
+    if (tile) [self readTile];
 }
 
 - (void)readTile {
     static char kNameKey, kPlayingKey;
-    UIView *name = SGRFindByIdentifier(_tile, @"Shortcut.Card.Home.Content.title-internal", &kNameKey);
-    UIView *playing = SGRFindByIdentifier(_tile, @"Shortcut.Card.Home.Content.playback", &kPlayingKey);
-    _title.text = [name isKindOfClass:UILabel.class] ? ((UILabel *)name).text : _tile.accessibilityLabel;
+    if (_source.image != _cover.image) {
+        _cover.image = _source.image;
+        _cut = SGRPictureIsRound(_cover.image);
+    }
+    CGFloat side = _artwork.bounds.size.width;
+    BOOL round = _cut || (side > 1 && _artwork.layer.cornerRadius >= side / 2 - 0.5);
+    if (round != _round) {
+        _round = round;
+        _holder.layer.cornerRadius = 0;
+        [self.superview setNeedsLayout];
+    }
+    UILabel *name = (id)SGFindRemembered(_tile, &kNameKey, ^BOOL(UIView *view) {
+        return [view isKindOfClass:UILabel.class] && [view.accessibilityIdentifier hasSuffix:@"-internal"];
+    });
+    markRead(name);
+    UIView *playing = isTile(_tile) ? SGRFindByIdentifier(_tile, @"Shortcut.Card.Home.Content.playback", &kPlayingKey) : nil;
+    _title.text = name.text ?: _tile.accessibilityLabel;
     _title.font = titleFont();
-    _title.textColor = playing && !playing.hidden ? SGColorRGB(SGRAccentRGB()) : SGRPrimary();
+    _title.textColor = (isTile(_tile) ? playing && !playing.hidden : isPlayingColor(name.textColor)) ? SGColorRGB(SGRAccentRGB()) : SGRPrimary();
     [self setNeedsLayout];
+}
+
+- (void)showIcon {
+    static char kIconKey;
+    UIView *icon = _source.image || !_artwork ? nil : SGFindRemembered(_artwork, &kIconKey, ^BOOL(UIView *view) {
+        return SGClassEndsWith(view.class, @"SPTEncoreIconView");
+    });
+    CGSize size = icon.bounds.size;
+    _icon.hidden = size.width < 1 || size.height < 1;
+    if (_icon.hidden) return;
+    _icon.image = [[[UIGraphicsImageRenderer alloc] initWithSize:size] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        [icon.layer renderInContext:context.CGContext];
+    }];
+    _icon.bounds = (CGRect){CGPointZero, size};
+    _icon.center = CGPointMake(CGRectGetMidX(_holder.bounds), CGRectGetMidY(_holder.bounds));
 }
 
 - (void)layoutSubviews {
@@ -141,6 +192,7 @@ BOOL SGRPictureIsRound(UIImage *image) {
     _holder.frame = CGRectMake(0, 0, side, side);
     // An app look may have made a circle of any cover (Theme/LookPages.x).
     if (_round || _holder.layer.cornerRadius < side / 2 - 0.5) _holder.layer.cornerRadius = _round ? side / 2 : SGRRadiusCover;
+    [self showIcon];
     CGSize text = [_title sizeThatFits:CGSizeMake(side, CGFLOAT_MAX)];
     _title.frame = CGRectMake(0, side + kTextGap, side, MIN(text.height, MAX(0, self.bounds.size.height - side - kTextGap)));
 }
@@ -148,10 +200,16 @@ BOOL SGRPictureIsRound(UIImage *image) {
 
 static void dressPin(UICollectionViewCell *cell) {
     static char kTileKey;
-    UIView *tile = SGRFindByIdentifier(cell.contentView, @"Shortcut.Card.Home", &kTileKey);
+    UIView *row = cell.superview;
+    // UIKit scrolls the orthogonal section in its own container; grid cards sit directly in the list.
+    UIView *tile = !row || [row isKindOfClass:UICollectionView.class] ? nil : SGFindRemembered(cell.contentView, &kTileKey, ^BOOL(UIView *view) { return isItem(view); });
     SGRPinnedCard *card = objc_getAssociatedObject(cell, &kCardKey);
     if (!tile) {
+        if (!card) return;
+        [card follow:nil];
         [card removeFromSuperview];
+        objc_setAssociatedObject(cell, &kCardKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        cell.contentView.frame = cell.bounds;
         return;
     }
     if (!card) {
@@ -159,14 +217,12 @@ static void dressPin(UICollectionViewCell *cell) {
         objc_setAssociatedObject(cell, &kCardKey, card, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (card.superview != cell) [cell addSubview:card];
-    SGRSuppress(tile);
     CGFloat side = cell.bounds.size.width;
-    CGRect source = CGRectMake(0, 0, side + kTilePadding, side);
+    CGRect source = isTile(tile) ? CGRectMake(0, 0, side + kTilePadding, side) : cell.bounds;
     if (!CGRectEqualToRect(cell.contentView.frame, source)) cell.contentView.frame = source;
     card.frame = cell.bounds;
     [card follow:tile];
     // One group to VoiceOver.
-    UIView *row = cell.superview;
     if (row.accessibilityContainerType != UIAccessibilityContainerTypeSemanticGroup) row.accessibilityContainerType = UIAccessibilityContainerTypeSemanticGroup;
 }
 
@@ -177,24 +233,44 @@ static void dressPin(UICollectionViewCell *cell) {
 }
 %end
 
-// A tile taken for another item, or whose playing mark comes and goes, is laid out again (Home/HomeCards.x).
-%hook _TtC19LegacyUI_ECMCoreKit31InteractableLayoutBackingButton
-- (void)layoutSubviews {
-    %orig;
-    UIView *view = (UIView *)self;
-    if (![view.accessibilityIdentifier isEqualToString:@"Shortcut.Card.Home"]) return;
+static void readAgain(UIView *view) {
     while (view && ![view isKindOfClass:UICollectionViewCell.class]) view = view.superview;
     if (view) [(SGRPinnedCard *)objc_getAssociatedObject(view, &kCardKey) readTile];
 }
+
+%hook _TtC19LegacyUI_ECMCoreKit31InteractableLayoutBackingButton
+- (void)layoutSubviews {
+    %orig;
+    if (isItem((UIView *)self)) readAgain((UIView *)self);
+}
 %end
 
-// Spotify's button for its other layouts, shown past four pins: a grid and a list that this row has no room for.
+%hook UILabel
+- (void)setAttributedText:(NSAttributedString *)text {
+    %orig;
+    if (objc_getAssociatedObject(self, &kReadKey)) readAgain(self);
+}
+%end
+
+%hook _TtCE15Encore_MediaKitO16EncoreFoundation6Encore9ImageView
+- (void)layoutSubviews {
+    %orig;
+    if (objc_getAssociatedObject(self, &kReadKey)) readAgain((UIView *)self);
+}
+%end
+
+// On 9.2.10 the pins' button is the only way into Library layout while the list's own is hidden.
 %hook _TtC21YourLibrary_CommonKit62YourLibraryCollectionReusableViewSupplementaryElementContainer
 - (void)layoutSubviews {
     %orig;
-    static char kToggleKey;
-    UIView *toggle = SGRFindByIdentifier((UIView *)self, @"YourLibraryPinnedGrid.layoutToggle", &kToggleKey);
-    if (toggle) SGRSuppress(toggle);
+    static char kToggleKey, kListToggleKey;
+    UIView *toggle = nil, *listToggle = nil;
+    for (UIView *view in ((UIView *)self).superview.subviews) {
+        if (view.hidden || !SGClassEndsWith(view.class, @"YourLibraryCollectionReusableViewSupplementaryElementContainer")) continue;
+        toggle = toggle ?: SGRFindByIdentifier(view, @"YourLibraryPinnedGrid.layoutToggle", &kToggleKey);
+        listToggle = listToggle ?: SGRFindByIdentifier(view, @"YourLibraryContent.gridToggle", &kListToggleKey);
+    }
+    if (toggle && listToggle) hideItem(toggle, !listToggle.hidden);
 }
 %end
 
@@ -205,6 +281,13 @@ static void dressPin(UICollectionViewCell *cell) {
         if (section > 0 || !isPins(made)) return made;
         return rowOf(made, environment);
     }, configuration);
+}
+%end
+
+%hook NSUserDefaults
+- (id)objectForKey:(NSString *)key {
+    id stored = %orig;
+    return !stored && [key hasSuffix:@"-yourlibrary.pinsSectionEnabled"] ? @YES : stored;
 }
 %end
 
@@ -232,7 +315,8 @@ static void pickTiles(void) {
 void SGRLibraryRestorePinLayout(void) {
     if (!SGFlag(kKeptKey, NO)) return;
     eachPinLayout([@"-pinsViewMode" stringByAppendingString:kAsideSuffix], ^(NSUserDefaults *defaults, NSString *key) {
-        [defaults setObject:[defaults objectForKey:key] forKey:[key substringToIndex:key.length - kAsideSuffix.length]];
+        NSString *layout = [key substringToIndex:key.length - kAsideSuffix.length];
+        if ([[defaults objectForKey:layout] isEqual:@"compactGrid"]) [defaults setObject:[defaults objectForKey:key] forKey:layout];
         [defaults removeObjectForKey:key];
     });
     SGSetEnabled(kKeptKey, NO);

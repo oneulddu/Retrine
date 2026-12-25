@@ -6,6 +6,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import "Redesigned/Kit/SGRKit.h"
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Player/PlayerVoice.h"
 #import "Player.h"
 #import "PlayerLandscape.h"
 #import "Shared/AnimatedArtwork/SGAlbumCovers.h"
@@ -49,6 +50,7 @@ static const CGFloat kFadeFrom = 0.55;
     self.layer.mask = _fade;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     [center addObserver:self selector:@selector(takePicture) name:SGRNowPlayingArtworkDidChangeNotification object:nil];
+    [center addObserver:self selector:@selector(takePicture) name:SGPlayerVoiceDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(pictureChanged) name:SGRPlayerMotionDidChangeNotification object:nil];
     [center addObserver:self selector:@selector(playOrHold) name:UIApplicationDidBecomeActiveNotification object:nil];
     [center addObserver:self selector:@selector(resigning) name:UIApplicationWillResignActiveNotification object:nil];
@@ -98,13 +100,14 @@ static const CGFloat kFadeFrom = 0.55;
 
 - (void)refresh:(BOOL)animated {
     UIImage *poster = nil;
-    NSURL *file = SGRPlayerMotionClip(&poster);
+    BOOL voice = SGPlayerVoice();
+    NSURL *file = voice ? nil : SGRPlayerMotionClip(&poster);
     [self showClip:file animated:animated];
     // Until the playing track's own picture is in, the last one stays.
     NSString *owner = nil;
-    UIImage *picture = file ? poster : SGRNowPlayingArtwork(&owner, NULL);
+    UIImage *picture = voice ? SGPlayerVoiceArtwork() : file ? poster : SGRNowPlayingArtwork(&owner, NULL);
     SPTPlayerTrack *track = SGPlayerState().track;
-    if (!file && ![owner isEqual:SGURIString(track.URI)]) {
+    if (!voice && !file && ![owner isEqual:SGURIString(track.URI)]) {
         if (picture && track.URI && SGRTrackArtworkSource(track, NULL)) return;
         picture = nil;
     }

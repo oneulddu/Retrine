@@ -1686,8 +1686,16 @@ static void loadLyrics(void) {
     UIViewController *djHeaderUnit = nil, *djFooterUnit = nil;
     if ([scenario() isEqualToString:@"options"]) {
         _djHeader = box(host, UIView.class, CGRectMake(0, 8, W, headerHeight), nil);
-        glyphButton(_djHeader, CGRectMake(W / 2 - 104, 0, 48, 48), @"chevron.down", @"now-playing-minimize-button");
-        glyphButton(_djHeader, CGRectMake(W / 2 + 56, 0, 48, 48), @"ellipsis", @"Context menu");
+        UIControl *closeDJ = (UIControl *)glyphButton(_djHeader, CGRectMake(12, 0, 48, 48), @"chevron.down", @"now-playing-minimize-button");
+        [closeDJ addAction:[UIAction actionWithHandler:^(UIAction *action) {}] forControlEvents:UIControlEventTouchUpInside];
+        glyphButton(_djHeader, CGRectMake(W - 60, 0, 48, 48), @"ellipsis", @"Context menu");
+        UIButtonConfiguration *look = [UIButtonConfiguration plainButtonConfiguration];
+        look.title = @"DJ";
+        look.contentInsets = NSDirectionalEdgeInsetsMake(12, 8, 0, 8);
+        UIButton *heading = [UIButton buttonWithConfiguration:look primaryAction:nil];
+        heading.accessibilityIdentifier = @"vitrine-dj-heading";
+        heading.frame = CGRectMake(W / 2 - 80, 0, 160, 48);
+        [_djHeader addSubview:heading];
         _djFooter = box(host, UIView.class, CGRectMake(0, headerTop, W, 44), nil);
         UIView *djConnectHolder = box(_djFooter, UIView.class, CGRectMake(16, 4, 153, 36), nil);
         UIView *djConnect = box(djConnectHolder, UIView.class, djConnectHolder.bounds, @"Components.ConnectButtonOutputSwitcher");
@@ -9291,6 +9299,12 @@ static double bandDiff(NSData *a, NSData *b) {
             [seen addObject:[NSString stringWithFormat:@"%@ %@: circle %@, touch %@, grabber %@", row == djHeader ? @"DJ" : @"player",
                              button.accessibilityIdentifier, circle ? NSStringFromClass(circle.class) : @"none", hits ? @"lands" : @"MISSES",
                              grabberIn(row) ? @"up" : @"gone"]];
+        }
+        UIControl *grabber = grabberIn(djHeader);
+        for (NSNumber *offset in @[@-78, @0, @78]) {
+            CGPoint lower = CGPointMake(CGRectGetMidX(djHeader.bounds) + offset.doubleValue, 61);
+            UIView *hit = [grabber hitTest:[grabber convertPoint:lower fromView:djHeader] withEvent:nil];
+            ok = ok && [hit.accessibilityIdentifier isEqual:@"vitrine-dj-heading"];
         }
         [self expect:ok step:step detail:[seen componentsJoinedByString:@"; "]];
     };

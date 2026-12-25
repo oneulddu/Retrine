@@ -11,6 +11,7 @@
 #import "../harness-wait.h"
 #import "../timer-lifecycle.h"
 #import "cache-check.inc"
+#import "installer-check.inc"
 
 // Spotify's welcome tour is not built here, and nothing holds the screen against the notice.
 BOOL SGOnboardingShowing(void) {
@@ -97,7 +98,8 @@ static UIViewController *plainScreen(void) {
         exit(0);
     }
     BOOL community = [arguments containsObject:@"community"];
-    if (community || [arguments containsObject:@"footers"] || [arguments containsObject:@"background-check"]) {
+    BOOL installer = [arguments containsObject:@"installer"];
+    if (community || installer || [arguments containsObject:@"footers"] || [arguments containsObject:@"background-check"]) {
         // Fresh cached releases keep SGUpdatePage's normal check offline, over what the launch arguments set.
         NSMutableDictionary *domain = [[NSUserDefaults.standardUserDefaults volatileDomainForName:NSArgumentDomain] mutableCopy];
         [domain addEntriesFromDictionary:@{
@@ -107,6 +109,10 @@ static UIViewController *plainScreen(void) {
                 @{@"version": @"99.0.0", @"notes": @"### Fixes\n* A cached fix"}
             ],
         }];
+        if (installer) {
+            domain[@"spotifyglass.update.releases"] = @[entry(@"99.0.0", @"Stable fix"), entry(@(SG_VERSION), @"Beta fix")];
+            [NSUserDefaults.standardUserDefaults setBool:YES forKey:SGKeyUpdateBetas];
+        }
         [NSUserDefaults.standardUserDefaults setVolatileDomain:domain forName:NSArgumentDomain];
         UITableViewController *page = (UITableViewController *)SGUpdatePage();
         if ([arguments containsObject:@"background-check"]) {
@@ -115,11 +121,13 @@ static UIViewController *plainScreen(void) {
             exit(0);
         }
         UITableView *table = page.tableView;
-        if (community) {
+        if (community || installer) {
             self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+            self.window.traitOverrides.displayScale = 2;
             self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:page];
             [self.window makeKeyAndVisible];
-            checkCommunityOnScreen(table);
+            if (installer) checkInstaller(table);
+            else checkCommunityOnScreen(table);
             return YES;
         }
         NSInteger sections = [table.dataSource numberOfSectionsInTableView:table];

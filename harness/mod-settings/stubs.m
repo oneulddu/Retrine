@@ -128,7 +128,8 @@ ROW(SGSpicyLyricsKeyRow) ROW(SGDeezerARLRow)
 ROW(SGClaudeKeyRow) ROW(SGOpenAIKeyRow)
 void SGLockScreenStarWillChange(void) {}
 void SGKaraokeReaderWillChange(void) {}
-ROW(SGLyricsTranslationLanguageRow) ROW(SGLyricsWordTimingRow) ROW(SGRLyricsTextSizesRow) ROW(SGLyricsDelayRow)
+ROW(SGLyricsTranslationLanguageRow) ROW(SGLyricsWordTimingRow) ROW(SGRLyricsTextSizesRow)
+NSArray<SGModRow *> *SGLyricsDelayRows(void) { return @[SGStatRow(@"General delay", ^NSString *{ return @"0 ms"; })]; }
 ROW(SGBingTranslateRow) ROW(SGDeepLKeyRow) ROW(SGGoogleTranslateRow) ROW(SGLyricsCulturalNotesRow)
 ROW(SGLyricsFuriganaRow) ROW(SGLyricsJapaneseReadingRow) ROW(SGLyricsLanguageRulesRow) ROW(SGLyricsPiPRow)
 ROW(SGLyricsAlphabetRow)

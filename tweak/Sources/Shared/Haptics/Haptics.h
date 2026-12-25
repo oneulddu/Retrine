@@ -87,6 +87,7 @@ extern NSNotificationName const SGMusicHapticsSwitchesChangedNotification;
 // From SystemMusicHaptics.x: YES while iOS reports the named song playing, and for a short while as it asks
 // and names one, so the mod's own stays quiet and the two never play at once. Main thread.
 void SGMusicHapticsSetSystemCovers(BOOL covers);
+BOOL SGMusicHapticsSystemCovers(void);
 // From its strength and its choice of what to follow: reads them again, for the next tap.
 void SGMusicHapticsSettingsChanged(void);
 void SGScrubBegan(float position);

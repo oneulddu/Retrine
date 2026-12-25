@@ -32,6 +32,7 @@ preamble = "\n".join([
     '#import "Core/SGCore.h"',
     '#import "Redesigned/Kit/SGRKit.h"',
     '#import "Redesigned/Player/Player.h"',
+    '#import "Diagnostics/SGPlayerLayout.h"',
     'static char kTitleKey;',
     'static __weak UIView *sg_host, *sg_titleElement;',
     'static __weak UIViewController *sg_info, *sg_floating;',
@@ -58,7 +59,8 @@ xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -g -O0 -isysroot
     -I"$SRC" -I"$SRC/Redesigned/Player" -I"$SRC/Shared/Player" -I"$HERE" \
     -Wall -Wno-unused-parameter -Wno-deprecated-declarations \
     "$OUT/PlayerTitle.m" "$OUT/PlayerLyricLine.m" "$OUT/PlayerLyricsUnits.m" "$OUT/VideoSwitch.m" \
-    "$HERE/floating-pills-check.m" \
+    "$HERE/floating-pills-check.m" "$SRC/Shared/Player/PlayerVoice.m" \
+    "$SRC/Diagnostics/SGPlayerLayout.m" "$SRC/Core/SGDataRoot.m" \
     "$SRC/Redesigned/ContextMenu/FireControl.m" \
     "$SRC/Redesigned/Player/PlayerLyricFit.m" \
     "$SRC/Shared/Lyrics/KaraokeTiming.m" "$SRC/Shared/AdBlock/Protobuf.m" \

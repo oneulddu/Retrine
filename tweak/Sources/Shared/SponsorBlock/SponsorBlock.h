@@ -70,6 +70,7 @@ typedef dispatch_block_t (^SGSponsorBlockSchedule)(double delay, dispatch_block_
 @property (nonatomic, readonly) double episodeDuration;
 @property (nonatomic, readonly, copy) NSString *episode;
 - (void)invalidateEpisode:(NSString *)episode;
+- (double)stepBackFrom:(double)from to:(double)to;
 - (void)observeURI:(NSString *)uri position:(double)position duration:(double)duration
           playing:(BOOL)playing enabled:(BOOL)enabled;
 @end
@@ -83,6 +84,7 @@ double SGSponsorBlockEpisodeDuration(void);
 @class SGSponsorBlockDraft;
 NSArray<SGSponsorBlockDraft *> *SGSponsorBlockVisibleDrafts(void);
 void SGSponsorBlockReload(NSString *episode);
+double SGSponsorBlockStepBack(double from, double to);
 // The marks on a progress slider (SponsorBlockMarkers.m); main thread, from slider hooks a look installs only when
 // SGSponsorBlockMarkersEnabled(). Shown: the slider entered a window, `opacity` its look's for the marks. Laid out:
 // after the slider's own layout pass.

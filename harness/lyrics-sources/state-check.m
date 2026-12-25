@@ -11,6 +11,7 @@
 #import <objc/runtime.h>
 #import <Security/Security.h>
 #import "Shared/Player/PlayerState.h"
+#import "Shared/Player/PlayerVoice.h"
 #import "Core/SGOptionalWork.h"
 #import "Shared/AnimatedArtwork/AnimatedArtwork.h"
 #import "../harness-fail.h"
@@ -220,8 +221,12 @@ static void forgetPreview(void) { sg_pendingPreview = nil; }
 static void answerPreview(void) {}
 BOOL SGRPlayerLyricsAvailable(void) { return SGKaraokeLinesForTrack(SGKaraokePlayingTrack()) != nil; }
 BOOL SGRPlayerLyricsOpen(void) { return sg_open && !sg_queuePage; }
+BOOL SGRPlayerLandscapeCovers(UIWindow *window) { return NO; }
+BOOL SGVitrineDJPlays(void) { return NO; }
+BOOL SGRPlayerCoveredBySheet(void) { return NO; }
 void SGRPlayerLyricsChanged(void) {}
 void SGRPlayerLandscapeLinesChanged(void) {}
+#import "Diagnostics/SGPlayerLayout.h"
 #import "player-lyrics-watcher.inc"
 #undef dispatch_after
 // Exercise the production hook decisions and completion paths, without installing Logos hooks.
@@ -6733,6 +6738,12 @@ static void checkIssue151Gates(void) {
                 [donorFor(lyricsRequestFor([NSURLRequest requestWithURL:bURL])) isEqual:trackB] &&
                 classify((id)bgCardTask, bCard200).kind == SGLyricsTaskCardList;
         }));
+        HarnessLyricsTrack *song = listTrack(trackA, @"Original");
+        forcedTrackMetadata((id)song, @{@"has_lyrics": @"true"});
+        HarnessLyricsTrack *dj = listTrack(trackA, @"DJ");
+        NSDictionary *narration = @{@"is_narration": @"true", @"title": @"DJ"};
+        CHECK(forcedTrackMetadata((id)dj, narration) == narration);
+        CHECK(SGLyricsSpotifyHas(trackA) == 1 && [SGKaraokeTrackFor(trackA).trackTitle isEqual:@"Original"]);
 
         sg_testApplication.applicationState = UIApplicationStateBackground;
         [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationDidEnterBackgroundNotification object:nil];
@@ -7806,6 +7817,7 @@ int main(void) {
         }
         [defaults setObject:@[@"musixmatch"] forKey:SGKeyLyricsProviders];
         [defaults setInteger:250 forKey:SGKeyLyricsDelay];
+        [defaults removeObjectForKey:SGKeyLyricsOutputDelays];
         sg_seenTracks = [NSMutableDictionary dictionary];
         sg_lyrics = [NSMutableDictionary dictionary];
         sg_requestMarks = [NSMutableDictionary dictionary]; sg_asking = [NSMutableSet set]; sg_looking = [NSMutableSet set];
@@ -7930,6 +7942,25 @@ int main(void) {
         pumpUntil(^BOOL { return routeNotes > 1; });
         CHECK(SGLyricsRouteOffsetMs() == -300);
         [NSNotificationCenter.defaultCenter removeObserver:observer];
+        SGLyricsSetOutputDelayMs(1000);
+        SGLyricsSetTrackOffsetMs(@"song", 50);
+        CHECK(SGKaraokeDelayMs() == 750);
+        port.UID = @"speaker";
+        port.portType = AVAudioSessionPortBuiltInSpeaker;
+        [NSNotificationCenter.defaultCenter postNotificationName:AVAudioSessionRouteChangeNotification object:nil];
+        pumpUntil(^BOOL { return SGLyricsOutputDelayMs() < 0; });
+        CHECK(SGKaraokeDelayMs() == 300);
+        SGLyricsSetOutputDelayMs(0);
+        CHECK(SGKaraokeDelayMs() == 50);
+        port.UID = @"headphones-one";
+        port.portType = AVAudioSessionPortBluetoothA2DP;
+        [NSNotificationCenter.defaultCenter postNotificationName:AVAudioSessionRouteChangeNotification object:nil];
+        pumpUntil(^BOOL { return SGLyricsOutputDelayMs() == 1000; });
+        CHECK(SGKaraokeDelayMs() == 750);
+        SGLyricsSetOutputDelayMs(-1);
+        CHECK(SGKaraokeDelayMs() == 0 && !SGKeptFor(SGKeyLyricsOutputDelays, @"headphones-one"));
+        SGLyricsSetTrackOffsetMs(@"song", 0);
+        [defaults removeObjectForKey:SGKeyLyricsOutputDelays];
         HarnessPlayer *player = [HarnessPlayer new]; sg_player = player;
         SGKaraokeSeek(-500); CHECK(player.sought == 0);
         method_setImplementation(routeMethod, originalRoute);

@@ -66,6 +66,20 @@ struct Harness {
         }
 
         SGHarnessPosts = 0
+        do {
+            _ = try await SGDJIntent().perform()
+            let first = SGHarnessLastAction
+            check(SGHarnessPosts == 40 && first.hasPrefix("dj:") && UUID(uuidString: String(first.dropFirst(3))) != nil,
+                  "the DJ is waited for (\(SGHarnessPosts) posts)")
+            _ = try await SGDJRequestIntent("잔잔한 피아노").perform()
+            let second = SGHarnessLastAction.split(separator: " ", maxSplits: 1)
+            check(second.count == 2 && second[1] == "잔잔한 피아노" && second[0].hasPrefix("dj:") && second[0] != first,
+                  "a request goes along, with an id of its own")
+        } catch {
+            check(false, "the DJ threw \(error)")
+        }
+
+        SGHarnessPosts = 0
         let start = Date()
         do {
             _ = try await SGPreviousTrackIntent().perform()
