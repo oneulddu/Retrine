@@ -4647,6 +4647,8 @@
 "settings.translation.titles.title" = "翻译歌曲标题";
 "settings.translation.translateanysong.subtitle" = "即使歌曲已被识别为你的语言，也显示歌词翻译菜单";
 "settings.translation.translateanysong.title" = "翻译任何歌曲";
+"settings.translation.writers.subtitle" = "Spotify 和歌词未署作词者时，将歌名、歌手和专辑发送到选择的 AI 服务";
+"settings.translation.writers.title" = "AI 作词者查询";
 
 "settings.vibrations.alert.missing.message" = "iOS 只会为声明支持该功能的 App 播放音乐触感，而只有 Retrine 的 IPA 构建会将其写入 Spotify。此 Spotify 是通过其他方式组装的，例如手动注入 Retrine 的 .deb，因此 Spotify 离开屏幕后振动即停止。上方的音乐触感在 Spotify 打开时仍可用。请用 Retrine 构建 IPA 以同时获得两者。";
 "settings.vibrations.alert.missing.title" = "缺少“在后台”功能";

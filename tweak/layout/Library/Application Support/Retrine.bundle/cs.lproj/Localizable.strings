@@ -4655,6 +4655,8 @@ Copyright (c) GD Studio (README neuvádí rok)
 "settings.translation.titles.title" = "Překládat názvy skladeb";
 "settings.translation.translateanysong.subtitle" = "Nabídka překladu i u skladeb, které už jsou ve tvém jazyce";
 "settings.translation.translateanysong.title" = "Překládat každou skladbu";
+"settings.translation.writers.subtitle" = "Když Spotify ani texty neuvádějí autora textu, odešle název, interpreta a album zvolené službě AI";
+"settings.translation.writers.title" = "AI hledání textařů";
 
 "settings.vibrations.alert.missing.message" = "iOS přehrává Hudební haptiku jen aplikacím, které uvádějí její podporu, a do Spotify to zapisuje jen sestavení IPA s Retrine. Toto Spotify vzniklo jinak, třeba ručním vložením balíčku .deb, takže vibrace skončí, když Spotify zmizí z obrazovky. Hudební haptika výše funguje dál, když je Spotify otevřené. Chceš-li obojí, sestav IPA s Retrine.";
 "settings.vibrations.alert.missing.title" = "Na pozadí chybí";

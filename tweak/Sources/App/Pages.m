@@ -241,7 +241,7 @@ static UIViewController *translationPage(BOOL redesigned) {
     NSMutableArray *options = [NSMutableArray array];
     if (redesigned) {
         [language addObjectsFromArray:@[SGTranslateEverySongRow(), SGLyricsLanguageRulesRow(), SGTranslateTitlesRow()]];
-        [options addObjectsFromArray:@[SGLyricsPronunciationNotationRow(), SGLyricsCulturalNotesRow()]];
+        [options addObjectsFromArray:@[SGLyricsPronunciationNotationRow(), SGLyricsCulturalNotesRow(), SGLyricsAIWriterServiceRow()]];
     }
     [options addObject:SGSavedTranslationsRow()];
     return [[SGModPage alloc] initWithTitle:SGL(@"settings.lyrics.translation_ai.title", @"Translation & AI")

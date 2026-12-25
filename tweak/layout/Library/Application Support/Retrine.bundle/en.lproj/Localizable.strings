@@ -4800,6 +4800,8 @@
 "settings.translation.titles.title" = "Translate song titles";
 "settings.translation.translateanysong.subtitle" = "The lyrics' translate menu for songs that already read as your language";
 "settings.translation.translateanysong.title" = "Translate any song";
+"settings.translation.writers.subtitle" = "When Spotify and the lyrics credit no lyricist, sends the title, artist and album to the chosen AI service";
+"settings.translation.writers.title" = "AI lyricist lookup";
 
 "settings.trim_silence.saved" = "Time saved by trimming";
 "settings.trim_silence.section" = "Podcasts";

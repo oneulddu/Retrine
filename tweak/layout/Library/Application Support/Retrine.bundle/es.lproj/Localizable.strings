@@ -4647,6 +4647,8 @@
 "settings.translation.titles.title" = "Traducir títulos de canciones";
 "settings.translation.translateanysong.subtitle" = "El menú de traducción de letras para canciones que ya están en tu idioma";
 "settings.translation.translateanysong.title" = "Traducir cualquier canción";
+"settings.translation.writers.subtitle" = "Cuando Spotify y la letra no acreditan letristas, envía el título, el artista y el álbum al servicio de IA elegido";
+"settings.translation.writers.title" = "Búsqueda de letristas con IA";
 
 "settings.vibrations.alert.missing.message" = "iOS reproduce Vibración con la música solo en apps que declaran admitirla, y solo la compilación IPA de Retrine añade eso a Spotify. Este Spotify se preparó de otra forma, como inyectando el .deb de Retrine manualmente, así que las vibraciones se detienen cuando Spotify sale de la pantalla. Vibración con la música de arriba sigue funcionando mientras Spotify está abierto. Compila el IPA con Retrine para tener ambas.";
 "settings.vibrations.alert.missing.title" = "Falta En segundo plano";

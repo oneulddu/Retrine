@@ -4652,6 +4652,8 @@
 "settings.translation.titles.title" = "Переводить названия песен";
 "settings.translation.translateanysong.subtitle" = "Меню перевода текста даже для песен, которые уже определены как ваш язык";
 "settings.translation.translateanysong.title" = "Переводить любую песню";
+"settings.translation.writers.subtitle" = "Если Spotify и текст песни не указывают автора текста, отправляет название, исполнителя и альбом выбранному ИИ-сервису";
+"settings.translation.writers.title" = "Поиск авторов текста через ИИ";
 
 "settings.vibrations.alert.missing.message" = "iOS воспроизводит «Тактильные сигналы музыки» только для приложений, объявивших их поддержку, а в Spotify её добавляет только сборка IPA от Retrine. Этот Spotify был собран иначе (например, через ручную инъекцию .deb), поэтому вибрация прекращается при уходе с экрана Spotify. «Тактильные сигналы музыки» выше всё равно работают, пока Spotify открыт. Соберите IPA через Retrine, чтобы работали оба режима.";
 "settings.vibrations.alert.missing.title" = "Функция «В фоне» отсутствует";

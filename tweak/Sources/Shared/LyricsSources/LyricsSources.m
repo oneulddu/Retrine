@@ -782,7 +782,13 @@ static void finish(SGLyricsWalk *walk) {
     if (!ownsWalk(walk)) return;
     SGLyricsInterest *owner = pruneInterests(walk.waiting) ?: SGKaraokeAssignedInterest(trackID);
     if (hasAnswer && owner && !walk.offline) SGKaraokeReconcile(trackID, owner);
-    if (walk.offline) return;
+    if (walk.offline) {
+        if (!hasAnswer) {
+            walk.settled = YES;
+            SGLyricsWritersLyricsSettled(trackID);
+        }
+        return;
+    }
     if (hasAnswer && !walk.settled) recoverLater(walk);
     else if (!requestWordSync(walk) && !hasAnswer) SGLyricsRetire(trackID);
 }

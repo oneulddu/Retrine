@@ -167,6 +167,7 @@ static SGLyricsResult *resultFrom(NSDictionary *record, NSArray<SGKaraokeLine *>
     result.pageProvider = @"LRCLIB";
     if (!result.lyricists.count) result.lyricists = SGLyricsWritersFromLRC(record[@"syncedLyrics"]);
     if (!result.lyricists.count) result.lyricists = SGLyricsWritersFromLRC(record[@"plainLyrics"]);
+    if (!result.lyricists.count) result.lyricists = SGLyricsWritersFromLines(result.karaokeLines);
     return result;
 }
 

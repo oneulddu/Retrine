@@ -115,7 +115,7 @@ static SGLyricsResult *rowsResult(NSArray *rows, NSString *level, BOOL apple, id
         NSString *text = SGLyricsString(row[@"text"], 4096);
         if (apple && [pieces isKindOfClass:NSArray.class] && pieces.count == 1)
             text = SGLyricsString(SGLyricsField(pieces.firstObject, @"text"), 4096);
-        if (text && !lines.count && !texts.count && credit(text)) {
+        if (!plain && text && !lines.count && !texts.count && credit(text)) {
             [creditRows addObject:text];
             continue;
         }

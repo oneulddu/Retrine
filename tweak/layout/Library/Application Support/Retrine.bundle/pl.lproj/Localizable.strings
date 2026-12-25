@@ -4570,6 +4570,8 @@
 "settings.translation.titles.title" = "Tłumacz tytuły utworów";
 "settings.translation.translateanysong.subtitle" = "Menu tłumaczenia tekstu także dla utworów, które są już w Twoim języku";
 "settings.translation.translateanysong.title" = "Tłumacz każdy utwór";
+"settings.translation.writers.subtitle" = "Gdy Spotify ani teksty nie podają autora tekstu, wysyła tytuł, wykonawcę i album do wybranej usługi AI";
+"settings.translation.writers.title" = "Wyszukiwanie autorów tekstu przez AI";
 "settings.trim_silence.saved" = "Zaoszczędzony czas dzięki przycinaniu";
 "settings.trim_silence.section" = "Podcasty";
 "settings.trim_silence.subtitle" = "Skracaj długie pauzy w podcastach i audiobookach. Muzyka pozostaje bez zmian.";

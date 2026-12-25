@@ -195,6 +195,13 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
 // leaves it where it was lets the link stay calm.
 - (void)playerStateDidReport:(SPTPlayerState *)state {
     [self renewAwakeForPlayback:state];
+    BOOL writerEndBecameKnown = NO;
+    if (!_sample && _lastSungEndUsesTrackEnd && _lastSungEnd <= 0 &&
+        [state respondsToSelector:@selector(duration)] && state.duration > 0) {
+        _lastSungEnd = (NSInteger)llround(state.duration * 1000);
+        writerEndBecameKnown = YES;
+    }
+    if (writerEndBecameKnown && _link.paused) [self resumeFrames];
     if (_plain) {
         if (_sample || !_link) return;
         NSInteger rest = plainRestPosition(state);
@@ -290,7 +297,8 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
         sungTo = MAX(sungTo, end);
         _hasSpoken = _hasSpoken || line.pronunciation || line.backing.pronunciation;
         _hasNotes = _hasNotes || line.note.length;
-        if (SGRLyricsHasWords(line) || (line.backing && SGRLyricsHasWords(line.backing))) {
+        if (!SGKaraokeIsBreak(SGKaraokeLineText(line)) ||
+            (line.backing && !SGKaraokeIsBreak(SGKaraokeLineText(line.backing)))) {
             sawWords = YES;
             lastWordedStart = MAX(lastWordedStart, line.start);
             if (end > line.start) lastSungEnd = MAX(lastSungEnd, end);

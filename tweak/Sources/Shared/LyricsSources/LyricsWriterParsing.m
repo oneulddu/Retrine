@@ -134,7 +134,7 @@ static NSRegularExpression *sgOtherCreditRows(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         rows = [NSRegularExpression regularExpressionWithPattern:
-            @"^\\s*(?:written\\s+by|composers?|composed\\s+by|music(?:\\s+by)?|producers?|produced\\s+by|arrangers?|arranged\\s+by|作曲|編曲|编曲|작곡)\\s*[:：]"
+            @"^\\s*(?:written\\s+by|composers?|composed\\s+by|music(?:\\s+by)?|producers?|produced\\s+by|arrangers?|arranged\\s+by|作曲|編曲|编曲|작곡|편곡)\\s*[:：]"
             options:NSRegularExpressionCaseInsensitive error:nil];
     });
     return rows;
@@ -147,7 +147,7 @@ static NSRegularExpression *sgCreditBreak(void) {
         // "作词: A 作曲: B" is one credit row on some Chinese lyric sheets; the lyricist ends
         // where the next role label begins.
         breakRow = [NSRegularExpression regularExpressionWithPattern:
-            @"[\\s/／（(,，、;；]+(?:作曲|編曲|编曲|作詞作曲|作词作曲|詞曲作者|词曲作者|詞曲|词曲|作詞人|作词人|词作者|詞作者|填词人|填詞人|填词|填詞|词作家|詞作家|作詞家|作词家|作詞者|作词者|作詞|作词|詞|词|lyrics?\\s*(?:by)?|lyricists?|words\\s+by|(?:words|lyrics)\\s*(?:and|&)\\s*music(?:\\s+by)?|music\\s*(?:and|&)\\s*(?:lyrics|words)(?:\\s+by)?|music(?:\\s+by)?|written\\s+by|composers?|composed\\s+by|producers?|produced\\s+by|arrangers?|arranged\\s+by|작사|작곡)\\s*[:：]"
+            @"[\\s/／（(,，、;；]+(?:作曲|編曲|编曲|作詞作曲|作词作曲|詞曲作者|词曲作者|詞曲|词曲|作詞人|作词人|词作者|詞作者|填词人|填詞人|填词|填詞|词作家|詞作家|作詞家|作词家|作詞者|作词者|作詞|作词|詞|词|lyrics?\\s*(?:by)?|lyricists?|words\\s+by|(?:words|lyrics)\\s*(?:and|&)\\s*music(?:\\s+by)?|music\\s*(?:and|&)\\s*(?:lyrics|words)(?:\\s+by)?|music(?:\\s+by)?|written\\s+by|composers?|composed\\s+by|producers?|produced\\s+by|arrangers?|arranged\\s+by|작사|작곡|편곡)\\s*[:：]"
             options:NSRegularExpressionCaseInsensitive error:nil];
     });
     return breakRow;

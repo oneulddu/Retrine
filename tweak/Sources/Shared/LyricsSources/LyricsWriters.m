@@ -209,8 +209,8 @@ void SGLyricsForgetLyricWriters(NSString *trackID) {
     if (![entry.source isEqualToString:@"lyrics"]) return;
     entry.names = nil;
     entry.source = nil;
-    entry.requested = NO;
-    entry.spotifyDone = NO;
+    // Keep requested/spotifyDone: a Spotify request already in flight is not derived from the
+    // imported sheet, and its answer must still be delivered instead of being discarded.
     entry.aiDone = NO;
     entry.aiDeferred = YES;
     entry.aiRetries = 0;
