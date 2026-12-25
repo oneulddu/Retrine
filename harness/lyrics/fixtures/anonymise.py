@@ -42,15 +42,20 @@ def filler(text):
 
 def main(path):
     xml = open(path, encoding="utf-8").read()
-    xml = re.sub(r"<(songwriters|lyricists)>.*?</\1>", "", xml, flags=re.S)
+    prefix = r"(?:[A-Za-z_][\w.-]*:)?"
+    # Containers may be namespaced and carry attributes (e.g. amll:lyricists xmlns:amll="...").
+    for name in ("songwriters", "lyricists"):
+        xml = re.sub(rf"<{prefix}{name}\b[^>]*(?:/\s*>|>.*?</{prefix}{name}\s*>)", "", xml, flags=re.S | re.I)
     keys = r"(?:songwriter|songwriters|lyricist|lyricists)"
     # Namespaced metadata (amll:meta), both quote styles, and paired as well as self-closing
     # elements all carry the same credit and must not survive anonymisation.
     xml = re.sub(
         rf'<(?:[A-Za-z_][\w.-]*:)?meta\b[^>]*?\bkey\s*=\s*(?:"{keys}"|\'{keys}\')[^>]*?(?:/\s*>|>.*?</(?:[A-Za-z_][\w.-]*:)?meta\s*>)',
         "", xml, flags=re.S | re.I)
-    # Text between tags only: the tags and their attributes stay exactly as they were.
-    xml = re.sub(r">([^<]+)<", lambda m: ">" + filler(m.group(1)) + "<", xml)
+    # Text between tags (including CDATA) only: the tags and their attributes stay as they were.
+    xml = re.sub(r"<!\[CDATA\[(.*?)\]\]>|>([^<]+)<",
+                 lambda m: "<![CDATA[" + filler(m.group(1)) + "]]>" if m.group(1) is not None
+                 else ">" + filler(m.group(2)) + "<", xml, flags=re.S)
     sys.stdout.write(xml)
 
 if __name__ == "__main__":

@@ -4585,7 +4585,7 @@
 "settings.translation.titles.title" = "Dịch tên bài hát";
 "settings.translation.translateanysong.subtitle" = "Menu dịch lời bài hát cho các bài đã được nhận diện là ngôn ngữ của bạn";
 "settings.translation.translateanysong.title" = "Dịch mọi bài hát";
-"settings.translation.writers.subtitle" = "Khi Spotify và lời bài hát không ghi tác giả lời, gửi tên bài hát, ca sĩ và album đến dịch vụ AI đã chọn";
+"settings.translation.writers.subtitle" = "Khi Spotify và lời bài hát không tìm thấy tác giả lời, gửi tên bài hát, nghệ sĩ và album đến dịch vụ AI đã chọn";
 "settings.translation.writers.title" = "Tìm tác giả lời bằng AI";
 
 "settings.vibrations.alert.missing.message" = "iOS chỉ phát Cảm ứng nhạc cho các ứng dụng có khai báo hỗ trợ, và chỉ bản dựng IPA của Retrine mới ghi khai báo đó vào Spotify. Bản Spotify này được cài theo cách khác, chẳng hạn như tiêm tệp .deb của Retrine thủ công, nên rung sẽ dừng khi Spotify rời khỏi màn hình. Cảm ứng nhạc phía trên vẫn hoạt động khi Spotify đang mở. Hãy dựng IPA bằng Retrine để có cả hai.";

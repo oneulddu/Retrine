@@ -995,10 +995,22 @@ static NSInteger aiWriterServiceChoice(void) {
     return choice >= 1 && choice <= 3 ? choice : 0;
 }
 
+static NSURL *aiWriterCurrentEndpoint(SGLyricsAI service) {
+    if (service != SGLyricsAIOpenAI) return nil;
+    NSString *base = [NSUserDefaults.standardUserDefaults stringForKey:SGKeyLyricsOpenAIBaseURL] ?: @"https://api.openai.com/v1";
+    return SGOpenAICompletionURL(base);
+}
+
 static BOOL aiWriterEndpointIsSecure(SGLyricsAI service) {
     if (service != SGLyricsAIOpenAI) return YES;
-    NSString *base = [NSUserDefaults.standardUserDefaults stringForKey:SGKeyLyricsOpenAIBaseURL] ?: @"https://api.openai.com/v1";
-    return [[SGOpenAICompletionURL(base).scheme lowercaseString] isEqualToString:@"https"];
+    NSURL *endpoint = aiWriterCurrentEndpoint(service);
+    return [[endpoint.scheme lowercaseString] isEqualToString:@"https"];
+}
+
+static BOOL aiWriterRequestIsCurrent(SGLyricsAI service, NSURLRequest *request) {
+    if (service != SGLyricsAIOpenAI) return YES;
+    NSURL *endpoint = aiWriterCurrentEndpoint(service);
+    return endpoint && [request.URL isEqual:endpoint];
 }
 
 BOOL SGLyricsAIWritersAllowed(void) {
@@ -1035,6 +1047,7 @@ void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString 
         SGTranslationTransport guarded = ^(NSURLRequest *request, BOOL (^allowed)(void), SGTranslationReply finish) {
             SGLyricsTranslationSendRequest(request, YES, ^BOOL {
                 return allowed() && aiWriterServiceChoice() - 1 == service &&
+                    aiWriterEndpointIsSecure(service) && aiWriterRequestIsCurrent(service, request) &&
                     SGLyricsLookupSettled(trackID) && !SGLyricsWritersFor(trackID).count;
             }, nil, finish);
         };

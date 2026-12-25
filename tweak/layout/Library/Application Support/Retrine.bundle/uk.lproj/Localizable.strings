@@ -4601,7 +4601,7 @@ Copyright (c) GD Studio (у README рік не вказано)
 "settings.translation.titles.title" = "Перекладати назви пісень";
 "settings.translation.translateanysong.subtitle" = "Меню перекладу текстів для пісень, які вже читаються вашою мовою";
 "settings.translation.translateanysong.title" = "Перекладати будь-яку пісню";
-"settings.translation.writers.subtitle" = "Якщо Spotify і текст пісні не вказують автора тексту, надсилає назву, виконавця й альбом вибраному ШІ-сервісу";
+"settings.translation.writers.subtitle" = "Якщо Spotify і текст пісні не знаходять автора тексту, надсилає назву, виконавця й альбом вибраному ШІ-сервісу";
 "settings.translation.writers.title" = "Пошук авторів тексту через ШІ";
 "settings.vibrations.alert.missing.message" = "iOS відтворює Music Haptics лише для застосунків, які заявляють про його підтримку, і лише IPA-збірка Retrine вписує це в Spotify. Цей Spotify зібрано іншим способом, наприклад з .deb Retrine, впровадженим вручну, тож вібрації зупиняються, коли Spotify залишає екран. Music Haptics вище все одно працює, поки Spotify відкритий. Зберіть IPA з Retrine, щоб отримати обидва.";
 "settings.vibrations.alert.missing.title" = "«У фоні» відсутнє";

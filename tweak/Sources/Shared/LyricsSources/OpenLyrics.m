@@ -237,7 +237,8 @@ static id decode(SGLyricsQuery *query, SGOpenEndpoint endpoint, NSDictionary *ro
         }
         SGLyricsResult *result = rowsResult(root[@"content"], SGLyricsString(root[@"type"], 32).lowercaseString, YES, agents)
             ?: plainResult(SGLyricsString(root[@"plain"], 262144));
-        if (!result.lyricists.count && metadataLyricists.count) result.lyricists = metadataLyricists;
+        if (lyricists.count) result.lyricists = lyricists;   // explicit TTML lyricists still win
+        else if (!result.lyricists.count && metadataLyricists.count) result.lyricists = metadataLyricists;
         return result;
     }
     BOOL primary = endpoint == Liriqo;

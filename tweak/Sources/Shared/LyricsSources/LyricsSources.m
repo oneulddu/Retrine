@@ -792,7 +792,9 @@ static void finish(SGLyricsWalk *walk) {
     SGLyricsInterest *owner = pruneInterests(walk.waiting) ?: SGKaraokeAssignedInterest(trackID);
     if (hasAnswer && owner && !walk.offline) SGKaraokeReconcile(trackID, owner);
     if (walk.offline) {
-        if (!hasAnswer) {
+        // Offline refresh keeps the stored lyrics. Whatever it could or could not publish, once
+        // it has no pending store callback its lookup is over for the writer fallback as well.
+        if (!walk.settled) {
             walk.settled = YES;
             SGLyricsWritersLyricsSettled(trackID);
         }

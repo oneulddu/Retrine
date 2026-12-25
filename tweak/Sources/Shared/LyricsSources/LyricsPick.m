@@ -185,6 +185,7 @@ void SGLyricsChooseSource(NSString *trackID, NSString *key) {
     } else if (sg_automatic[trackID]) SGLyricsCacheTouch(&sg_automaticOrder, trackID);
     SGLyricsRestoreSourceChoice(trackID, key);
     SGLyricsInvalidateDelivery(trackID);
+    SGLyricsForgetLyricWriters(trackID);
     SGLog(@"lyrics: %@ picked for %@, %lu lines", key, trackID, (unsigned long)lyrics.karaokeLines.count);
     SGLyricsKeepChosen(trackID, lyrics);
     if (lyrics.lyricists.count) SGLyricsNoteWriters(trackID, lyrics.lyricists);
@@ -221,6 +222,7 @@ void SGLyricsDropChoice(NSString *trackID, NSString *key) {
     SGLog(@"lyrics: %@ gave %@ nothing or is off, back to Automatic", key, trackID);
     SGLyricsCacheRemove(sg_chosen, &sg_choiceOrder, trackID);
     SGLyricsForgetAutomaticFallback(trackID);
+    SGLyricsForgetLyricWriters(trackID);
 }
 
 void SGLyricsChooseAutomatic(NSString *trackID) {
@@ -232,6 +234,7 @@ void SGLyricsChooseAutomatic(NSString *trackID) {
     SGLyricsAutomatic *automatic = sg_automatic[trackID];
     SGLyricsCacheRemove(sg_chosen, &sg_choiceOrder, trackID);
     SGLyricsForgetAutomaticFallback(trackID);
+    SGLyricsForgetLyricWriters(trackID);
     // The order's answer when it was learned, else nothing, so the next request walks the order again.
     SGLyricsInvalidateDelivery(trackID);
     // A pick is saved offline too. Cancel pending writes/reads and delete its disk entry before

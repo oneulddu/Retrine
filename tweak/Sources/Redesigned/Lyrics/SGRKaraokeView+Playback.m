@@ -316,9 +316,10 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
             }
         }
     }
-    // Line-timed LRC leaves the final line with no end (start + a zero gap). Using the previous
-    // line's end there would hand focus to the writers as the final line starts and stop its
-    // karaoke animation. Fall back to the track end, which is where that open final line closes.
+    // A final lyric-bearing row can arrive with no explicit end (line-timed LRC uses start + a
+    // zero gap). Using the previous line's end there would hand focus to the writers as the final
+    // line starts and stop its animation. When the latest-starting lyric row is open like this,
+    // fall back to the track end. An estimated LRC end is already usable and is kept as it is.
     if (sawWords && lastWordedEnd <= lastWordedStart) {
         NSInteger durationMs = 0;
         if (_sample) durationMs = (NSInteger)llround(_sampleLength);

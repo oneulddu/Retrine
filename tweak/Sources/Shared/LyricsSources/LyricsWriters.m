@@ -240,6 +240,8 @@ void SGLyricsRequestWriters(NSString *trackID) {
     }
     entry.requested = YES;
     if ([entry.source isEqualToString:@"spotify"]) return;
-    if (SGLyricsIsSpotifyTrackID(trackID)) sgFetchSpotifyWriters(trackID, 0);
-    else sgAfterSpotify(trackID);
+    if (SGLyricsIsSpotifyTrackID(trackID)) {
+        entry.spotifyDone = NO;   // a new request must finish before resumed AI can use it
+        sgFetchSpotifyWriters(trackID, 0);
+    } else sgAfterSpotify(trackID);
 }
