@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.0.5-beta.3](https://github.com/oneulddu/Retrine/compare/v1.0.5-beta.2...v1.0.5-beta.3) (2026-12-25)
+
+
+### Fixes
+
+* CD 위 움직이는 커버 설명을 명확히 하고 상태 로그 추가 ([65315e7](https://github.com/oneulddu/Retrine/commit/65315e7bd23b6922720078d89e6220e27fac4b77))
+* 가로 플레이어 셰이더의 터치 영역과 저장 상태 수정 ([84f82a0](https://github.com/oneulddu/Retrine/commit/84f82a002e9b9990e5c60352b10829767bdaea8a))
+* 가로 플레이어·앱 룩·플레이어 스타일·앱 회전 추가 ([dcfa81f](https://github.com/oneulddu/Retrine/commit/dcfa81f461f9c70093d30f939dbcaf17761b5d3f))
+* 가로 플레이어의 가사 PiP와 재시작 표시 보완 ([4bbaec5](https://github.com/oneulddu/Retrine/commit/4bbaec53050b27bc285809d0a9fb87024e30bef6))
+* 겹쳐 뜬 화면 뒤에서 로고 효과가 다시 도는 문제 수정 ([8a25671](https://github.com/oneulddu/Retrine/commit/8a256713b613d5d11ebca73baf0c6342b2780ef3))
+* 노래방 악기 볼륨·듀엣·Combined 모델과 무대 이식 ([1d82a31](https://github.com/oneulddu/Retrine/commit/1d82a31a66d3b8d4596448c1463e9f54992c0b5c))
+* 목록 스크롤 때 잰 행 높이를 전부 다시 계산하던 문제 수정 ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([4b13c01](https://github.com/oneulddu/Retrine/commit/4b13c010c26e61b97187ae84fef811a191e025c3))
+* 무대 공연장 이름 잘림과 노래방 문구 수정 ([e2bac45](https://github.com/oneulddu/Retrine/commit/e2bac450d618235ab98d6567057ea6d7a927c122))
+* 설정 화면·비디오 PiP·SponsorBlock 제보 이식 ([bf8f0e2](https://github.com/oneulddu/Retrine/commit/bf8f0e2c7c893a5b57c6e284d365b50b47f982d8))
+* 실기기에서 아티스트 로고 효과가 그려지지 않던 문제 수정 ([6e6f2b1](https://github.com/oneulddu/Retrine/commit/6e6f2b1e1e9fd3b654cf062b829efbceb678e746))
+* 아티스트 로고 효과와 헤더 스타일 추가 ([b72a5cb](https://github.com/oneulddu/Retrine/commit/b72a5cb69d0cbb236e6df23bedcb366731518d12))
+* 아티스트 프로필·전체 발매작 로딩 지연과 불필요한 재탐색 완화 ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([38637d7](https://github.com/oneulddu/Retrine/commit/38637d7ed8303644092beabc5a5a42269c0c8707))
+* 앨범 CD 연출과 앨범·플레이리스트 헤더 스타일 추가 ([39d0dc9](https://github.com/oneulddu/Retrine/commit/39d0dc93134b74333f7e14946bd5136dfec06ca6))
+* 앨범 행 줄바꿈 반복 계산으로 멈추던 문제 수정 ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([3c28224](https://github.com/oneulddu/Retrine/commit/3c28224eb01c5f0c4b6e71a88a70461aef19c94f))
+* 앨범·팟캐스트·좋아요·검색 페이지 디자인 이식 ([539f51e](https://github.com/oneulddu/Retrine/commit/539f51e80c6e7e9eab8d756a35379088236ff696))
+* 앱 룩과 테마 사용 시 아트워크 글자색 미복원 수정 ([#354](https://github.com/oneulddu/Retrine/issues/354)) ([62649f5](https://github.com/oneulddu/Retrine/commit/62649f564f6fc631bfe088a7cae36c04a1964ce2))
+* 잠금화면 가사에 포스터·레코드·채팅 스타일 추가 ([30baad1](https://github.com/oneulddu/Retrine/commit/30baad130db9a37cdf226aa6d561b6fa2dddbb69))
+* 재설계 앨범 트랙 아티스트 줄바꿈 점프와 재생 수 지연 완화 ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([85db781](https://github.com/oneulddu/Retrine/commit/85db781a5ac267f1f21f7dfe04b24e2d6466d84b))
+* 재설계 플레이어 대기열 버튼 터치 영역을 44pt 글리프 기준으로 확장 ([#351](https://github.com/oneulddu/Retrine/issues/351)) ([424ee0a](https://github.com/oneulddu/Retrine/commit/424ee0a5e955bf4f8e550131cf21c0236ce66488))
+* 탭바 다층 셰이더와 가사 세부 조절 추가 ([cb59734](https://github.com/oneulddu/Retrine/commit/cb597346db9ccd084a4a629ce9db2df713bf159b))
+* 탭바 셰이더의 캡슐 모서리와 Liquid beads 표시 수정 ([1100677](https://github.com/oneulddu/Retrine/commit/1100677ffaece6692588ed989034e5cb24d9e84f))
+* 테마 사용 시 탭 전환과 뒤로 가기가 느려지던 문제 수정 ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([dcef64d](https://github.com/oneulddu/Retrine/commit/dcef64dbda4c8a49594ae00581f7fbbcb8f1d0ee))
+* 플레이어 입체 곡 전환과 드래그 모핑 고도화 ([008186b](https://github.com/oneulddu/Retrine/commit/008186b8cb71703dff6e857d5778d1d62c6e2950))
+* 플레이어 진입 시 행 밖 제목 오프셋으로 제목이 사라지던 문제 수정 ([#356](https://github.com/oneulddu/Retrine/issues/356)) ([de31c04](https://github.com/oneulddu/Retrine/commit/de31c046057859da3c8fe627c67e2f465d7d8423))
+
 ## [1.0.5-beta.2](https://github.com/oneulddu/Retrine/compare/v1.0.5-beta.1...v1.0.5-beta.2) (2026-12-24)
 
 
