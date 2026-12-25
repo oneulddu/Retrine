@@ -1,4 +1,5 @@
 #import "LyricsSourceState.h"
+#import "LyricsWriters.h"
 #import <errno.h>
 
 static const NSUInteger kPinLimit = 500;
@@ -139,6 +140,7 @@ static BOOL pinResult(NSString *trackID, NSDictionary *record, SGLyricsResult *r
     if (!result.instrumental && !result.karaokeLines.count) return NO;
     SGLyricsSourcesSetUp();
     SGLyricsRetire(trackID);
+    SGLyricsForgetLyricWriters(trackID);
     SGLyricsDropChoice(trackID, SGLyricsChosenSource(trackID));
     @synchronized (sg_pins) {
         if (alsong) {

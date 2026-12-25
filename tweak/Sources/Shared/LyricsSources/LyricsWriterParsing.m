@@ -90,7 +90,11 @@ NSArray<NSString *> *SGLyricsWritersFromLRC(NSString *lrc) {
             NSRange close = [row rangeOfString:fullWidth ? @"】" : @"]" options:0 range:search];
             if (close.location == NSNotFound || close.location - pos > 2048) break;
             NSString *tag = [row substringWithRange:NSMakeRange(pos + 1, close.location - pos - 1)];
+            NSRange bracketRange = NSMakeRange(pos, NSMaxRange(close) - pos);
             pos = NSMaxRange(close);
+            // Metadata tags are only the leading ID brackets. Once a timestamp begins, stop
+            // reading this row, so a later bracket cannot be mistaken for another credit tag.
+            if ([SGLyricsLRCStamp() firstMatchInString:row options:0 range:bracketRange]) break;
             NSRange colon = [tag rangeOfString:@":"];
             if (colon.location == NSNotFound) colon = [tag rangeOfString:@"："];
             if (colon.location == NSNotFound) continue;
@@ -178,6 +182,17 @@ static void sgAddLyricistsInRow(NSMutableOrderedSet<NSString *> *names, NSString
         NSString *value = [text substringFromIndex:NSMaxRange(label.range)];
         NSRange next = [sgCreditBreak() rangeOfFirstMatchInString:value options:0 range:NSMakeRange(0, value.length)];
         if (next.location != NSNotFound) value = [value substringToIndex:next.location];
+        value = [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        // A role boundary can consume an opening parenthesis ("…（作词: Bob）"). Its matching
+        // closing parenthesis belongs to the role separator, not to the name; keep parentheses
+        // that are actually part of the name itself.
+        NSString *labelText = [text substringWithRange:label.range];
+        NSRange asciiOpen = [labelText rangeOfString:@"(" options:NSBackwardsSearch];
+        NSRange wideOpen = [labelText rangeOfString:@"（" options:NSBackwardsSearch];
+        BOOL wide = wideOpen.location != NSNotFound && (asciiOpen.location == NSNotFound || wideOpen.location > asciiOpen.location);
+        BOOL ascii = !wide && asciiOpen.location != NSNotFound;
+        if (wide && [value hasSuffix:@"）"]) value = [value substringToIndex:value.length - 1];
+        else if (ascii && [value hasSuffix:@")"]) value = [value substringToIndex:value.length - 1];
         for (NSString *name in SGLyricsWriterNames(value)) {
             if (names.count >= kSGMaxWriters) break;
             [names addObject:name];

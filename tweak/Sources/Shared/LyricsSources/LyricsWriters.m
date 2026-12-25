@@ -25,7 +25,7 @@ static NSInteger sgSourceRank(NSString *source) {
 @interface SGLyricsWriterEntry : NSObject
 @property (nonatomic, copy) NSArray<NSString *> *names;
 @property (nonatomic, copy) NSString *source;
-@property (nonatomic) BOOL requested, spotifyDone, aiDone, aiDeferred;
+@property (nonatomic) BOOL requested, spotifyDone, spotifyConfirmedEmpty, aiDone, aiDeferred;
 @property (nonatomic) NSUInteger aiRetries;
 @end
 
@@ -135,6 +135,24 @@ static void sgAfterSpotify(NSString *track) {
     entry.aiDone = YES;
     SGLyricsAIIdentifySongwriters(track, title, artist, album, ^(NSArray<NSString *> *names, NSString *error) {
         if (names.count) {
+            SGLyricsQuery *current = SGLyricsQueryFor(track);
+            NSString *nowTitle = current.title ?: @"", *nowArtist = current.artist ?: @"", *nowAlbum = current.album ?: @"";
+            BOOL same = [nowTitle isEqualToString:(title ?: @"")] &&
+                [nowArtist isEqualToString:(artist ?: @"")] &&
+                [nowAlbum isEqualToString:(album ?: @"")];
+            if (!same) {
+                // The track's names changed while AI was answering. Never attach the old song's
+                // names to the new track; re-evaluate the current query instead.
+                entry.aiDone = NO;
+                if (current.title.length && current.artist.length) {
+                    entry.aiDeferred = NO;
+                    sgAfterSpotify(track);
+                } else {
+                    // Wait for the renamed walk's completion signal before asking the new song.
+                    entry.aiDeferred = YES;
+                }
+                return;
+            }
             sgApplyWriters(track, names, @"ai");
         } else if (entry.names.count) {
             return;
@@ -174,13 +192,20 @@ static void sgFetchSpotifyWriters(NSString *track, NSUInteger attempt) {
             SGLog(@"lyrics writers: Spotify credited %lu for %@", (unsigned long)names.count, track);
             return;
         }
+        if (status == 200) entry.spotifyConfirmedEmpty = YES;
         if (attempt == 0) {
             sgFetchSpotifyWriters(track, 1);
             return;
         }
         SGLog(@"lyrics writers: Spotify had none for %@ (status %ld)", track, (long)status);
-        sgAfterSpotify(track);
-        if (status != 200) entry.requested = NO;   // a transient failure may retry when the track is visited again
+        if (entry.spotifyConfirmedEmpty) {
+            sgAfterSpotify(track);
+        } else {
+            // No endpoint confirmed an empty credit list, so a transient failure must not become
+            // permission to send the track details to AI. The next visit retries Spotify.
+            entry.requested = NO;
+            entry.spotifyDone = NO;
+        }
     });
 }
 
@@ -242,6 +267,7 @@ void SGLyricsRequestWriters(NSString *trackID) {
     if ([entry.source isEqualToString:@"spotify"]) return;
     if (SGLyricsIsSpotifyTrackID(trackID)) {
         entry.spotifyDone = NO;   // a new request must finish before resumed AI can use it
+        entry.spotifyConfirmedEmpty = NO;
         sgFetchSpotifyWriters(trackID, 0);
     } else sgAfterSpotify(trackID);
 }

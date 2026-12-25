@@ -45,7 +45,10 @@ def main(path):
     prefix = r"(?:[A-Za-z_][\w.-]*:)?"
     # Containers may be namespaced and carry attributes (e.g. amll:lyricists xmlns:amll="...").
     for name in ("songwriters", "lyricists"):
-        xml = re.sub(rf"<{prefix}{name}\b[^>]*(?:/\s*>|>.*?</{prefix}{name}\s*>)", "", xml, flags=re.S | re.I)
+        # Remove self-closing credit elements first so their following markup (e.g. a translation)
+        # can never be consumed as the body of a paired element.
+        xml = re.sub(rf"<{prefix}{name}\b[^>]*/\s*>", "", xml, flags=re.S | re.I)
+        xml = re.sub(rf"<{prefix}{name}\b[^>]*>.*?</{prefix}{name}\s*>", "", xml, flags=re.S | re.I)
     keys = r"(?:songwriter|songwriters|lyricist|lyricists)"
     # Namespaced metadata (amll:meta), both quote styles, and paired as well as self-closing
     # elements all carry the same credit and must not survive anonymisation.

@@ -178,6 +178,7 @@ static void reloadTrack(NSString *trackID, BOOL unpin) {
     if (!trackID.length) return;
     SGLyricsSourcesSetUp();
     SGLyricsRetire(trackID);
+    SGLyricsForgetLyricWriters(trackID);
     if (unpin) SGLyricsRemovePin(trackID);
     SGLyricsDropChoice(trackID, SGLyricsChosenSource(trackID));
     SGLyricsForgetOffers(trackID);
@@ -374,6 +375,7 @@ void SGLyricsDeleteSavedState(void) {
     for (NSString *track in tracks) {
         SGLyricsForgetAnswer(track);
         SGLyricsForgetCredit(track);
+        SGLyricsForgetLyricWriters(track);
     }
     @synchronized (sg_missing) { [sg_missing removeAllObjects]; }
     [sg_partialMisses removeAllObjects];
@@ -601,8 +603,12 @@ static void publishAnswer(SGLyricsWalk *walk, BOOL settled) {
                 NSArray *pages = walk.publishing && sg_waiting[track] == walk.waiting ? takeWaiters(track) : nil;
                 walk.publishing = NO;
                 walk.settled = YES;
-                if (!written || !current()) {
-                    settle(pages, walk.offline, !current());
+                BOOL stillCurrent = current();
+                if (!written || !stillCurrent) {
+                    settle(pages, walk.offline, !stillCurrent);
+                    // A replaced walk's late callback must stay mute; the same live lookup keeps
+                    // the old lines displayed and still has to release its deferred writer fallback.
+                    if (!written && stillCurrent) SGLyricsWritersLyricsSettled(track);
                     return;
                 }
                 keepWalkAnswer(track, answer);
@@ -851,6 +857,10 @@ static BOOL finishInvocation(SGLyricsWalk *walk, NSString *key, SGLyricsResult *
     }
     if (!walk.inFlight.count) playbackRequestEnded();
     if (walk.finished) {
+        // A slower trustworthy provider can still name the lyricists even after the sheet picked
+        // for display has finished; merge/replacement ordering no longer matters for this cache.
+        if (!failed && fresh && !fresh.doubtful && fresh.lyricists.count)
+            SGLyricsNoteWriters(walk.query.trackID, fresh.lyricists);
         id kept = sg_kept[walk.query.trackID];
         if ([kept isKindOfClass:SGLyricsResult.class] && SGLyricsNeedsWords(kept)) {
             SGLyricsKeepReply(walk, key, fresh);
@@ -1357,6 +1367,7 @@ void SGLyricsCheckPlayingNames(NSString *track) {
     NSMutableArray *waiting = takePendingRecipients(track) ?: NSMutableArray.array;
     [waiting insertObject:owner atIndex:0];
     SGLyricsRetire(track);
+    SGLyricsForgetLyricWriters(track);   // old title's lyric-derived names must not survive a rename
     SGLyricsForgetOffers(track);
     SGMusixmatchForget(track);
     SGAMLLForget(track);

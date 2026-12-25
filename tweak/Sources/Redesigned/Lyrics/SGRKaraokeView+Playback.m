@@ -367,15 +367,15 @@ static SPTPlayerState *lyricsPlayerState(void);
 
 - (NSInteger)writersFocusEnd {
     if (!_lastSungEndUsesTrackEnd) return _lastSungEnd;
-    NSInteger durationMs = _lastSungEnd;
-    if (durationMs <= 0) {
-        if (_sample) durationMs = (NSInteger)llround(_sampleLength);
-        else {
-            SPTPlayerState *state = lyricsPlayerState();
-            if ([state respondsToSelector:@selector(duration)] && state.duration > 0)
-                durationMs = (NSInteger)llround(state.duration * 1000);
-        }
+    NSInteger durationMs = 0;
+    if (_sample) durationMs = (NSInteger)llround(_sampleLength);
+    else {
+        SPTPlayerState *state = lyricsPlayerState();
+        if ([state respondsToSelector:@selector(duration)] && state.duration > 0)
+            durationMs = (NSInteger)llround(state.duration * 1000);
     }
+    if (durationMs <= 0) durationMs = _lastSungEnd;   // fall back to the last known report
+    else if (!_sample) _lastSungEnd = durationMs;      // keep it current if the player corrects it
     if (durationMs <= 0) return 0;
     NSInteger end = durationMs - SGKaraokeDelayMs();
     return end > _lastSungEndStart ? end : 0;

@@ -232,6 +232,8 @@ static NSArray<NSString *> *uniqueLyricists(NSArray<NSString *> *names) {
     if (([element isEqualToString:@"meta"] || [element hasSuffix:@":meta"]) && !_lyricistText && !_songwriterText) {
         NSString *key = [attributeEnding(attributes, @"key") lowercaseString];
         NSString *value = attributeEnding(attributes, @"value");
+        // A metadata value is one credited name; repeated entries make a list. Do not split on
+        // "/" here: no provider contract defines such a list, and a single name like AC/DC would break.
         if (( [key isEqualToString:@"lyricist"] || [key isEqualToString:@"lyricists"]) &&
             value.length && value.length <= 160 && self.lyricists.count < 32) {
             [self.lyricists addObject:value];
