@@ -252,8 +252,8 @@ If Safari remains on `spotify.link` or `spotify.app.link`, tap the button. If th
 
 | Bundle ID | Installation behavior |
 |---|---|
-| `com.spotify.client` · GitHub Actions and Mac `make release` default | Replaces Spotify if the final signing ID is `com.spotify.client`. Sign with this ID to update an existing Retrine install made with the old default. |
-| `app.retrine.player` · Optional | Installs alongside Spotify. Login, settings, and downloads from an install using the old default stay in that app. |
+| `com.spotify.client` · GitHub Actions and Mac `make release` default | Replaces Spotify if the final signing ID is `com.spotify.client`. Keep this ID for installations originally made with `com.spotify.client`. |
+| `app.retrine.player` · Optional | Installs alongside Spotify. To update an existing installation originally made with `app.retrine.player`, keep both the build bundle ID and the final signing ID as `app.retrine.player`. Different IDs are separate apps; login, settings, and downloads do not transfer automatically. |
 
 On a Mac, `make install` re-signs the app with the explicit App ID in your provisioning profile. A wildcard profile preserves the IPA’s bundle ID.
 

@@ -2054,7 +2054,7 @@
 "settings.lyrics.card.share.label" = "Chia sẻ thẻ lời bài hát";
 "settings.lyrics.card.title" = "Thẻ lời bài hát";
 "settings.lyrics.credit.from" = "Lời bài hát từ %@";
-"settings.lyrics.written_by" = "Sáng tác bởi %@";
+"settings.lyrics.written_by" = "Lời: %@";
 "settings.lyrics.delay.format" = "%ld ms";
 "settings.lyrics.delay.title" = "Độ trễ";
 "settings.lyrics.display.header" = "Hiển thị";

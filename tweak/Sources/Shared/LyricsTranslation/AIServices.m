@@ -1013,7 +1013,7 @@ void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString 
         SGLyricsAIAskWithFormat(services.firstObject.integerValue, system, prompt, 32, SGLyricsReplyList,
             ^(NSArray<NSString *> *answer, NSString *problem) {
                 NSMutableArray<NSString *> *names = [NSMutableArray array];
-                for (NSString *name in SGLyricsWriterNames(answer)) {
+                for (NSString *name in SGLyricsWriterNamesExact(answer)) {
                     NSString *folded = name.lowercaseString;
                     if ([folded containsString:@"unknown"] || [folded containsString:@"not available"] ||
                         [folded containsString:@"not credited"] || [folded containsString:@"n/a"]) continue;

@@ -431,6 +431,7 @@ static void keepWalkAnswer(NSString *track, id answer) {
     if ([answer isKindOfClass:SGLyricsResult.class]) {
         SGLyricsResult *result = answer;
         if (result.lyricists.count) SGLyricsNoteWriters(track, result.lyricists);
+        SGLyricsWritersLyricsSettled(track);
         SGLyricsUseWords(track, answer);
         SGLyricsFillWords(track, answer, sg_walks[track]);
     }

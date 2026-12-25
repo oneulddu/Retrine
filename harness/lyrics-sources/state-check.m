@@ -23,7 +23,6 @@ void SGLogRemember(NSString *line) { [selectionLogs addObject:line]; }
 
 // LyricsWriters.m's network and AI fallbacks are not exercised by the keeper checks.
 void SGSpotifyJSON(NSString *path, void (^done)(id json, NSInteger status)) { if (done) done(nil, 0); }
-SGLyricsQuery *SGLyricsQueryFor(NSString *trackID) { return nil; }
 NSArray<NSNumber *> *SGLyricsAIAvailable(void) { return @[]; }
 void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString *artist, NSString *album,
                                    void (^done)(NSArray<NSString *> *writers, NSString *error)) {

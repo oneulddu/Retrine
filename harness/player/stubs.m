@@ -12,6 +12,7 @@
 #import "Shared/Lyrics/PixieLyricsQueue.h"
 #import "Shared/Player/SGMusicSpectrum.h"
 #import "Shared/Player/SleepTimer.h"
+#import "Shared/LyricsSources/LyricsSources.h"
 
 // No Spotify audio unit in the UI mock.
 static NSUInteger spectrumReaders;
@@ -397,7 +398,6 @@ UIImage *SGLocalFileFallbackCover(SPTPlayerTrack *track, BOOL *isMetadata) {
 
 // The lyrics source chain and its settings page (LyricsSources.m): no provider is asked here, the
 // harness feeds SGRKaraokeView its lines itself.
-#import "Shared/LyricsSources/LyricsSources.h"
 #import "Shared/SpotifyMetadata/SGSpotifyMetadata.h"
 NSNotificationName const SGLyricsSourceChosenNotification = @"spotifyglass.lyricsSourceChosen";
 NSNotificationName const SGLyricsDidReloadNotification = @"harness.lyricsDidReload";

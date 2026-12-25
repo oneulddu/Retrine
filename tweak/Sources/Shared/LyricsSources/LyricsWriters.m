@@ -24,7 +24,7 @@ static NSInteger sgSourceRank(NSString *source) {
 @interface SGLyricsWriterEntry : NSObject
 @property (nonatomic, copy) NSArray<NSString *> *names;
 @property (nonatomic, copy) NSString *source;
-@property (nonatomic) BOOL requested, spotifyDone, aiDone;
+@property (nonatomic) BOOL requested, spotifyDone, aiDone, aiDeferred;
 @end
 
 @implementation SGLyricsWriterEntry
@@ -119,6 +119,14 @@ static void sgAfterSpotify(NSString *track) {
     entry.spotifyDone = YES;
     if (entry.names.count || entry.aiDone) return;
     if (!SGLyricsAIAvailable().count) return;
+    id kept = SGLyricsKeptAnswer(track);
+    if ([kept isKindOfClass:SGLyricsResult.class] && ((SGLyricsResult *)kept).provisional) {
+        // A first sheet can be published while finer lyrics sources are still running. Do not
+        // guess with AI before that walk has had its chance to name the lyricists.
+        entry.aiDeferred = YES;
+        return;
+    }
+    entry.aiDeferred = NO;
     SGLyricsQuery *query = SGLyricsQueryFor(track);
     NSString *title = query.title, *artist = query.artist, *album = query.album;
     if (!title.length || !artist.length) return;
@@ -153,7 +161,22 @@ static void sgFetchSpotifyWriters(NSString *track, NSUInteger attempt) {
         }
         SGLog(@"lyrics writers: Spotify had none for %@ (status %ld)", track, (long)status);
         sgAfterSpotify(track);
+        if (status != 200) entry.requested = NO;   // a transient failure may retry when the track is visited again
     });
+}
+
+void SGLyricsWritersLyricsSettled(NSString *trackID) {
+    if (!trackID.length) return;
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ SGLyricsWritersLyricsSettled(trackID); });
+        return;
+    }
+    SGLyricsWriterEntry *entry = sgWriterEntries[trackID];
+    if (!entry || !entry.aiDeferred || entry.names.count) return;
+    id kept = SGLyricsKeptAnswer(trackID);
+    if ([kept isKindOfClass:SGLyricsResult.class] && ((SGLyricsResult *)kept).provisional) return;
+    entry.aiDeferred = NO;
+    sgAfterSpotify(trackID);
 }
 
 void SGLyricsRequestWriters(NSString *trackID) {

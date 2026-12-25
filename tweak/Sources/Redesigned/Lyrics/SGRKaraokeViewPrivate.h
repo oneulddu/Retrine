@@ -169,6 +169,8 @@ static inline BOOL timedVerse(SGKaraokeLine *line) {
     NSString *_writersTrack;
     BOOL _creditsFocused;
     NSInteger _lastSungEnd;
+    NSInteger _lastSungEndStart;
+    BOOL _lastSungEndUsesTrackEnd;
     NSString *_creditSource;   // the source the credit was settled on, nil until the lyrics name one
     NSArray<SGLyricsLink *> *_creditLinks;
     CGFloat _fontSize, _margin, _lineGap, _blurScale, _maxBlur;
@@ -302,6 +304,7 @@ static inline BOOL timedVerse(SGKaraokeLine *line) {
 - (void)removeStudy;
 - (void)expandStudyLine;
 - (void)refreshWritersForTrack:(NSString *)track;
+- (NSInteger)writersFocusEnd;
 - (void)setWriterNames:(NSArray<NSString *> *)names;
 - (void)applyWritersAppearanceAnimated:(BOOL)animated;
 - (void)writersDidChange:(NSNotification *)note;

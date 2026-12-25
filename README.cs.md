@@ -252,8 +252,8 @@ Když v Safari zůstane adresa `spotify.link` nebo `spotify.app.link`, klepni na
 
 | ID balíčku | Co se stane při instalaci |
 |---|---|
-| `com.spotify.client` · výchozí v GitHub Actions i pro `make release` na Macu | Nahradí Spotify, pokud je výsledné ID při podpisu `com.spotify.client`. S tímto ID podepisuj i aktualizace Retrine, které máš nainstalované se starým výchozím ID. |
-| `app.retrine.player` · volitelné | Nainstaluje se vedle Spotify. Přihlášení, nastavení a stažené skladby z instalace se starým výchozím ID zůstanou v původní aplikaci. |
+| `com.spotify.client` · výchozí v GitHub Actions i pro `make release` na Macu | Nahradí Spotify, pokud je výsledné ID při podpisu `com.spotify.client`. U instalací, které byly původně vytvořené s `com.spotify.client`, při aktualizaci toto ID zachovej. |
+| `app.retrine.player` · volitelné | Nainstaluje se vedle Spotify. Chceš-li aktualizovat existující instalaci, která byla původně vytvořená s `app.retrine.player`, zachovej jako ID balíčku při buildu i finální ID při podpisu `app.retrine.player`. Různá ID jsou samostatné aplikace; přihlášení, nastavení ani stažené skladby se mezi nimi automaticky nepřenášejí. |
 
 Na Macu `make install` aplikaci znovu podepíše přesným App ID z tvého provisioning profilu. S profilem typu wildcard zůstane ID balíčku z IPA.
 

@@ -800,6 +800,8 @@ static void checkNewSources(void) {
         isEqual:@[@"Chris Martin"]]);
     CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"作词人：Chris Martin", @"Hello"]))
         isEqual:@[@"Chris Martin"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Lyrics: Alice / Music: Bob", @"Hello"]))
+        isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Written by: Composer Only",
         @"Lyrics by: Brian Eno", @"Hello"])) isEqual:@[@"Brian Eno"]]);
     NSDictionary *spotifyCredits = @{@"roleCredits": @[

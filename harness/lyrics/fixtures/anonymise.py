@@ -43,7 +43,12 @@ def filler(text):
 def main(path):
     xml = open(path, encoding="utf-8").read()
     xml = re.sub(r"<(songwriters|lyricists)>.*?</\1>", "", xml, flags=re.S)
-    xml = re.sub(r"<meta\b[^>]*\bkey=\"(?:songwriter|songwriters|lyricist|lyricists)\"[^>]*/>", "", xml)
+    keys = r"(?:songwriter|songwriters|lyricist|lyricists)"
+    # Namespaced metadata (amll:meta), both quote styles, and paired as well as self-closing
+    # elements all carry the same credit and must not survive anonymisation.
+    xml = re.sub(
+        rf'<(?:[A-Za-z_][\w.-]*:)?meta\b[^>]*?\bkey\s*=\s*(?:"{keys}"|\'{keys}\')[^>]*?(?:/\s*>|>.*?</(?:[A-Za-z_][\w.-]*:)?meta\s*>)',
+        "", xml, flags=re.S | re.I)
     # Text between tags only: the tags and their attributes stay exactly as they were.
     xml = re.sub(r">([^<]+)<", lambda m: ">" + filler(m.group(1)) + "<", xml)
     sys.stdout.write(xml)

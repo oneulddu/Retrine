@@ -2202,6 +2202,7 @@
 "settings.lyrics.types.words" = "Tylko zsynchronizowane co do słowa";
 "settings.lyrics.use_beside_eevee.subtitle" = "Tylko jeśli teksty EeveeSpotify są naprawdę wyłączone";
 "settings.lyrics.use_beside_eevee.title" = "Użyj tych źródeł mimo to";
+"settings.lyrics.written_by" = "Słowa: %@";
 "settings.lyricslook.adjust.a11y" = "Dostosuj";
 "settings.lyricslook.adjust.hint.a11y" = "Otwiera suwaki";
 "settings.lyricslook.adjust.value.custom" = "Własny";

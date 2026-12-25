@@ -572,7 +572,7 @@ static SGLyricsResult *resultOf(SGImportedLyrics *sheet, NSString *title, NSStri
     result.texts = sheet.texts;
     result.title = sheet.title ?: title;
     result.artist = sheet.artist ?: artist;
-    result.lyricists = sheet.lyricists;
+    result.lyricists = sheet.lyricists.count ? sheet.lyricists : SGLyricsWritersFromLines(sheet.lines);
     return result;
 }
 

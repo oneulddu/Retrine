@@ -278,6 +278,7 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
     NSInteger lastSungEnd = 0;
     NSInteger lastWordedStart = 0;
     BOOL sawWords = NO;
+    BOOL lastSungEndUsesTrackEnd = NO;
     SGRVoiceEvent *events = calloc(2 * count + 1, sizeof(SGRVoiceEvent));
     NSUInteger used = 0;
     for (NSUInteger i = 0; i < count; i++) {
@@ -306,10 +307,18 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
             if ([state respondsToSelector:@selector(duration)] && state.duration > 0)
                 durationMs = (NSInteger)llround(state.duration * 1000);
         }
-        NSInteger trackEnd = durationMs > 0 ? durationMs - SGKaraokeDelayMs() : 0;
-        lastSungEnd = trackEnd > lastWordedStart ? trackEnd : 0;
+        // Keep the raw track duration: the lyrics Delay can change after this pass, and the
+        // endpoint is compared in the Delay-adjusted lyrics clock when it is needed.
+        if (durationMs > 0 && durationMs - SGKaraokeDelayMs() > lastWordedStart) {
+            lastSungEnd = durationMs;
+            lastSungEndUsesTrackEnd = YES;
+        } else {
+            lastSungEnd = 0;
+        }
     }
     _lastSungEnd = lastSungEnd;
+    _lastSungEndStart = lastWordedStart;
+    _lastSungEndUsesTrackEnd = lastSungEndUsesTrackEnd;
     qsort(events, used, sizeof(*events), compareVoiceEvents);
     NSMutableIndexSet *active = [NSMutableIndexSet indexSet];
     NSInteger last = -1;
@@ -333,6 +342,12 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
     [self offerExtras];
     if (_languageReady) [self askMeanings];
     [self queueAutomaticTranslation];
+}
+
+- (NSInteger)writersFocusEnd {
+    if (!_lastSungEndUsesTrackEnd) return _lastSungEnd;
+    NSInteger end = _lastSungEnd - SGKaraokeDelayMs();
+    return end > _lastSungEndStart ? end : 0;
 }
 
 static SPTPlayerState *lyricsPlayerState(void) {
@@ -569,6 +584,8 @@ static BOOL finerTiming(NSArray<SGKaraokeLine *> *shown, NSArray<SGKaraokeLine *
     if (b.end > b.start && b.start > now) next = MIN(next, b.start);
     double collapse = b.end - kBreakCollapse * 1000;
     if (b.end > b.start && collapse > now) next = MIN(next, collapse);
+    NSInteger writersEnd = _writersText.length ? [self writersFocusEnd] : 0;
+    if (writersEnd > now) next = MIN(next, (double)writersEnd);
     // Resume in time to receive the display callback targeting the boundary, not one frame later.
     double lead = _link.targetTimestamp - _link.timestamp;
     double wait = frame - CACurrentMediaTime() + (next - now) / (1000 * _clockRate) - lead;

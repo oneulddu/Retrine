@@ -252,8 +252,8 @@ Safari 주소가 `spotify.link`나 `spotify.app.link`로 남아 있으면 버튼
 
 | 번들 ID | 설치 결과 |
 |---|---|
-| `com.spotify.client` · GitHub Actions 및 Mac `make release` 기본값 | 최종 서명 ID가 `com.spotify.client`이면 정식 Spotify를 대체합니다. 예전 기본값으로 설치한 Retrine을 업데이트할 때도 이 ID로 서명하세요. |
-| `app.retrine.player` · 선택 사항 | 정식 Spotify와 나란히 설치됩니다. 예전 기본값으로 설치한 앱의 로그인·설정·다운로드는 새 앱으로 넘어오지 않습니다. |
+| `com.spotify.client` · GitHub Actions 및 Mac `make release` 기본값 | 최종 서명 ID가 `com.spotify.client`이면 정식 Spotify를 대체합니다. 원래 `com.spotify.client`로 설치한 Retrine은 업데이트할 때도 이 ID를 유지하세요. |
+| `app.retrine.player` · 선택 사항 | 정식 Spotify와 나란히 설치됩니다. 원래 `app.retrine.player`로 설치한 앱을 업데이트할 때는 빌드 번들 ID와 최종 서명 ID를 모두 `app.retrine.player`로 유지하세요. 서로 다른 ID는 별개 앱으로 취급되어 로그인·설정·다운로드는 자동으로 넘어오지 않습니다. |
 
 Mac에서 `make install`을 실행하면 프로비저닝 프로필에 명시된 App ID로 다시 서명합니다. 와일드카드 프로필이면 IPA의 번들 ID를 유지합니다.
 

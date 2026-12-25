@@ -478,7 +478,8 @@ static NSString *breakName(NSInteger line, NSArray<SGKaraokeLine *> *lines) {
     NSInteger sung[kMostSung], focus, openBreak;
     NSUInteger previous = _cursor;
     NSUInteger count = [self sungAt:now into:sung focus:&focus openBreak:&openBreak];
-    BOOL writersFocus = !_plain && !_browsing && _lastSungEnd > 0 && now >= _lastSungEnd && _writersText.length > 0;
+    NSInteger writersEnd = [self writersFocusEnd];
+    BOOL writersFocus = !_plain && !_browsing && writersEnd > 0 && now >= writersEnd && _writersText.length > 0;
     if (writersFocus != _creditsFocused) {
         _creditsFocused = writersFocus;
         [self applyWritersAppearanceAnimated:YES];
@@ -576,7 +577,8 @@ static NSString *writerCreditText(NSArray<NSString *> *names) {
     // rows (that would cancel their running springs) or change the focus merely because the row
     // was just learned. After the last line the last lyric stays the anchor; the writers join it
     // underneath without a jump to a writers-only page.
-    BOOL writersFocus = !_browsing && _lastSungEnd > 0 && [self clockMs] >= _lastSungEnd;
+    NSInteger writersEnd = [self writersFocusEnd];
+    BOOL writersFocus = !_browsing && writersEnd > 0 && [self clockMs] >= writersEnd;
     if (writersFocus != _creditsFocused) {
         _creditsFocused = writersFocus;
         [self applyWritersAppearanceAnimated:YES];

@@ -1212,7 +1212,7 @@ static void checkOpenLyrics(void) {
             CHECK(!result && context.failed && !context.emptyNameSearch && !context.definiteMiss);
             if ([scenario isEqual:@"limited"]) CHECK(context.rateLimitUntil >= started + 7);
         } else if ([scenario isEqual:@"miss"]) CHECK(!result && !context.failed && !context.emptyNameSearch && context.definiteMiss);
-        else if ([scenario isEqual:@"plain"]) CHECK(!context.failed && !result.synced && [result.texts isEqual:(@[@"Real text", @"More"])]);
+        else if ([scenario isEqual:@"plain"]) CHECK(!context.failed && !result.synced && [result.texts isEqual:(@[@"Real text", @"More"])] && [result.lyricists isEqual:@[@"Someone"]]);
         else if ([scenario isEqual:@"line"]) CHECK(!context.failed && result.synced && !result.wordTimed && result.karaokeLines.firstObject.start == 1000 &&
             [result.texts.firstObject isEqual:@"Sunrise now and later"]);
         else {

@@ -274,6 +274,7 @@ static char kExtrasGlassKey;
     _maxBlur = kMaxBlur * look.blur;
     _anchor = look.anchor;
     _contextRadius = look.context == SGRLyricsContextCompact ? 1 : look.context == SGRLyricsContextBalanced ? 3 : NSIntegerMax;
+    if (_credit) [self refreshCreditStyle];
 }
 
 - (void)playerPaletteChanged:(NSNotification *)note {

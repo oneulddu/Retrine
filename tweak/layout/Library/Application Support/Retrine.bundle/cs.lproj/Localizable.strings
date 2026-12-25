@@ -2145,7 +2145,7 @@
 "settings.lyrics.colors.title" = "Barvy textu";
 "settings.lyrics.colors.white" = "Vše bílé";
 "settings.lyrics.credit.from" = "Zdroj textu: %@";
-"settings.lyrics.written_by" = "Napsali %@";
+"settings.lyrics.written_by" = "Text: %@";
 "settings.lyrics.delay.format" = "%ld ms";
 "settings.lyrics.delay.title" = "Zpoždění";
 "settings.lyrics.display.header" = "Zobrazení";

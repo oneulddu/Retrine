@@ -28,6 +28,8 @@ void SGLyricsNoteWriters(NSString *trackID, NSArray<NSString *> *names);
 // Main queue. Asks Spotify's track credits once, then falls back to names noted from the lyrics
 // sheet, then (only when an AI service is configured) asks AI for the lyricists. Idempotent per track.
 void SGLyricsRequestWriters(NSString *trackID);
+// Main queue. A kept lyrics answer changed; lets a deferred AI lookup run once the lyrics walk settles.
+void SGLyricsWritersLyricsSettled(NSString *trackID);
 
 // Main queue, object is the track ID, after the names shown for it changed.
 extern NSNotificationName const SGLyricsWritersDidChangeNotification;
