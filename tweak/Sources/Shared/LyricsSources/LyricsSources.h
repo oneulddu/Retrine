@@ -257,6 +257,8 @@ NSArray<SGKaraokeLine *> *SGKaraokeSpotifyLines(NSString *track);
 void SGKaraokeDeferPersistence(NSString *track);
 BOOL SGLyricsRecovering(NSString *track);
 BOOL SGLyricsRecoveryActive(NSString *track);
+// Main queue. YES when no walk is active or the track’s walk has finished asking its sources.
+BOOL SGLyricsLookupSettled(NSString *track);
 extern NSNotificationName const SGLyricsRecoveryDidChange;
 void SGLyricsRetire(NSString *track);
 void SGLyricsForgetAnswer(NSString *track);

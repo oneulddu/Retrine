@@ -252,6 +252,7 @@ NSArray *SGLyricsCreditLinks(NSString *text) { return nil; }
 void SGLyricsOpenCreditLinks(NSArray *links, UIView *from) {}
 void SGSpotifyJSON(NSString *path, void (^done)(id json, NSInteger status)) { if (done) done(nil, 0); }
 SGLyricsQuery *SGLyricsQueryFor(NSString *trackID) { return nil; }
+BOOL SGLyricsLookupSettled(NSString *trackID) { return YES; }
 
 #pragma mark - Shared/Lyrics/KaraokeSource.x
 

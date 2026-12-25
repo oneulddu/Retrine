@@ -193,7 +193,7 @@ static CGFloat backingSpaceBefore(NSUInteger index, NSIndexSet *active, NSArray<
         if (now >= 0) {
             _sungCount = [self sungAt:now into:_sung focus:&_focus openBreak:&_openBreak];
             NSInteger writersEnd = [self writersFocusEnd];
-            BOOL focusWriters = _writersText.length > 0 && writersEnd > 0 && now >= writersEnd;
+            BOOL focusWriters = !_browsing && _writersText.length > 0 && writersEnd > 0 && now >= writersEnd;
             if (_creditsFocused != focusWriters) {
                 _creditsFocused = focusWriters;
                 [self applyWritersAppearanceAnimated:NO];

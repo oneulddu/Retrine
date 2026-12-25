@@ -477,6 +477,11 @@ BOOL SGLyricsRecovering(NSString *track) {
     return walk && !walk.offline && !walk.settled && (walk.merged.karaokeLines.count || walk.merged.texts.count);
 }
 
+BOOL SGLyricsLookupSettled(NSString *track) {
+    SGLyricsWalk *walk = sg_walks[track];
+    return !walk || walk.settled;
+}
+
 NSArray *SGLyricsWalkSelection(NSString *track) {
     SGLyricsWalk *walk = sg_walks[track];
     if (walk) return walk.pin || walk.picked ? nil : walk.selection;
@@ -620,7 +625,10 @@ static void publishAnswer(SGLyricsWalk *walk, BOOL settled) {
             SGLyricsStoreSaveAnswer(track, saved.karaokeLines, saved.provider, saved, walk.lease, nil, published);
         }
     }
-    if (defer) return;
+    if (defer) {
+        if (settled) SGLyricsWritersLyricsSettled(track);
+        return;
+    }
     // Before settlement, even changes to the page projection alone must not mutate a delivered sheet.
     if (!settled && displayed && shown.count && !upgrade && !selecting && !walk.renamed) return;
     keepWalkAnswer(track, answer);

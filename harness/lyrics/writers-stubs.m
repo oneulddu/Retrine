@@ -15,3 +15,5 @@ void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString 
                                    void (^done)(NSArray<NSString *> *writers, NSString *error)) {
     if (done) done(nil, nil);
 }
+
+BOOL SGLyricsLookupSettled(NSString *trackID) { return YES; }

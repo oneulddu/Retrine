@@ -205,8 +205,7 @@ static id decode(SGLyricsQuery *query, SGOpenEndpoint endpoint, NSDictionary *ro
         return best ?: (id)@(RejectedCandidate);
     }
     id agents = SGLyricsField(root[@"metadata"], @"agents");
-    id metadataLyricists = SGLyricsField(root[@"metadata"], @"lyricists")
-        ?: SGLyricsField(root[@"metadata"], @"lyricist");
+    NSArray<NSString *> *metadataLyricists = SGLyricsWritersFromMetadata(root[@"metadata"]);
     if (endpoint == AppleLyrics) {
         id length = SGLyricsField(root[@"metadata"], @"duration");
         double duration;
@@ -225,14 +224,14 @@ static id decode(SGLyricsQuery *query, SGOpenEndpoint endpoint, NSDictionary *ro
                 if (first || agents) SGLyricsApplyAgents(ttml, agents);
                 SGLyricsResult *result = SGLyricsResultWithLines(ttml, kProvider);
                 result.lyricists = lyricists.count ? lyricists : rowLyricists;
-                if (!result.lyricists.count && metadataLyricists)
-                    result.lyricists = SGLyricsWriterNames(metadataLyricists);
+                if (!result.lyricists.count && metadataLyricists.count)
+                    result.lyricists = metadataLyricists;
                 return result;
             }
         }
         SGLyricsResult *result = rowsResult(root[@"content"], SGLyricsString(root[@"type"], 32).lowercaseString, YES, agents)
             ?: plainResult(SGLyricsString(root[@"plain"], 262144));
-        if (!result.lyricists.count && metadataLyricists) result.lyricists = SGLyricsWriterNames(metadataLyricists);
+        if (!result.lyricists.count && metadataLyricists.count) result.lyricists = metadataLyricists;
         return result;
     }
     BOOL primary = endpoint == Liriqo;

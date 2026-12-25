@@ -773,7 +773,10 @@ NSArray<SGKaraokeLine *> *SGTTMLRead(NSString *xml, NSArray<NSString *> **lyrici
     // Apple Music shows (李焯雄 for Susan說, 林夕 for 富士山下). Prefer lrc.red's explicit
     // <lyricists> list when a provider supplies both, so mixed songwriter lists cannot leak
     // composers into the lyricist-only footer.
-    if (lyricists) *lyricists = uniqueLyricists(reader.lyricists.count ? reader.lyricists : reader.songwriters);
+    if (lyricists) {
+        NSArray<NSString *> *explicit = uniqueLyricists(reader.lyricists);
+        *lyricists = explicit.count ? explicit : uniqueLyricists(reader.songwriters);
+    }
     return reader.lines;
 }
 

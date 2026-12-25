@@ -37,6 +37,8 @@ static OSStatus deleteTestARL(CFDictionaryRef query) { sg_testARL = nil; return 
 #define CHECK HARNESS_CHECK
 
 // What the sources reach outside themselves for: the requests, answered by sg_answer.
+BOOL SGLyricsLookupSettled(NSString *trackID) { return YES; }
+
 @implementation SGLyricsResult
 @end
 @implementation SGLyricsQuery
@@ -776,6 +778,12 @@ static void checkNewSources(void) {
     NSArray<NSString *> *prefixedWriters = nil;
     NSArray<SGKaraokeLine *> *prefixedLines = SGTTMLRead(prefixedTTML, &prefixedWriters);
     CHECK(prefixedLines.count == 1 && [prefixedWriters isEqual:@[@"Alice"]]);
+    NSString *blankWriterTTML = @"<tt xmlns=\"http://www.w3.org/ns/ttml\"><head><metadata>"
+        @"<amll:meta xmlns:amll=\"http://amll.example\" key=\"lyricist\" value=\"   \"/>"
+        @"<iTunesMetadata><songwriters><songwriter>Alice</songwriter></songwriters></iTunesMetadata>"
+        @"</metadata></head><body dur=\"30s\"><div><p begin=\"1s\" end=\"2s\">Hello</p></div></body></tt>";
+    NSArray<NSString *> *blankWriters = nil;
+    CHECK(SGTTMLRead(blankWriterTTML, &blankWriters).count == 1 && [blankWriters isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWriterNames(@[@"Chris Martin / Brian Eno", @"Chris Martin", @"Brian Eno, Jonny Buckland"])
         isEqual:(@[@"Chris Martin", @"Brian Eno", @"Jonny Buckland"])]);
     CHECK([SGLyricsWriterNamesExact(@[@"AC/DC", @" AC/DC ", @"AC/DC"]) isEqual:@[@"AC/DC"]]);
@@ -809,6 +817,14 @@ static void checkNewSources(void) {
         isEqual:@[@"Chris Martin"]]);
     CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Lyrics: Alice / Music: Bob", @"Hello"]))
         isEqual:@[@"Alice"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"作词: Alice / 作词: Bob", @"Hello"]))
+        isEqual:(@[@"Alice", @"Bob"])]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"作曲: Carl / 作词: Alice / 作词: Bob", @"Hello"]))
+        isEqual:(@[@"Alice", @"Bob"])]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"[ar:Singer]", @"Lyrics by: Alice", @"Hello"]))
+        isEqual:@[@"Alice"]]);
+    CHECK([SGLyricsWritersFromLRC(@"Lyrics by: Alice\n[00:01]Hello") isEqual:@[@"Alice"]]);
+    CHECK([SGLyricsWritersFromMetadata(@{@"lyricists": @[], @"lyricist": @"Alice"}) isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Written by: Composer Only",
         @"Lyrics by: Brian Eno", @"Hello"])) isEqual:@[@"Brian Eno"]]);
     NSDictionary *spotifyCredits = @{@"roleCredits": @[
@@ -834,11 +850,19 @@ static void checkNewSources(void) {
             @{@"name": @"陶喆", @"subroles": @[@"composer", @"lyricist"]},
             @{@"name": @"娃娃", @"subroles": @[@"lyricist"]}]}]})
         isEqual:(@[@"陶喆", @"娃娃"])]);
+    CHECK([SGLyricsWritersFromSpotifyCredits(@{@"roleCredits": @[
+        @{@"roleTitle": @"Lyricists", @"artists": @[
+            @{@"name": @"Composer Only", @"subroles": @[@"composer"]},
+            @{@"name": @"Alice", @"subroles": @[@"lyricist"]}]}]})
+        isEqual:@[@"Alice"]]);
     CHECK(!SGLyricsWritersFromSpotifyCredits(@{@"roleCredits": @[@{@"roleTitle": @"Performers", @"artists": @[@{@"name": @"Singer"}]}]}).count);
     CHECK(!SGLyricsWritersFromSpotifyCredits(@{@"roleCredits": @[@{@"artists": @[@{@"name": @"No Role"}]}]}).count);
     SGLyricsResult *plusWriters = SGLyricsPlusResult(@{@"type": @"Line", @"metadata": @{@"lyricists": @[@"A", @"B"]},
         @"lyrics": @[@{@"time": @0, @"duration": @1, @"text": @"x"}]});
     CHECK([plusWriters.lyricists isEqual:(@[@"A", @"B"])]);
+    SGLyricsResult *plusSingular = SGLyricsPlusResult(@{@"type": @"Line", @"metadata": @{@"lyricists": @[], @"lyricist": @"Alice"},
+        @"lyrics": @[@{@"time": @0, @"duration": @1, @"text": @"x"}]});
+    CHECK([plusSingular.lyricists isEqual:@[@"Alice"]]);
 
     // Resolution order: Spotify's own credits outrank a name the lyrics sheet carried, and AI is only
     // asked when neither source named anyone. Every answer is kept for the track and its source.

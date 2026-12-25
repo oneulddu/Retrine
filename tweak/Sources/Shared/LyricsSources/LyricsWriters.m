@@ -119,10 +119,10 @@ static void sgAfterSpotify(NSString *track) {
     entry.spotifyDone = YES;
     if (entry.names.count || entry.aiDone) return;
     if (!SGLyricsAIAvailable().count) return;
-    id kept = SGLyricsKeptAnswer(track);
-    if ([kept isKindOfClass:SGLyricsResult.class] && ((SGLyricsResult *)kept).provisional) {
+    if (!SGLyricsLookupSettled(track)) {
         // A first sheet can be published while finer lyrics sources are still running. Do not
-        // guess with AI before that walk has had its chance to name the lyricists.
+        // guess with AI before that walk has had its chance to name the lyricists. This asks the
+        // walk itself, because the displayed sheet can stay provisional after a deferred answer.
         entry.aiDeferred = YES;
         return;
     }
@@ -173,8 +173,7 @@ void SGLyricsWritersLyricsSettled(NSString *trackID) {
     }
     SGLyricsWriterEntry *entry = sgWriterEntries[trackID];
     if (!entry || !entry.aiDeferred || entry.names.count) return;
-    id kept = SGLyricsKeptAnswer(trackID);
-    if ([kept isKindOfClass:SGLyricsResult.class] && ((SGLyricsResult *)kept).provisional) return;
+    if (!SGLyricsLookupSettled(trackID)) return;
     entry.aiDeferred = NO;
     sgAfterSpotify(trackID);
 }

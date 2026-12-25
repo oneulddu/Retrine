@@ -19,6 +19,8 @@ NSArray<NSString *> *SGLyricsWritersFromLines(NSArray *lines);
 // Spotify's track-credits-view reply. Only roles or artist subroles naming the lyricist count;
 // the broad "Writers" group also holds composers, so it is filtered per artist by its subroles.
 NSArray<NSString *> *SGLyricsWritersFromSpotifyCredits(id root);
+// Normalized lyricist names from a provider metadata object: a non-empty plural list, then singular.
+NSArray<NSString *> *SGLyricsWritersFromMetadata(id metadata);
 
 // Main queue. The names resolved for a track, in the order they should be shown; nil until then.
 NSArray<NSString *> *SGLyricsWritersFor(NSString *trackID);
@@ -28,7 +30,7 @@ void SGLyricsNoteWriters(NSString *trackID, NSArray<NSString *> *names);
 // Main queue. Asks Spotify's track credits once, then falls back to names noted from the lyrics
 // sheet, then (only when an AI service is configured) asks AI for the lyricists. Idempotent per track.
 void SGLyricsRequestWriters(NSString *trackID);
-// Main queue. A kept lyrics answer changed; lets a deferred AI lookup run once the lyrics walk settles.
+// Main queue. A lyrics lookup finished; lets a deferred AI fallback run only once the walk has settled.
 void SGLyricsWritersLyricsSettled(NSString *trackID);
 
 // Main queue, object is the track ID, after the names shown for it changed.

@@ -51,6 +51,13 @@ NSArray<NSString *> *SGLyricsWriterNames(id value) {
     return names.array;
 }
 
+NSArray<NSString *> *SGLyricsWritersFromMetadata(id metadata) {
+    if (![metadata isKindOfClass:NSDictionary.class]) return @[];
+    NSArray<NSString *> *names = SGLyricsWriterNames(SGLyricsField(metadata, @"lyricists"));
+    if (!names.count) names = SGLyricsWriterNames(SGLyricsField(metadata, @"lyricist"));
+    return names;
+}
+
 NSString *SGLyricsWritersJoined(NSArray<NSString *> *names, NSString *language) {
     names = SGLyricsWriterNamesExact(names);
     if (!names.count) return nil;
@@ -92,6 +99,12 @@ NSArray<NSString *> *SGLyricsWritersFromLRC(NSString *lrc) {
             }
         }
     }
+    if (!names.count) {
+        // LRC files can put a timestamp-less credit before the first stamped lyric; linesFromLRC
+        // discards that row, so read the raw rows here before anything else loses it.
+        NSArray<NSString *> *rows = [lrc componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet];
+        return SGLyricsWritersFromLines(SGKaraokeStaticLines(rows));
+    }
     return names.array;
 }
 
@@ -124,23 +137,35 @@ static NSRegularExpression *sgCreditBreak(void) {
         // "作词: A 作曲: B" is one credit row on some Chinese lyric sheets; the lyricist ends
         // where the next role label begins.
         breakRow = [NSRegularExpression regularExpressionWithPattern:
-            @"[\\s/／（(,，、;；]+(?:作曲|編曲|编曲|作詞作曲|作词作曲|詞曲作者|词曲作者|詞曲|词曲|作詞人|作词人|词作者|詞作者|填词人|填詞人|填词|填詞|词作家|詞作家|作詞家|作词家|作詞者|作词者|作詞|作词|lyrics?\\s*(?:by)?|(?:words|lyrics)\\s*(?:and|&)\\s*music(?:\\s+by)?|music\\s*(?:and|&)\\s*(?:lyrics|words)(?:\\s+by)?|music(?:\\s+by)?|written\\s+by|composers?|composed\\s+by|producers?|produced\\s+by|arrangers?|arranged\\s+by|작사|작곡)\\s*[:：]"
+            @"[\\s/／（(,，、;；]+(?:作曲|編曲|编曲|作詞作曲|作词作曲|詞曲作者|词曲作者|詞曲|词曲|作詞人|作词人|词作者|詞作者|填词人|填詞人|填词|填詞|词作家|詞作家|作詞家|作词家|作詞者|作词者|作詞|作词|lyrics?\\s*(?:by)?|lyricists?|words\\s+by|(?:words|lyrics)\\s*(?:and|&)\\s*music(?:\\s+by)?|music\\s*(?:and|&)\\s*(?:lyrics|words)(?:\\s+by)?|music(?:\\s+by)?|written\\s+by|composers?|composed\\s+by|producers?|produced\\s+by|arrangers?|arranged\\s+by|작사|작곡)\\s*[:：]"
             options:NSRegularExpressionCaseInsensitive error:nil];
     });
     return breakRow;
 }
 
-static NSRegularExpression *sgInlineCreditRows(void) {
-    static NSRegularExpression *rows;
+static NSRegularExpression *sgLyricistLabels(void) {
+    static NSRegularExpression *labels;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        // A row can put another role first: "作曲: B 作词: A". Find the lyricist label after
-        // a separator as well as at the start of a row.
-        rows = [NSRegularExpression regularExpressionWithPattern:
-            @"(?:^|[\\s/／（(,，、;；])(?:lyrics(?:\\s+by)?|lyricists?|words\\s+by|(?:words|lyrics)\\s*(?:and|&)\\s*music(?:\\s+by)?|music\\s*(?:and|&)\\s*(?:lyrics|words)(?:\\s+by)?|作词作曲|作詞作曲|词曲作者|詞曲作者|词曲|詞曲|作词人|作詞人|词作者|詞作者|填词人|填詞人|填词|填詞|词作家|詞作家|作词家|作詞家|作词者|作詞者|作词|作詞|詞|词|작사)\\s*[:：]\\s*(.+)$"
+        // The label can occur more than once in one row ("作词: Alice / 作词: Bob").
+        labels = [NSRegularExpression regularExpressionWithPattern:
+            @"(?:^|[\\s/／（(,，、;；])(?:lyrics(?:\\s+by)?|lyricists?|words\\s+by|(?:words|lyrics)\\s*(?:and|&)\\s*music(?:\\s+by)?|music\\s*(?:and|&)\\s*(?:lyrics|words)(?:\\s+by)?|作词作曲|作詞作曲|词曲作者|詞曲作者|词曲|詞曲|作词人|作詞人|词作者|詞作者|填词人|填詞人|填词|填詞|词作家|詞作家|作词家|作詞家|作词者|作詞者|作词|作詞|詞|词|작사)\\s*[:：]"
             options:NSRegularExpressionCaseInsensitive error:nil];
     });
-    return rows;
+    return labels;
+}
+
+static void sgAddLyricistsInRow(NSMutableOrderedSet<NSString *> *names, NSString *text) {
+    for (NSTextCheckingResult *label in [sgLyricistLabels() matchesInString:text options:0 range:NSMakeRange(0, text.length)]) {
+        if (names.count >= kSGMaxWriters) break;
+        NSString *value = [text substringFromIndex:NSMaxRange(label.range)];
+        NSRange next = [sgCreditBreak() rangeOfFirstMatchInString:value options:0 range:NSMakeRange(0, value.length)];
+        if (next.location != NSNotFound) value = [value substringToIndex:next.location];
+        for (NSString *name in SGLyricsWriterNames(value)) {
+            if (names.count >= kSGMaxWriters) break;
+            [names addObject:name];
+        }
+    }
 }
 
 NSArray<NSString *> *SGLyricsWritersFromLines(NSArray *lines) {
@@ -154,33 +179,23 @@ NSArray<NSString *> *SGLyricsWritersFromLines(NSArray *lines) {
         text = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (!text.length) continue;
         // A credit row can be wrapped in brackets by some LRC producers.
-        if ((text.length > 2) && (([text hasPrefix:@"["] && [text hasSuffix:@"]"]) || ([text hasPrefix:@"【"] && [text hasSuffix:@"】"])))
-            text = [[text substringWithRange:NSMakeRange(1, text.length - 2)] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-        NSTextCheckingResult *match = [sgCreditRows() firstMatchInString:text options:0 range:NSMakeRange(0, text.length)];
-        if (match) {
-            NSString *value = [text substringWithRange:[match rangeAtIndex:1]];
-            NSRange next = [sgCreditBreak() rangeOfFirstMatchInString:value options:0 range:NSMakeRange(0, value.length)];
-            if (next.location != NSNotFound) value = [value substringToIndex:next.location];
-            for (NSString *name in SGLyricsWriterNames(value)) {
-                if (names.count >= kSGMaxWriters) break;
-                [names addObject:name];
-            }
-            continue;
+        if ((text.length > 2) && (([text hasPrefix:@"["] && [text hasSuffix:@"]"]) || ([text hasPrefix:@"【"] && [text hasSuffix:@"】"]))) {
+            NSString *inner = [[text substringWithRange:NSMakeRange(1, text.length - 2)]
+                stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+            // Identifier tags ([ar:Singer], [length:…], [offset:…]) are not lyric rows. Do not
+            // stop before a later credit row, but keep a bracketed lyricist credit.
+            BOOL credit = [sgCreditRows() firstMatchInString:inner options:0 range:NSMakeRange(0, inner.length)] != nil;
+            if (!credit && [inner rangeOfString:@"^\\s*[A-Za-z][A-Za-z0-9_-]*\\s*[:：]" options:NSRegularExpressionSearch].location != NSNotFound)
+                continue;
+            text = inner;
         }
-        // A composer, producer or arranger row may come before the lyricist row; it is not ours
-        // to show, but it must not stop the rows after it from being read.
-        if ([sgOtherCreditRows() firstMatchInString:text options:0 range:NSMakeRange(0, text.length)]) {
-            NSTextCheckingResult *inlineMatch = [sgInlineCreditRows() firstMatchInString:text options:0
-                range:NSMakeRange(0, text.length)];
-            if (inlineMatch) {
-                NSString *value = [text substringWithRange:[inlineMatch rangeAtIndex:1]];
-                NSRange next = [sgCreditBreak() rangeOfFirstMatchInString:value options:0 range:NSMakeRange(0, value.length)];
-                if (next.location != NSNotFound) value = [value substringToIndex:next.location];
-                for (NSString *name in SGLyricsWriterNames(value)) {
-                    if (names.count >= kSGMaxWriters) break;
-                    [names addObject:name];
-                }
-            }
+        BOOL lyricRow = [sgCreditRows() firstMatchInString:text options:0 range:NSMakeRange(0, text.length)] != nil;
+        BOOL otherRow = !lyricRow &&
+            [sgOtherCreditRows() firstMatchInString:text options:0 range:NSMakeRange(0, text.length)] != nil;
+        if (lyricRow || otherRow) {
+            // A composer or producer row may come before the lyricist row: skip its value but
+            // keep walking to every lyricist label in the same row.
+            sgAddLyricistsInRow(names, text);
             continue;
         }
         if ([text rangeOfCharacterFromSet:NSCharacterSet.letterCharacterSet].location != NSNotFound) break;
@@ -235,10 +250,16 @@ NSArray<NSString *> *SGLyricsWritersFromSpotifyCredits(id root) {
             id artists = role[@"artists"];
             for (id artist in [artists isKindOfClass:NSArray.class] ? (NSArray *)artists : @[]) {
                 BOOL writer = roleIsLyricist;
-                if (!writer && [artist isKindOfClass:NSDictionary.class]) {
+                if ([artist isKindOfClass:NSDictionary.class]) {
                     id subroles = artist[@"subroles"];
-                    for (id subrole in [subroles isKindOfClass:NSArray.class] ? (NSArray *)subroles : @[]) {
-                        if (sgNamesLyricist(subrole)) { writer = YES; break; }
+                    NSArray *roles = [subroles isKindOfClass:NSArray.class] ? (NSArray *)subroles : nil;
+                    if (roles.count) {
+                        // Explicit fine-grained roles decide even when the group title says
+                        // "Lyricists": a composer in that group is still only a composer.
+                        writer = NO;
+                        for (id subrole in roles) {
+                            if (sgNamesLyricist(subrole)) { writer = YES; break; }
+                        }
                     }
                 }
                 if (!writer) continue;

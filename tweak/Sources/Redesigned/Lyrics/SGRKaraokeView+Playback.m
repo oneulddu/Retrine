@@ -308,13 +308,11 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
                 durationMs = (NSInteger)llround(state.duration * 1000);
         }
         // Keep the raw track duration: the lyrics Delay can change after this pass, and the
-        // endpoint is compared in the Delay-adjusted lyrics clock when it is needed.
-        if (durationMs > 0 && durationMs - SGKaraokeDelayMs() > lastWordedStart) {
-            lastSungEnd = durationMs;
-            lastSungEndUsesTrackEnd = YES;
-        } else {
-            lastSungEnd = 0;
-        }
+        // endpoint is compared in the Delay-adjusted lyrics clock when it is needed. Leave the
+        // flag set when the length is still unknown, so the helper can resolve it from a later
+        // player state report.
+        lastSungEndUsesTrackEnd = YES;
+        lastSungEnd = durationMs > 0 ? durationMs : 0;
     }
     _lastSungEnd = lastSungEnd;
     _lastSungEndStart = lastWordedStart;
@@ -344,9 +342,21 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
     [self queueAutomaticTranslation];
 }
 
+static SPTPlayerState *lyricsPlayerState(void);
+
 - (NSInteger)writersFocusEnd {
     if (!_lastSungEndUsesTrackEnd) return _lastSungEnd;
-    NSInteger end = _lastSungEnd - SGKaraokeDelayMs();
+    NSInteger durationMs = _lastSungEnd;
+    if (durationMs <= 0) {
+        if (_sample) durationMs = (NSInteger)llround(_sampleLength);
+        else {
+            SPTPlayerState *state = lyricsPlayerState();
+            if ([state respondsToSelector:@selector(duration)] && state.duration > 0)
+                durationMs = (NSInteger)llround(state.duration * 1000);
+        }
+    }
+    if (durationMs <= 0) return 0;
+    NSInteger end = durationMs - SGKaraokeDelayMs();
     return end > _lastSungEndStart ? end : 0;
 }
 

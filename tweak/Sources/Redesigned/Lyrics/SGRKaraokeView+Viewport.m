@@ -585,6 +585,7 @@ static NSString *writerCreditText(NSArray<NSString *> *names) {
     }
     [self placeCreditWithBudget:0];
     [self updateScrollExtent];
+    if (writersEnd > [self clockMs]) [self resumeFrames];
 }
 
 - (void)refreshWritersForTrack:(NSString *)track {

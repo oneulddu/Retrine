@@ -2133,7 +2133,7 @@
 "settings.lyrics.card.share.label" = "Поделиться карточкой со строками";
 "settings.lyrics.card.title" = "Карточка с текстом";
 "settings.lyrics.credit.from" = "Текст: %@";
-"settings.lyrics.written_by" = "Авторы: %@";
+"settings.lyrics.written_by" = "Слова: %@";
 "settings.lyrics.delay.format" = "%ld мс";
 "settings.lyrics.delay.title" = "Задержка";
 "settings.lyrics.display.header" = "Отображение";
