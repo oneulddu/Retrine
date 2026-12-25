@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.0.5-beta.4](https://github.com/oneulddu/Retrine/compare/v1.0.5-beta.3...v1.0.5-beta.4) (2026-12-25)
+
+
+### Fixes
+
+* Retrine DJ 취향 학습과 선곡·요청·재생 흐름 개선 ([9eab12f](https://github.com/oneulddu/Retrine/commit/9eab12f1a907ec37e4da5bd0e12c5c887bec3833))
+* 가사·번역 저장과 잠금 화면의 곡 전환 개선 ([053d606](https://github.com/oneulddu/Retrine/commit/053d6062aaa039c30e592ea0ab97a669a77799c9))
+* 동명이인 인기곡 중복 시 아티스트 애니메이션 아트워크 매칭 개선 ([#362](https://github.com/oneulddu/Retrine/issues/362)) ([53eb0f8](https://github.com/oneulddu/Retrine/commit/53eb0f8752628f07ad2ac4b601b46728617b2d47))
+* 리디자인 미니 플레이어 유리 음영의 직사각형 모서리 노출 수정 ([#361](https://github.com/oneulddu/Retrine/issues/361)) ([16fabb8](https://github.com/oneulddu/Retrine/commit/16fabb840af7080fe68daa84235b1c740335a5a1))
+* 리디자인 페이지와 탭 바의 탐색·접근성 및 커버 표시 개선 ([7698078](https://github.com/oneulddu/Retrine/commit/769807868482bd99a412e05d4c2e37cad500ff6e))
+* 사용자 글꼴 사용 시 깊은 물 플레이어 스타일 크래시 수정 ([#363](https://github.com/oneulddu/Retrine/issues/363)) ([7afd37c](https://github.com/oneulddu/Retrine/commit/7afd37c7ea1341ac165638dba64ff82a2b3bbb96))
+* 사용자 인증서로 Retrine 앱 내 업데이트 지원 ([a9e847b](https://github.com/oneulddu/Retrine/commit/a9e847b12424d041d83b70e6945527f0584f7efa))
+* 설정 표시 방식과 글꼴 미리보기, 미니 플레이어 및 Pixie 화면 개선 ([68cc18d](https://github.com/oneulddu/Retrine/commit/68cc18dc9306f7de4eb30cdbaee2619cc8203fe6))
+* 오디오와 노래방 재생 보정 및 청취 통계 개선 ([f7732a9](https://github.com/oneulddu/Retrine/commit/f7732a9c642209c9d1f9a89a9b5f1492cd765407))
+* 진단 드라이버의 UIWindow 프레임과 표시 판정 수정 ([#360](https://github.com/oneulddu/Retrine/issues/360)) ([2d266e5](https://github.com/oneulddu/Retrine/commit/2d266e5de055296d79fe8175b35ce83cc298c692))
+* 플레이어 실시간 꾸미기와 가로 화면·미니 플레이어 개선 ([4f92cf3](https://github.com/oneulddu/Retrine/commit/4f92cf30a52cde5168acb821a63f193544b6b040))
+* 하네스 영수증 캐시에서 불필요한 재실행 원인 제거 ([f9eff61](https://github.com/oneulddu/Retrine/commit/f9eff6185e54bb9d4884e927c4fcb5bb85e28886))
+* 홈 갱신과 재시작 안정성 및 셰이더 팩 가져오기 개선 ([93157bc](https://github.com/oneulddu/Retrine/commit/93157bc395db2a5b614191f045f5ff00a2c22f02))
+
+
+### Performance
+
+* 배경 중첩 탐색·아티스트 선제가공·좋아요 반복 순회 완화 ([#338](https://github.com/oneulddu/Retrine/issues/338)) ([b5fb0c4](https://github.com/oneulddu/Retrine/commit/b5fb0c4d3a3b54ae014c102efd0db856f8563bd3))
+
 ## [1.0.5-beta.3](https://github.com/oneulddu/Retrine/compare/v1.0.5-beta.2...v1.0.5-beta.3) (2026-12-25)
 
 
