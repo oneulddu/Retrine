@@ -11,6 +11,7 @@ NSNotificationName const SGLyricsWritersDidChangeNotification = @"spotifyglass.l
 // lyrics TTML songwriters were read as the lyricist footer.
 static NSString *const kSGWritersDefaultsKey = @"spotifyglass.lyrics.lyricists.v3";
 static const NSUInteger kSGMaxSavedWriters = 512;
+static const NSUInteger kSGMaxWriterAIRetries = 2;
 
 #pragma mark - the resolved names
 
@@ -25,6 +26,7 @@ static NSInteger sgSourceRank(NSString *source) {
 @property (nonatomic, copy) NSArray<NSString *> *names;
 @property (nonatomic, copy) NSString *source;
 @property (nonatomic) BOOL requested, spotifyDone, aiDone, aiDeferred;
+@property (nonatomic) NSUInteger aiRetries;
 @end
 
 @implementation SGLyricsWriterEntry
@@ -118,7 +120,7 @@ static void sgAfterSpotify(NSString *track) {
     SGLyricsWriterEntry *entry = sgWriterEntry(track);
     entry.spotifyDone = YES;
     if (entry.names.count || entry.aiDone) return;
-    if (!SGLyricsAIAvailable().count) return;
+    if (!SGLyricsAIAvailable().count || !SGLyricsAIWritersAllowed()) return;
     if (!SGLyricsLookupSettled(track)) {
         // A first sheet can be published while finer lyrics sources are still running. Do not
         // guess with AI before that walk has had its chance to name the lyricists. This asks the
@@ -132,8 +134,18 @@ static void sgAfterSpotify(NSString *track) {
     if (!title.length || !artist.length) return;
     entry.aiDone = YES;
     SGLyricsAIIdentifySongwriters(track, title, artist, album, ^(NSArray<NSString *> *names, NSString *error) {
-        if (names.count) sgApplyWriters(track, names, @"ai");
-        else if (error.length) SGLog(@"lyrics writers: AI found none for %@", track);
+        if (names.count) {
+            sgApplyWriters(track, names, @"ai");
+        } else {
+            if (error.length) SGLog(@"lyrics writers: AI found none for %@", track);
+            // A failed AI request may be retried when the track is visited again, but only a
+            // bounded number of times in this session. Keep requested set so a revisit retries
+            // only AI, without repeating the successful/empty Spotify lookup.
+            if (entry.aiRetries < kSGMaxWriterAIRetries) {
+                entry.aiRetries++;
+                entry.aiDone = NO;
+            }
+        }
     });
 }
 
@@ -178,6 +190,35 @@ void SGLyricsWritersLyricsSettled(NSString *trackID) {
     sgAfterSpotify(trackID);
 }
 
+void SGLyricsForgetLyricWriters(NSString *trackID) {
+    if (!trackID.length) return;
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ SGLyricsForgetLyricWriters(trackID); });
+        return;
+    }
+    SGLyricsWriterEntry *entry = sgWriterEntries[trackID];
+    if (!sgSavedWriters) sgLoadSavedWriters();
+    if (!entry) {
+        NSDictionary *saved = sgSavedWriters[trackID];
+        if ([saved[@"source"] isEqualToString:@"lyrics"]) {
+            [sgSavedWriters removeObjectForKey:trackID];
+            sgSaveWriters();
+        }
+        return;
+    }
+    if (![entry.source isEqualToString:@"lyrics"]) return;
+    entry.names = nil;
+    entry.source = nil;
+    entry.requested = NO;
+    entry.spotifyDone = NO;
+    entry.aiDone = NO;
+    entry.aiDeferred = YES;
+    entry.aiRetries = 0;
+    [sgSavedWriters removeObjectForKey:trackID];
+    sgSaveWriters();
+    [NSNotificationCenter.defaultCenter postNotificationName:SGLyricsWritersDidChangeNotification object:trackID];
+}
+
 void SGLyricsRequestWriters(NSString *trackID) {
     if (!trackID.length) return;
     if (!NSThread.isMainThread) {
@@ -185,7 +226,11 @@ void SGLyricsRequestWriters(NSString *trackID) {
         return;
     }
     SGLyricsWriterEntry *entry = sgWriterEntry(trackID);
-    if (entry.requested) return;
+    if (entry.requested) {
+        if (SGLyricsAIAvailable().count && entry.spotifyDone && !entry.aiDone &&
+            !entry.aiDeferred && !entry.names.count) sgAfterSpotify(trackID);
+        return;
+    }
     entry.requested = YES;
     if ([entry.source isEqualToString:@"spotify"]) return;
     if (SGLyricsIsSpotifyTrackID(trackID)) sgFetchSpotifyWriters(trackID, 0);

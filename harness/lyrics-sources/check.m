@@ -69,6 +69,7 @@ SGLyricsQuery *SGLyricsQueryFor(NSString *trackID) {
     return query;
 }
 NSArray<NSNumber *> *SGLyricsAIAvailable(void) { return sg_writerAI ? @[@0] : @[]; }
+BOOL SGLyricsAIWritersAllowed(void) { return YES; }
 void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString *artist, NSString *album,
                                    void (^done)(NSArray<NSString *> *writers, NSString *error)) {
     if (done) done(sg_writerAI, nil);
@@ -823,6 +824,10 @@ static void checkNewSources(void) {
         isEqual:(@[@"Alice", @"Bob"])]);
     CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"[ar:Singer]", @"Lyrics by: Alice", @"Hello"]))
         isEqual:@[@"Alice"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"[Music: Bob / Lyrics: Alice]", @"Hello"]))
+        isEqual:@[@"Alice"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"词: Alice / 词: Bob", @"Hello"]))
+        isEqual:(@[@"Alice", @"Bob"])]);
     CHECK([SGLyricsWritersFromLRC(@"Lyrics by: Alice\n[00:01]Hello") isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWritersFromMetadata(@{@"lyricists": @[], @"lyricist": @"Alice"}) isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Written by: Composer Only",
@@ -891,6 +896,11 @@ static void checkNewSources(void) {
     CHECK([savedWriters[spotifyTrack][@"source"] isEqual:@"spotify"] &&
           [savedWriters[fallbackTrack][@"source"] isEqual:@"lyrics"] &&
           [savedWriters[aiTrack][@"source"] isEqual:@"ai"]);
+    NSString *importedWriterTrack = @"0000000000000000000004";
+    SGLyricsNoteWriters(importedWriterTrack, @[@"Imported Writer"]);
+    CHECK([SGLyricsWritersFor(importedWriterTrack) isEqual:@[@"Imported Writer"]]);
+    SGLyricsForgetLyricWriters(importedWriterTrack);
+    CHECK(!SGLyricsWritersFor(importedWriterTrack));
     sg_writerAI = nil;
     sg_writerSpotifyReply = nil;
 

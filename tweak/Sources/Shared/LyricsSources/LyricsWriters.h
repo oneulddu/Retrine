@@ -32,6 +32,8 @@ void SGLyricsNoteWriters(NSString *trackID, NSArray<NSString *> *names);
 void SGLyricsRequestWriters(NSString *trackID);
 // Main queue. A lyrics lookup finished; lets a deferred AI fallback run only once the walk has settled.
 void SGLyricsWritersLyricsSettled(NSString *trackID);
+// Main queue. Imported lyrics changed: discard names learned from that sheet, not Spotify or AI.
+void SGLyricsForgetLyricWriters(NSString *trackID);
 
 // Main queue, object is the track ID, after the names shown for it changed.
 extern NSNotificationName const SGLyricsWritersDidChangeNotification;

@@ -989,10 +989,17 @@ void SGLyricsAINotes(SGLyricsAI service, NSString *trackID, NSArray<SGKaraokeLin
     job(service, trackID, lines, @"notes", languageTag, 0, done);
 }
 
+BOOL SGLyricsAIWritersAllowed(void) {
+    // The second key is SGRKeyLyricsAutoTranslation; this shared gate cannot import the UI layer.
+    return SGFlag(SGKeyLyricsTranslateTitles, NO) ||
+        SGFlag(@"spotifyglass.redesign.lyrics.autoTranslation", NO);
+}
+
 void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString *artist, NSString *album,
                                    void (^done)(NSArray<NSString *> *, NSString *)) {
     (void)trackID;
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (!SGLyricsAIWritersAllowed()) { done(nil, nil); return; }
         NSArray<NSNumber *> *services = SGLyricsAIAvailable();
         if (!services.count || ![title isKindOfClass:NSString.class] || !title.length ||
             ![artist isKindOfClass:NSString.class] || !artist.length) {

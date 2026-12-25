@@ -101,9 +101,19 @@ NSArray<NSString *> *SGLyricsWritersFromLRC(NSString *lrc) {
     }
     if (!names.count) {
         // LRC files can put a timestamp-less credit before the first stamped lyric; linesFromLRC
-        // discards that row, so read the raw rows here before anything else loses it.
+        // discards that row, so read the raw rows here before anything else loses it. Only the
+        // leading untimed rows can name a lyricist (a stamped lyric would stop the row parser);
+        // keep the conversion to those rows so a long LRC does not allocate every line.
         NSArray<NSString *> *rows = [lrc componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet];
-        return SGLyricsWritersFromLines(SGKaraokeStaticLines(rows));
+        NSMutableArray<NSString *> *leading = [NSMutableArray array];
+        NSRegularExpression *stamp = SGLyricsLRCStamp();
+        for (NSString *raw in rows) {
+            NSString *row = [raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+            if ([row hasPrefix:@"\ufeff"]) row = [row substringFromIndex:1];
+            if ([stamp firstMatchInString:row options:0 range:NSMakeRange(0, row.length)]) break;
+            [leading addObject:raw];
+        }
+        return SGLyricsWritersFromLines(SGKaraokeStaticLines(leading));
     }
     return names.array;
 }
@@ -137,7 +147,7 @@ static NSRegularExpression *sgCreditBreak(void) {
         // "作词: A 作曲: B" is one credit row on some Chinese lyric sheets; the lyricist ends
         // where the next role label begins.
         breakRow = [NSRegularExpression regularExpressionWithPattern:
-            @"[\\s/／（(,，、;；]+(?:作曲|編曲|编曲|作詞作曲|作词作曲|詞曲作者|词曲作者|詞曲|词曲|作詞人|作词人|词作者|詞作者|填词人|填詞人|填词|填詞|词作家|詞作家|作詞家|作词家|作詞者|作词者|作詞|作词|lyrics?\\s*(?:by)?|lyricists?|words\\s+by|(?:words|lyrics)\\s*(?:and|&)\\s*music(?:\\s+by)?|music\\s*(?:and|&)\\s*(?:lyrics|words)(?:\\s+by)?|music(?:\\s+by)?|written\\s+by|composers?|composed\\s+by|producers?|produced\\s+by|arrangers?|arranged\\s+by|작사|작곡)\\s*[:：]"
+            @"[\\s/／（(,，、;；]+(?:作曲|編曲|编曲|作詞作曲|作词作曲|詞曲作者|词曲作者|詞曲|词曲|作詞人|作词人|词作者|詞作者|填词人|填詞人|填词|填詞|词作家|詞作家|作詞家|作词家|作詞者|作词者|作詞|作词|詞|词|lyrics?\\s*(?:by)?|lyricists?|words\\s+by|(?:words|lyrics)\\s*(?:and|&)\\s*music(?:\\s+by)?|music\\s*(?:and|&)\\s*(?:lyrics|words)(?:\\s+by)?|music(?:\\s+by)?|written\\s+by|composers?|composed\\s+by|producers?|produced\\s+by|arrangers?|arranged\\s+by|작사|작곡)\\s*[:：]"
             options:NSRegularExpressionCaseInsensitive error:nil];
     });
     return breakRow;
@@ -184,7 +194,9 @@ NSArray<NSString *> *SGLyricsWritersFromLines(NSArray *lines) {
                 stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
             // Identifier tags ([ar:Singer], [length:…], [offset:…]) are not lyric rows. Do not
             // stop before a later credit row, but keep a bracketed lyricist credit.
-            BOOL credit = [sgCreditRows() firstMatchInString:inner options:0 range:NSMakeRange(0, inner.length)] != nil;
+            NSRange innerRange = NSMakeRange(0, inner.length);
+            BOOL credit = [sgCreditRows() firstMatchInString:inner options:0 range:innerRange] != nil ||
+                [sgOtherCreditRows() firstMatchInString:inner options:0 range:innerRange] != nil;
             if (!credit && [inner rangeOfString:@"^\\s*[A-Za-z][A-Za-z0-9_-]*\\s*[:：]" options:NSRegularExpressionSearch].location != NSNotFound)
                 continue;
             text = inner;

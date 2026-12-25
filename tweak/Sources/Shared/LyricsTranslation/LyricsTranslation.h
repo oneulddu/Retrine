@@ -226,6 +226,9 @@ void SGLyricsAIPronounce(SGLyricsAI service, NSString *trackID, NSArray<SGKaraok
                         void (^done)(NSArray<NSString *> *spoken, NSString *error));
 void SGLyricsAINotes(SGLyricsAI service, NSString *trackID, NSArray<SGKaraokeLine *> *lines, NSString *languageTag,
                     void (^done)(NSArray<NSString *> *notes, NSString *error));
+// Whether the user opted into sending track details to the configured external AI service:
+// automatic lyric translation or song-title translation is enabled.
+BOOL SGLyricsAIWritersAllowed(void);
 // A song-level question rather than a per-line job: ask the first configured AI service for the
 // lyricists of a track the Spotify credits and the lyrics sheet did not name. Composers are left
 // out. Main queue; the completion is on main, nil when no service is configured or the answer is empty.

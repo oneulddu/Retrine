@@ -423,6 +423,7 @@ void SGLyricsForgetAnswerForImportChange(NSString *track) {
     NSArray *waiting = [pending copy];
     [pending removeAllObjects];
     SGLyricsForgetAnswer(track);
+    SGLyricsForgetLyricWriters(track);
     settle(waiting, nil, YES);
 }
 
@@ -580,6 +581,7 @@ static void publishAnswer(SGLyricsWalk *walk, BOOL settled) {
             if (!SGFlag(SGKeyLyricsOffline, YES) || !answer.karaokeLines.count ||
                 (comparison == NSOrderedAscending && !walk.renamed && !answer.picked && !reordered && !disabled)) {
                 walk.settled = YES;
+                SGLyricsWritersLyricsSettled(track);
                 return;
             }
             SGLyricsInterest *owner = pruneInterests(walk.waiting);
@@ -596,6 +598,7 @@ static void publishAnswer(SGLyricsWalk *walk, BOOL settled) {
                 NSArray *pages = walk.publishing && sg_waiting[track] == walk.waiting ? takeWaiters(track) : nil;
                 walk.publishing = NO;
                 walk.settled = YES;
+                SGLyricsWritersLyricsSettled(track);
                 if (!written || !current()) {
                     settle(pages, walk.offline, !current());
                     return;

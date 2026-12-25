@@ -17,3 +17,4 @@ void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString 
 }
 
 BOOL SGLyricsLookupSettled(NSString *trackID) { return YES; }
+BOOL SGLyricsAIWritersAllowed(void) { return YES; }
