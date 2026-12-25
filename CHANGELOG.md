@@ -24,6 +24,29 @@
 
 * 배경 중첩 탐색·아티스트 선제가공·좋아요 반복 순회 완화 ([#338](https://github.com/oneulddu/Retrine/issues/338)) ([b5fb0c4](https://github.com/oneulddu/Retrine/commit/b5fb0c4d3a3b54ae014c102efd0db856f8563bd3))
 
+<!-- en -->
+**English**
+
+### Fixes
+
+* Improved Retrine DJ preference learning and track selection, request, and playback flows ([9eab12f](https://github.com/oneulddu/Retrine/commit/9eab12f1a907ec37e4da5bd0e12c5c887bec3833))
+* Improved lyrics and translation saving, and lock screen track switching ([053d606](https://github.com/oneulddu/Retrine/commit/053d6062aaa039c30e592ea0ab97a669a77799c9))
+* Improved artist animated artwork matching when top songs overlap for artists with the same name ([#362](https://github.com/oneulddu/Retrine/issues/362)) ([53eb0f8](https://github.com/oneulddu/Retrine/commit/53eb0f8752628f07ad2ac4b601b46728617b2d47))
+* Fixed visible rectangular corners on the redesigned mini-player glass shadow ([#361](https://github.com/oneulddu/Retrine/issues/361)) ([16fabb8](https://github.com/oneulddu/Retrine/commit/16fabb840af7080fe68daa84235b1c740335a5a1))
+* Improved navigation, accessibility, and cover display on redesigned pages and the tab bar ([7698078](https://github.com/oneulddu/Retrine/commit/769807868482bd99a412e05d4c2e37cad500ff6e))
+* Fixed a crash in the Deep Water player style when using custom fonts ([#363](https://github.com/oneulddu/Retrine/issues/363)) ([7afd37c](https://github.com/oneulddu/Retrine/commit/7afd37c7ea1341ac165638dba64ff82a2b3bbb96))
+* Support Retrine in-app updates using user certificates ([a9e847b](https://github.com/oneulddu/Retrine/commit/a9e847b12424d041d83b70e6945527f0584f7efa))
+* Improved settings display, font preview, mini player, and Pixie screen ([68cc18d](https://github.com/oneulddu/Retrine/commit/68cc18dc9306f7de4eb30cdbaee2619cc8203fe6))
+* Audio and karaoke playback adjustments and improved listening statistics ([f7732a9](https://github.com/oneulddu/Retrine/commit/f7732a9c642209c9d1f9a89a9b5f1492cd765407))
+* Fixed UIWindow frame and visibility determination in the diagnostic driver. ([#360](https://github.com/oneulddu/Retrine/issues/360)) ([2d266e5](https://github.com/oneulddu/Retrine/commit/2d266e5de055296d79fe8175b35ce83cc298c692))
+* Real-time player customization, and landscape mode and mini-player improvements ([4f92cf3](https://github.com/oneulddu/Retrine/commit/4f92cf30a52cde5168acb821a63f193544b6b040))
+* Removed causes of unnecessary re-executions in the harness receipt cache ([f9eff61](https://github.com/oneulddu/Retrine/commit/f9eff6185e54bb9d4884e927c4fcb5bb85e28886))
+* Improved home refresh, restart stability, and shader pack importing ([93157bc](https://github.com/oneulddu/Retrine/commit/93157bc395db2a5b614191f045f5ff00a2c22f02))
+
+### Performance
+
+* Optimized background overlapping search, artist pre-processing, and reduced repetitive like traversals. ([#338](https://github.com/oneulddu/Retrine/issues/338)) ([b5fb0c4](https://github.com/oneulddu/Retrine/commit/b5fb0c4d3a3b54ae014c102efd0db856f8563bd3))
+
 ## [1.0.5-beta.3](https://github.com/oneulddu/Retrine/compare/v1.0.5-beta.2...v1.0.5-beta.3) (2026-12-25)
 
 
