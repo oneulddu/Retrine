@@ -30,6 +30,36 @@
 * 플레이어 입체 곡 전환과 드래그 모핑 고도화 ([008186b](https://github.com/oneulddu/Retrine/commit/008186b8cb71703dff6e857d5778d1d62c6e2950))
 * 플레이어 진입 시 행 밖 제목 오프셋으로 제목이 사라지던 문제 수정 ([#356](https://github.com/oneulddu/Retrine/issues/356)) ([de31c04](https://github.com/oneulddu/Retrine/commit/de31c046057859da3c8fe627c67e2f465d7d8423))
 
+<!-- en -->
+**English**
+
+### Fixes
+
+* Clarified animated CD cover description and added status logs ([65315e7](https://github.com/oneulddu/Retrine/commit/65315e7bd23b6922720078d89e6220e27fac4b77))
+* Fixed touch area and saved state for landscape player shader ([84f82a0](https://github.com/oneulddu/Retrine/commit/84f82a002e9b9990e5c60352b10829767bdaea8a))
+* Added landscape player, app look, player styles, and app rotation ([dcfa81f](https://github.com/oneulddu/Retrine/commit/dcfa81f461f9c70093d30f939dbcaf17761b5d3f))
+* Improved lyrics PiP and restart indicator in landscape player ([4bbaec5](https://github.com/oneulddu/Retrine/commit/4bbaec53050b27bc285809d0a9fb87024e30bef6))
+* Fixed an issue where logo effects replayed behind overlaid screens ([8a25671](https://github.com/oneulddu/Retrine/commit/8a256713b613d5d11ebca73baf0c6342b2780ef3))
+* Ported karaoke instrument volume, duet, Combined model, and stage ([1d82a31](https://github.com/oneulddu/Retrine/commit/1d82a31a66d3b8d4596448c1463e9f54992c0b5c))
+* Fixed an issue where all measured row heights were recalculated when scrolling a list ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([4b13c01](https://github.com/oneulddu/Retrine/commit/4b13c010c26e61b97187ae84fef811a191e025c3))
+* Fixed truncated stage venue names and karaoke text ([e2bac45](https://github.com/oneulddu/Retrine/commit/e2bac450d618235ab98d6567057ea6d7a927c122))
+* Ported settings screen, video PiP, and SponsorBlock submissions ([bf8f0e2](https://github.com/oneulddu/Retrine/commit/bf8f0e2c7c893a5b57c6e284d365b50b47f982d8))
+* Fixed an issue where artist logo effects failed to render on physical devices ([6e6f2b1](https://github.com/oneulddu/Retrine/commit/6e6f2b1e1e9fd3b654cf062b829efbceb678e746))
+* Added artist logo effects and header styles ([b72a5cb](https://github.com/oneulddu/Retrine/commit/b72a5cb69d0cbb236e6df23bedcb366731518d12))
+* Mitigated loading delays and unnecessary re-fetching on artist profiles and full releases. ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([38637d7](https://github.com/oneulddu/Retrine/commit/38637d7ed8303644092beabc5a5a42269c0c8707))
+* Added album CD effects and album/playlist header styles ([39d0dc9](https://github.com/oneulddu/Retrine/commit/39d0dc93134b74333f7e14946bd5136dfec06ca6))
+* Fixed freezes caused by repeated line wrap calculations in album rows. ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([3c28224](https://github.com/oneulddu/Retrine/commit/3c28224eb01c5f0c4b6e71a88a70461aef19c94f))
+* Ported design for album, podcast, likes, and search pages ([539f51e](https://github.com/oneulddu/Retrine/commit/539f51e80c6e7e9eab8d756a35379088236ff696))
+* Fixed artwork text color not restoring when using App Look and themes. ([#354](https://github.com/oneulddu/Retrine/issues/354)) ([62649f5](https://github.com/oneulddu/Retrine/commit/62649f564f6fc631bfe088a7cae36c04a1964ce2))
+* Added poster, record, and chat styles to lock screen lyrics ([30baad1](https://github.com/oneulddu/Retrine/commit/30baad130db9a37cdf226aa6d561b6fa2dddbb69))
+* Reduced artist line wrap jumping and play count delays on redesigned album tracks. ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([85db781](https://github.com/oneulddu/Retrine/commit/85db781a5ac267f1f21f7dfe04b24e2d6466d84b))
+* Expanded the touch target of the redesigned player queue button based on a 44pt glyph. ([#351](https://github.com/oneulddu/Retrine/issues/351)) ([424ee0a](https://github.com/oneulddu/Retrine/commit/424ee0a5e955bf4f8e550131cf21c0236ce66488))
+* Added multi-layer tab bar shaders and fine adjustments for lyrics. ([cb59734](https://github.com/oneulddu/Retrine/commit/cb597346db9ccd084a4a629ce9db2df713bf159b))
+* Fixed capsule corner and Liquid beads rendering in tab bar shaders. ([1100677](https://github.com/oneulddu/Retrine/commit/1100677ffaece6692588ed989034e5cb24d9e84f))
+* Fixed an issue where tab switching and navigating back were slow when using a theme ([#347](https://github.com/oneulddu/Retrine/issues/347)) ([dcef64d](https://github.com/oneulddu/Retrine/commit/dcef64dbda4c8a49594ae00581f7fbbcb8f1d0ee))
+* Enhanced player 3D track transitions and drag morphing ([008186b](https://github.com/oneulddu/Retrine/commit/008186b8cb71703dff6e857d5778d1d62c6e2950))
+* Fixed an issue where the title disappeared due to an out-of-row title offset upon entering the player. ([#356](https://github.com/oneulddu/Retrine/issues/356)) ([de31c04](https://github.com/oneulddu/Retrine/commit/de31c046057859da3c8fe627c67e2f465d7d8423))
+
 ## [1.0.5-beta.2](https://github.com/oneulddu/Retrine/compare/v1.0.5-beta.1...v1.0.5-beta.2) (2026-12-24)
 
 
