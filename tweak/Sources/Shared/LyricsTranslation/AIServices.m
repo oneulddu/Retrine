@@ -995,9 +995,18 @@ static NSInteger aiWriterServiceChoice(void) {
     return choice >= 1 && choice <= 3 ? choice : 0;
 }
 
+static BOOL aiWriterEndpointIsSecure(SGLyricsAI service) {
+    if (service != SGLyricsAIOpenAI) return YES;
+    NSString *base = [NSUserDefaults.standardUserDefaults stringForKey:SGKeyLyricsOpenAIBaseURL] ?: @"https://api.openai.com/v1";
+    return [[SGOpenAICompletionURL(base).scheme lowercaseString] isEqualToString:@"https"];
+}
+
 BOOL SGLyricsAIWritersAllowed(void) {
     NSInteger choice = aiWriterServiceChoice();
-    return choice > 0 && [SGLyricsAIAvailable() containsObject:@(choice - 1)];
+    if (choice <= 0 || ![SGLyricsAIAvailable() containsObject:@(choice - 1)]) return NO;
+    // This new purpose never sends an Authorization header over cleartext HTTP, even when the
+    // OpenAI-compatible endpoint is a local .local address allowed for manual translation.
+    return aiWriterEndpointIsSecure((SGLyricsAI)(choice - 1));
 }
 
 void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString *artist, NSString *album,

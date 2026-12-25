@@ -391,7 +391,9 @@ static SGImportedLyrics *sheetFromText(NSString *text) {
             finish(sheet);
             return sheet;
         }
-        return sheetFrom(tagless(text));
+        SGImportedLyrics *fallback = sheetFrom(tagless(text));
+        if (fallback && lyricists.count) fallback.lyricists = lyricists;
+        return fallback;
     }
     return sheetFrom(text);
 }

@@ -746,6 +746,7 @@ void SGLyricsApplyAgents(NSArray<SGKaraokeLine *> *lines, id agents) {
 }
 
 NSArray<SGKaraokeLine *> *SGTTMLRead(NSString *xml, NSArray<NSString *> **lyricists) {
+    if (lyricists) *lyricists = nil;
     const NSUInteger maxBytes = 4 * 1024 * 1024;
     if (![xml isKindOfClass:NSString.class] || !xml.length || xml.length > maxBytes ||
         [xml lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > maxBytes ||
@@ -761,6 +762,9 @@ NSArray<SGKaraokeLine *> *SGTTMLRead(NSString *xml, NSArray<NSString *> **lyrici
     parser.shouldProcessNamespaces = NO;
     parser.shouldResolveExternalEntities = NO;
     if (![parser parse] || reader.exhausted) return nil;
+    // Valid XML may carry explicit lyricist metadata even when it has no timed line the text
+    // importer can use; keep the metadata available for the tagless fallback.
+    if (lyricists) *lyricists = uniqueLyricists(reader.lyricists);
     if (!reader.lines.count) return nil;
     for (SGKaraokeLine *line in reader.lines) {
         if (line.timing != SGKaraokeTimingWords) continue;
@@ -777,7 +781,6 @@ NSArray<SGKaraokeLine *> *SGTTMLRead(NSString *xml, NSArray<NSString *> **lyrici
     addHead(reader);
     // <songwriters> is a mixed role: a writer credited only as composer would be a composer,
     // not a lyricist. Only explicit lyricist entries (or meta keyed lyricist) can be shown.
-    if (lyricists) *lyricists = uniqueLyricists(reader.lyricists);
     return reader.lines;
 }
 

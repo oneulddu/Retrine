@@ -1,7 +1,7 @@
 #import "LyricsWriters.h"
 #import "LyricsSources.h"
 
-static const NSUInteger kSGMaxWriters = 32, kSGMaxWriterLength = 160;
+static const NSUInteger kSGMaxWriters = 32, kSGMaxWriterLength = 160, kSGCreditTextLimit = 8192;
 
 static NSString *sgWriterName(id value) {
     if (![value isKindOfClass:NSString.class]) return nil;
@@ -53,8 +53,14 @@ NSArray<NSString *> *SGLyricsWriterNames(id value) {
 
 NSArray<NSString *> *SGLyricsWritersFromMetadata(id metadata) {
     if (![metadata isKindOfClass:NSDictionary.class]) return @[];
-    NSArray<NSString *> *names = SGLyricsWriterNames(SGLyricsField(metadata, @"lyricists"));
-    if (!names.count) names = SGLyricsWriterNames(SGLyricsField(metadata, @"lyricist"));
+    id writers = SGLyricsField(metadata, @"lyricists");
+    NSArray<NSString *> *names = [writers isKindOfClass:NSArray.class] ?
+        SGLyricsWriterNamesExact(writers) : SGLyricsWriterNames(writers);
+    if (!names.count) {
+        writers = SGLyricsField(metadata, @"lyricist");
+        names = [writers isKindOfClass:NSArray.class] ?
+            SGLyricsWriterNamesExact(writers) : SGLyricsWriterNames(writers);
+    }
     return names;
 }
 
@@ -166,6 +172,7 @@ static NSRegularExpression *sgLyricistLabels(void) {
 }
 
 static void sgAddLyricistsInRow(NSMutableOrderedSet<NSString *> *names, NSString *text) {
+    if (text.length > kSGCreditTextLimit) text = [text substringToIndex:kSGCreditTextLimit];
     for (NSTextCheckingResult *label in [sgLyricistLabels() matchesInString:text options:0 range:NSMakeRange(0, text.length)]) {
         if (names.count >= kSGMaxWriters) break;
         NSString *value = [text substringFromIndex:NSMaxRange(label.range)];

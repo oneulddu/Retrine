@@ -49,7 +49,7 @@ static void sgLoadSavedWriters(void) {
     for (id track in saved) {
         if (sgSavedWriters.count >= kSGMaxSavedWriters) break;
         NSDictionary *item = [saved[track] isKindOfClass:NSDictionary.class] ? saved[track] : nil;
-        if (![track isKindOfClass:NSString.class] || ![(NSString *)track length] || [(NSString *)track length] > 128 || !item) continue;
+        if (![track isKindOfClass:NSString.class] || ![(NSString *)track length] || !item) continue;
         NSArray<NSString *> *names = SGLyricsWriterNamesExact(item[@"names"]);
         NSString *source = [item[@"source"] isKindOfClass:NSString.class] ? item[@"source"] : nil;
         if (!names.count || !sgSourceRank(source)) continue;
@@ -136,6 +136,13 @@ static void sgAfterSpotify(NSString *track) {
     SGLyricsAIIdentifySongwriters(track, title, artist, album, ^(NSArray<NSString *> *names, NSString *error) {
         if (names.count) {
             sgApplyWriters(track, names, @"ai");
+        } else if (entry.names.count) {
+            return;
+        } else if (!SGLyricsLookupSettled(track)) {
+            // The transport guard refused the request because a newer lyrics lookup started.
+            // That is not an AI failure: wait for that lookup again without spending the budget.
+            entry.aiDone = NO;
+            entry.aiDeferred = YES;
         } else {
             if (error.length) SGLog(@"lyrics writers: AI found none for %@", track);
             // A failed AI request may be retried when the track is visited again, but only a

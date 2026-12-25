@@ -631,7 +631,13 @@ static void publishAnswer(SGLyricsWalk *walk, BOOL settled) {
         }
     }
     if (defer) {
-        if (settled) SGLyricsWritersLyricsSettled(track);
+        if (settled) {
+            // The answer is kept for the next playback rather than replacing the displayed sheet.
+            // Its credited names still belong to this lookup and must reach the writer cache before
+            // the completion signal lets the AI fallback inspect that cache.
+            if (!answer.doubtful && answer.lyricists.count) SGLyricsNoteWriters(track, answer.lyricists);
+            SGLyricsWritersLyricsSettled(track);
+        }
         return;
     }
     // Before settlement, even changes to the page projection alone must not mutate a delivered sheet.

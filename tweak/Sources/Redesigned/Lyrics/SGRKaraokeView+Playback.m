@@ -284,6 +284,7 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
     NSInteger sungTo = 0;   // the top of the song counts as where the singing before the first line ends
     NSInteger lastSungEnd = 0;
     NSInteger lastWordedStart = 0;
+    NSInteger lastWordedEnd = 0;
     BOOL sawWords = NO;
     BOOL lastSungEndUsesTrackEnd = NO;
     SGRVoiceEvent *events = calloc(2 * count + 1, sizeof(SGRVoiceEvent));
@@ -302,11 +303,15 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
         if (bodyLyric || backingLyric) {
             sawWords = YES;
             if (bodyLyric) {
-                lastWordedStart = MAX(lastWordedStart, line.start);
+                if (line.start > lastWordedStart) { lastWordedStart = line.start; lastWordedEnd = line.end; }
+                else if (line.start == lastWordedStart) lastWordedEnd = MAX(lastWordedEnd, line.end);
                 if (line.end > line.start) lastSungEnd = MAX(lastSungEnd, line.end);
             }
             if (backingLyric) {
-                lastWordedStart = MAX(lastWordedStart, line.backing.start);
+                if (line.backing.start > lastWordedStart) {
+                    lastWordedStart = line.backing.start;
+                    lastWordedEnd = line.backing.end;
+                } else if (line.backing.start == lastWordedStart) lastWordedEnd = MAX(lastWordedEnd, line.backing.end);
                 if (line.backing.end > line.backing.start) lastSungEnd = MAX(lastSungEnd, line.backing.end);
             }
         }
@@ -314,7 +319,7 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
     // Line-timed LRC leaves the final line with no end (start + a zero gap). Using the previous
     // line's end there would hand focus to the writers as the final line starts and stop its
     // karaoke animation. Fall back to the track end, which is where that open final line closes.
-    if (sawWords && lastSungEnd <= lastWordedStart) {
+    if (sawWords && lastWordedEnd <= lastWordedStart) {
         NSInteger durationMs = 0;
         if (_sample) durationMs = (NSInteger)llround(_sampleLength);
         else {

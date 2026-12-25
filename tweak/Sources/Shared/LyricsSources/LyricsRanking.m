@@ -236,6 +236,7 @@ static BOOL mergeReply(SGLyricsWalk *walk, SGLyricsProvider *provider, SGLyricsR
         if (fresh.lyricists.count) merged.lyricists = fresh.lyricists;
         if (!fresh.doubtful && fresh.lyricists.count) SGLyricsNoteWriters(query.trackID, fresh.lyricists);
     }
+    if (!fresh.doubtful && fresh.lyricists.count) SGLyricsNoteWriters(query.trackID, fresh.lyricists);
     return SGLyricsCurrentWalk(walk);
 }
 
