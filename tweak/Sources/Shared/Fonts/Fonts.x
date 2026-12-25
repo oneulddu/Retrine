@@ -59,7 +59,7 @@ static CGFloat fitScale(UIFontWeight weight) {
     dispatch_once(&once, ^{
         NSString *sample = @"The quick brown fox jumps over the lazy dog 0123456789";
         NSMutableArray<NSString *> *seen = [NSMutableArray array];
-        for (NSString *face in @[@"SpotifyMixUI-Regular", @"SpotifyMixUI-Bold"]) {
+        for (NSString *face in @[SGSpotifyMixFaceName(NO), SGSpotifyMixFaceName(YES)]) {
             // Core Text, which these hooks do not reach: Spotify's own face, once Spotify has registered it.
             CTFontRef spotify = CTFontCreateWithName((__bridge CFStringRef)face, 17, NULL);
             NSString *made = spotify ? (__bridge_transfer NSString *)CTFontCopyPostScriptName(spotify) : nil;
@@ -114,20 +114,28 @@ static CGFloat fitScale(UIFontWeight weight) {
 %end
 
 %group Designs
+static UIFont *systemDesign(UIFont *font, UIFontWeight weight) {
+    if (sg_font != SGAppFontSpotify) return designed(sg_font, sg_family, font, weight);
+    // Core Text substitutes another face until Spotify registers its own.
+    NSString *name = SGSpotifyMixFaceName(weight >= UIFontWeightSemibold);
+    UIFont *mix = CFBridgingRelease(CTFontCreateWithName((__bridge CFStringRef)name, font.pointSize, NULL));
+    return [mix.fontName isEqualToString:name] ? mix : font;
+}
+
 %hook UIFont
 + (UIFont *)systemFontOfSize:(CGFloat)size weight:(UIFontWeight)weight {
     UIFont *font = %orig;
-    return designed(sg_font, sg_family, font, weight);
+    return systemDesign(font, weight);
 }
 
 + (UIFont *)systemFontOfSize:(CGFloat)size {
     UIFont *font = %orig;
-    return designed(sg_font, sg_family, font, UIFontWeightRegular);
+    return systemDesign(font, UIFontWeightRegular);
 }
 
 + (UIFont *)boldSystemFontOfSize:(CGFloat)size {
     UIFont *font = %orig;
-    return designed(sg_font, sg_family, font, UIFontWeightBold);
+    return systemDesign(font, UIFontWeightBold);
 }
 %end
 %end
@@ -170,7 +178,8 @@ NSArray<NSString *> *SGAppFontFamilies(void) {
 
 %ctor {
     sg_font = SGAppFontChosen();
-    if (sg_font == SGAppFontSpotify) return;
+    BOOL mix = sg_font == SGAppFontSpotify;
+    if (mix && !SGRedesignedUI()) return;
     // A process-wide registration ends with the process, so the file is registered again before any hook
     // runs. A file that is gone (a restored backup, a reinstall) leaves Spotify's font and keeps the choice,
     // so importing again is all it takes. Replacing Spotify's families with themselves would recurse.
@@ -205,9 +214,11 @@ NSArray<NSString *> *SGAppFontFamilies(void) {
         }
         SGFontPinLaunchFiles(nil, identifier);
     }
-    sg_made = [NSCache new];
-    sg_made.countLimit = 256;
-    %init;
-    if (sg_font >= SGAppFontRounded) %init(Designs);
+    if (!mix) {
+        sg_made = [NSCache new];
+        sg_made.countLimit = 256;
+        %init;
+    }
+    if (mix || sg_font >= SGAppFontRounded) %init(Designs);
     SGLog(@"fonts: %@ in place of Spotify's", sg_family ?: SGAppFontNames()[sg_font]);
 }

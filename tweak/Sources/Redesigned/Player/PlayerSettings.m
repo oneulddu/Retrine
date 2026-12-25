@@ -986,7 +986,7 @@ SGModSection *SGRPlayerButtonsSection(void) {
     frame.size.height += topCoverHeight + extra;
     _pinned.frame = frame;
     CGFloat inset = table.layoutMargins.left;
-    CGRect card = CGRectMake(inset, topCoverHeight + kPinnedGap, frame.size.width - 2 * inset, _compact + extra);
+    CGRect card = CGRectMake(inset, topCoverHeight + kPinnedGap, frame.size.width - inset - table.layoutMargins.right, _compact + extra);
     if (!CGRectEqualToRect(self.preview.frame, card)) self.preview.frame = card;
 }
 
@@ -1364,8 +1364,8 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
                                       SGL(@"settings.player.hide_context.subtitle", @"The artist, album or playlist name at the top of the player."),
                                       SGRKeyPlayerHideContext);
     hideContext.defaultOn = YES; // the stored *hide* switch defaults on
-    SGModRow *hideDislike = SGHideRow(SGL(@"settings.player.hide_dislike.title", @"Hide the Dislike button"), nil, SGRKeyPlayerHideDislike);
-    SGModRow *hideChat = SGHideRow(SGL(@"settings.player.hide_ai_chat.title", @"Hide the AI Chat button"), nil, SGRKeyPlayerHideAIChat);
+    SGModRow *hideDislike = SGShownRow(SGL(@"settings.player.dislike_button", @"Dislike button"), nil, SGRKeyPlayerHideDislike);
+    SGModRow *hideChat = SGShownRow(SGL(@"settings.player.chat_button", @"AI Chat button"), nil, SGRKeyPlayerHideAIChat);
     SGSearchKeywords(hideDislike, SGL(@"settings.player.hide_dislike.keywords", @"X minus hide song don't play"));
     SGSearchKeywords(hideChat, @"Spotify AI Chat Martini");
     hideDislike.changed = hideChat.changed = ^(BOOL on) {
@@ -1422,8 +1422,13 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
         return SGInt(SGRKeyPlayerStyle, SGRPlayerStyleStandard) == SGRPlayerStyleStandard;
     }, preview) atIndex:2];
     [sections addObjectsFromArray:@[
-        SGNotedSection(SGL(@"settings.player.controls.header", @"Controls"), @[headerGlass, hideContext, SGNeedsRestart(SGSwitchRow(SGL(@"settings.player.volume.title", @"Volume"), nil, SGRKeyPlayerVolume)),
-                                      SGNeedsRestart(SGOptionRow(SGL(@"settings.player.follows_cover.title", @"Follow the cover"), nil, SGRKeyPlayerFollowsCover)),
+        SGSection(SGL(@"settings.player.controls.header", @"Controls"), @[headerGlass, hideContext,
+                                      SGNeedsRestart(SGSwitchRow(SGL(@"settings.player.volume_slider", @"Volume slider"),
+                                          SGL(@"settings.player.volume_slider.subtitle", @"Under the controls, for the device that is playing"), SGRKeyPlayerVolume)),
+                                      SGNeedsRestart(SGOptionRow(SGL(@"settings.player.tint_buttons", @"Buttons in the cover’s color"),
+                                          SGL(@"settings.player.tint_buttons.subtitle", @"Like, shuffle and repeat"), SGRKeyPlayerFollowsCover)),
+                                      addButton, hideDislike, hideChat, musicIcons, deviceSymbols, litDevice]),
+        SGSection(SGL(@"settings.player.player_screen.header", @"Player screen"), @[
                                       SGWithNew(SGNeedsRestart(SGOptionRow(SGL(@"settings.player.lyric_line.title", @"Lyrics Line"),
                                                   SGL(@"settings.player.lyric_line.subtitle", @"The line being sung, under the cover. Tap it to open the lyrics."),
                                                   SGRKeyPlayerLyricLine)), @"playerLyricLine"),
@@ -1434,7 +1439,7 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
                                       SGWithNew(SGNeedsRestart(SGSwitchRow(SGL(@"settings.player.rolling_digits.title", @"Rolling time digits"),
                                                   SGL(@"settings.player.rolling_digits.subtitle", @"The digits that change under the progress bar roll into place."),
                                                   SGRKeyPlayerRollingDigits)), @"playerRollingDigits"),
-                                      addButton, hideDislike, hideChat, musicIcons, deviceSymbols, litDevice, queueStyle,
+                                      queueStyle,
                                       SGSwitchRow(SGL(@"settings.player.queue_history.title", @"Show recently played songs in queue"), nil, SGRKeyPlayerQueueHistory),
                                       SGNeedsRestart(SGSwitchRow(SGL(@"settings.podcast.title", @"Podcast pages and player"),
                                                   SGL(@"settings.podcast.subtitle", @"Glass show and episode pages. Tap Transcript in the player to search, jump to chapters, skip 15 seconds or change speed. Restart Spotify to apply."),
@@ -1444,9 +1449,7 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
                                                   SGRKeyPlayerMusicClose)),
                                       SGSwitchRow(SGL(@"settings.player.music_drag_up.title", @"Drag up to open"),
                                                   SGL(@"settings.player.music_drag_up.subtitle", @"Drag the mini player up to open the full player."),
-                                                  SGRKeyPlayerPullUp)],
-                       SGL(@"settings.player.controls.footer", @"Volume puts a slider under the controls for this iPhone, or the speaker's while Spotify plays on another device. "
-                       @"Follow the cover paints the like, shuffle and repeat in the color of the song playing. Music app icons and Color the device button apply immediately. Some other controls require restarting Spotify.")),
+                                                  SGRKeyPlayerPullUp)]),
         SGSection(SGL(@"settings.player.elements.header", @"Player elements"), @[
             elementRow(SGL(@"settings.player.elements.queue", @"Queue search bar"), SGRKeyQueueSearchStyle,
                        SGL(@"settings.player.queue.jump", @"Jump to Now Playing")),
@@ -1454,9 +1457,7 @@ UIViewController *SGRPlayerSettingsPage(NSArray *more) {
                        SGL(@"settings.player.elements.options.keywords", @"Translate menu")),
             elementRow(SGL(@"settings.player.elements.timestamp", @"Lyrics scroll timestamp"), SGRKeyLyricsTimestampStyle,
                        SGL(@"settings.player.elements.timestamp.keywords", @"Time while scrolling"))
-        ]),
-        SGNotedSection(SGL(@"settings.player.mini_player.header", @"Mini player"), SGRNowPlayingBarRows(),
-                       SGL(@"settings.player.mini_player.footer", @"Apple Music style moves the mini player between two tabs as you scroll down."))]];
+        ])]];
     if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone) {
         [sections addObject:SGSection(SGL(@"settings.player.landscape.title", @"Landscape player"), @[
             landscape,

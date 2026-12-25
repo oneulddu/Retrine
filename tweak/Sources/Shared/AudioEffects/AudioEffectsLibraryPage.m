@@ -37,15 +37,9 @@ UITableViewCell *SGDSPErrorCell(UITableView *table, NSString *text) {
     return cell;
 }
 
-static UITableViewCell *tiledCell(UITableView *table, NSString *title, NSString *subtitle, NSString *symbol, UIColor *color) {
+static UITableViewCell *actionCell(UITableView *table, NSString *title, NSString *subtitle, BOOL erases) {
     UITableViewCell *cell = SGDequeueCell(table, @"action");
-    SGFillCell(cell, title, subtitle, color, nil);
-    UIListContentConfiguration *content = (UIListContentConfiguration *)cell.contentConfiguration;
-    content.image = SGTileImage(symbol);
-    content.imageToTextPadding = 14;
-    cell.contentConfiguration = content;
-    cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    cell.separatorInset = UIEdgeInsetsMake(0, 58, 0, 0);
+    SGFillActionCell(cell, title, subtitle, erases);
     return cell;
 }
 
@@ -143,7 +137,7 @@ static UITableViewCell *tiledCell(UITableView *table, NSString *title, NSString 
 
 - (void)viewWillLayoutSubviews {
     [super viewWillLayoutSubviews];
-    SGFitNote(self.tableView, _footer, 16, 24);
+    SGFitNote(self.tableView, _footer, 8, 24);
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -165,7 +159,7 @@ static UITableViewCell *tiledCell(UITableView *table, NSString *title, NSString 
     if (path.section == 0) return [self errorCellIn:table];
     if (path.section == 2) {
         NSString *subtitle = [NSString stringWithFormat:SGL(@"settings.audioeffects.library.import.subtitle", @"A %@ file from Files"), extensionList(_kind)];
-        return tiledCell(table, SGL(@"settings.audioeffects.library.import.title", @"Import file…"), subtitle, @"square.and.arrow.down", nil);
+        return actionCell(table, SGL(@"settings.audioeffects.library.import.title", @"Import file…"), subtitle, NO);
     }
     UITableViewCell *cell = SGDequeueCell(table, @"file");
     if (!_files.count) {
@@ -179,7 +173,7 @@ static UITableViewCell *tiledCell(UITableView *table, NSString *title, NSString 
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     if (chosen) {
         UIImageView *tick = SGSymbolView(@"checkmark", 13, UIImageSymbolWeightSemibold, 16);
-        tick.tintColor = SGGreen();
+        tick.tintColor = SGAccentMark();
         cell.accessoryView = tick;
     }
     cell.accessibilityTraits = chosen ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton;
@@ -376,18 +370,27 @@ typedef NS_ENUM(NSInteger, SGGraphicEqRow) {
         [cell.contentView addSubview:_text];
         return cell;
     }
-    if (path.section == 3) return tiledCell(table, @"AutoEq", SGL(@"settings.audioeffects.graphiceq.autoeq.subtitle", @"GraphicEQ files for thousands of headphones"), @"safari", nil);
+    if (path.section == 3) {
+        UITableViewCell *cell = actionCell(table, @"AutoEq", SGL(@"settings.audioeffects.graphiceq.autoeq.subtitle", @"GraphicEQ files for thousands of headphones"), NO);
+        cell.accessoryView = SGOutsideArrow();
+        return cell;
+    }
     switch (path.row) {
         case SGGraphicEqSave: {
             BOOL edited = [self edited];
-            UITableViewCell *cell = tiledCell(table, SGL(@"common.save", @"Save"), edited ? SGL(@"settings.audioeffects.graphiceq.save.edited", @"Use the text above") : SGL(@"settings.audioeffects.graphiceq.save.unchanged", @"Nothing changed"), @"checkmark", edited ? nil : SGGrey());
+            UITableViewCell *cell = actionCell(table, SGL(@"common.save", @"Save"), edited ? SGL(@"settings.audioeffects.graphiceq.save.edited", @"Use the text above") : SGL(@"settings.audioeffects.graphiceq.save.unchanged", @"Nothing changed"), NO);
+            if (!edited) {
+                UIListContentConfiguration *content = (UIListContentConfiguration *)cell.contentConfiguration;
+                content.textProperties.color = SGGrey();
+                cell.contentConfiguration = content;
+            }
             cell.accessibilityTraits = edited ? UIAccessibilityTraitButton : UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled;
             return cell;
         }
         case SGGraphicEqPaste:
-            return tiledCell(table, SGL(@"settings.audioeffects.graphiceq.paste.title", @"Paste"), SGL(@"settings.audioeffects.graphiceq.paste.subtitle", @"Replace the text with what you copied, and use it"), @"doc.on.clipboard", nil);
+            return actionCell(table, SGL(@"settings.audioeffects.graphiceq.paste.title", @"Paste"), SGL(@"settings.audioeffects.graphiceq.paste.subtitle", @"Replace the text with what you copied, and use it"), NO);
         default:
-            return tiledCell(table, SGL(@"common.reset", @"Reset"), SGL(@"settings.audioeffects.graphiceq.reset.subtitle", @"Back to flat"), @"arrow.counterclockwise", nil);
+            return actionCell(table, SGL(@"common.reset", @"Reset"), SGL(@"settings.audioeffects.graphiceq.reset.subtitle", @"Back to flat"), YES);
     }
 }
 
@@ -404,7 +407,9 @@ typedef NS_ENUM(NSInteger, SGGraphicEqRow) {
     if (path.section != 2) return;
     if (path.row == SGGraphicEqSave) [self save:_text.text];
     else if (path.row == SGGraphicEqPaste) [self save:UIPasteboard.generalPasteboard.string];
-    else [self save:kFlatGraphicEq];
+    else SGAskToErase(SGL(@"settings.audioeffects.graphiceq.reset.confirm", @"Reset the Graphic EQ?"),
+        SGL(@"settings.audioeffects.graphiceq.reset.note", @"This replaces the text and returns the curve to flat."), SGL(@"common.reset", @"Reset"),
+        ^{ [self save:kFlatGraphicEq]; });
 }
 
 - (void)save:(NSString *)text {

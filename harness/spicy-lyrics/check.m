@@ -60,6 +60,7 @@ void SGLyricsNoteReply(NSURLResponse *response, NSError *error) {
 NSArray<NSString *> *SGLyricsOrder(void) { return @[]; }
 void SGLyricsSetOrder(NSArray<NSString *> *keys) {}
 SGModRow *SGStatActionRow(NSString *t, NSString *s, NSString *(^v)(void), void (^a)(void)) { return nil; }
+SGModRow *SGWithStyle(SGModRow *row, SGActionStyle style) { return row; }
 UIViewController *SGTopController(void) { return nil; }
 static NSString *sg_language;   // the Lyrics page's translation language, nil for Any
 NSString *SGLyricsTranslationLanguage(void) { return sg_language; }

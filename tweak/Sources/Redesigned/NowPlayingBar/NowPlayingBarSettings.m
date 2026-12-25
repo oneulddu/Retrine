@@ -1,5 +1,3 @@
-// The now playing bar's rows of the redesign, the Mini player section of the Player page
-// (Redesigned/Player/PlayerSettings.m puts them there).
 #import "Core/SGCore.h"
 #import "Core/SGFlagForce.h"
 #import "Settings/SGModPage.h"
@@ -29,10 +27,10 @@ __attribute__((constructor)) static void registerAddForcer(void) {
     }, nil);
 }
 
-NSArray<SGModRow *> *SGRNowPlayingBarRows(void) {
+NSArray<SGModRow *> *SGRNowPlayingBarRows(UIWindow *window) {
     NSArray *modes = @[SGL(@"menu.default", @"Default"), SGL(@"settings.player.follows_cover.title", @"Follow the cover"),
                        SGL(@"menu.custom", @"Custom")];
-    SGModRow *tint = SGChoiceRow(SGRBarTintTitle(), nil, SGRKeyMiniTintMode, modes, SGRMiniTintDefault);
+    SGModRow *tint = SGPickRow(SGRBarTintTitle(), nil, SGRKeyMiniTintMode, modes, SGRMiniTintDefault);
     tint.chosen = ^(NSInteger mode) {
         [NSNotificationCenter.defaultCenter postNotificationName:SGRKeyMiniTintMode object:nil];
     };
@@ -45,6 +43,7 @@ NSArray<SGModRow *> *SGRNowPlayingBarRows(void) {
         });
     });
     color.swatch = ^UIColor *{ return SGColorRGB(SGRMiniTintRGB()); };
+    color.searchIdentifier = SGRKeyMiniTint;
     color.visible = ^BOOL { return SGInt(SGRKeyMiniTintMode, SGRMiniTintDefault) == SGRMiniTintCustom; };
     // The tab bar reads the switch as each scroll goes; a bar minimized when it goes off grows back at once.
     SGModRow *minimize = SGSwitchRow(SGL(@"settings.nowplayingbar.minimize.title", @"Minimize while scrolling"), SGL(@"settings.nowplayingbar.minimize.subtitle", @"Between two tabs as a page scrolls down"), SGRKeyNavbarMinimize);
@@ -57,20 +56,20 @@ NSArray<SGModRow *> *SGRNowPlayingBarRows(void) {
     SGModRow *inlineArtist = SGOptionRow(SGL(@"settings.nowplayingbar.inline_artist.title", @"Artist under the title when minimized"), SGL(@"settings.nowplayingbar.inline_artist.subtitle", @"A second line on the bar between the tabs, when it fits"), SGRKeyBarInlineArtist);
     inlineArtist.waitsOn = SGRKeyNavbarMinimize;
     inlineArtist.changed = ^(BOOL on) { SGRNowPlayingBarFollowTabBar(); };
-    SGModRow *artists = SGChoiceRow(SGL(@"settings.nowplayingbar.artists.title", @"Artists"), nil, SGRKeyBarArtists,
+    SGModRow *artists = SGPickRow(SGL(@"settings.nowplayingbar.artists.title", @"Artists"), nil, SGRKeyBarArtists,
         @[SGL(@"settings.nowplayingbar.artists.all", @"All"), SGL(@"settings.nowplayingbar.artists.main", @"Main artist"),
           SGL(@"settings.nowplayingbar.artists.none", @"None")], SGRBarArtistsAll);
     artists.chosen = ^(NSInteger index) { SGRNowPlayingBarFollowTabBar(); };
     SGModRow *next = SGSwitchRow(SGL(@"settings.nowplayingbar.next_button.title", @"Next button"), SGL(@"settings.nowplayingbar.next_button.subtitle", @"After play on the full mini player"), SGRKeyBarNextButton);
     next.changed = ^(BOOL on) { SGRNowPlayingBarFollowTabBar(); };
     SGRWithLooks(next, SGRMiniatureBar, SGRMiniatureBarNext);
-    SGModRow *compact = (SGRBarCompactByDefault(nil) ? SGSwitchRow : SGOptionRow)(
+    SGModRow *compact = (SGRBarCompactByDefault(window) ? SGSwitchRow : SGOptionRow)(
         SGL(@"settings.nowplayingbar.compact.title", @"Compact mini player"),
         SGL(@"settings.nowplayingbar.compact.subtitle", @"A slimmer bar with smaller artwork"), SGRKeyBarCompact);
     compact.changed = ^(BOOL on) { SGRNowPlayingBarFollowTabBar(); };
-    SGModRow *shape = SGChoiceRow(SGL(@"settings.nowplayingbar.artwork_shape.title", @"Artwork shape"), nil, SGRKeyBarArtworkShape,
+    SGModRow *shape = SGPickRow(SGL(@"settings.nowplayingbar.artwork_shape.title", @"Artwork shape"), nil, SGRKeyBarArtworkShape,
                                   @[SGL(@"settings.nowplayingbar.artwork_shape.rounded_square", @"Rounded square"), SGL(@"settings.nowplayingbar.artwork_shape.circle", @"Circle")],
-                                  SGRBarDefaultArtworkShape(nil));
+                                  SGRBarDefaultArtworkShape(window));
     shape.chosen = ^(NSInteger index) { SGRNowPlayingBarFollowTabBar(); };
     SGModRow *moving = SGAppliesAtOnce(SGSwitchRow(SGL(@"settings.nowplayingbar.animated_cover.title", @"Animated mini player cover"),
         SGL(@"settings.nowplayingbar.animated_cover.subtitle", @"Plays once per album. Sends artist and album names to Apple Music and may use mobile data. Local-only animation takes priority."), SGRKeyBarMotion));
@@ -86,9 +85,10 @@ NSArray<SGModRow *> *SGRNowPlayingBarRows(void) {
     SGModRow *device = SGShownRow(SGL(@"settings.nowplayingbar.hide_device_button.title", @"Device button"),
         SGL(@"settings.nowplayingbar.hide_device_button.subtitle", @"On the full mini player"), SGRHideBarConnect);
     device.defaultOn = YES;
-    SGModRow *progress = SGHideRow(SGL(@"settings.nowplayingbar.hide_progress.title", @"Hide the progress bar"), nil, SGRHideBarProgress);
+    SGModRow *progress = SGShownRow(SGL(@"settings.liveactivity.progressbar.title", @"Progress bar"), nil, SGRHideBarProgress);
+    SGSearchKeywords(progress, SGL(@"settings.nowplayingbar.hide_progress.title", @"Hide the progress bar"));
     progress.changed = ^(BOOL on) { SGRNowPlayingBarFollowTabBar(); };
-    SGRWithLooks(progress, SGRMiniatureBarProgress, SGRMiniatureBar);
+    SGRWithLooks(progress, SGRMiniatureBar, SGRMiniatureBarProgress);
     NSMutableArray *rows = [NSMutableArray arrayWithObject:minimize];
     if (SGBelowiOS26()) {
         SGModRow *expand = SGSwitchRow(SGL(@"settings.nowplayingbar.expand.title", @"Expand on scroll up"),

@@ -552,9 +552,10 @@ void SGLocalFilePresentEditor(UIViewController *presenter, NSString *uri) {
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGFloat width = self.bounds.size.width;
-    _icon.frame = CGRectMake(kSideMargin, (kRowHeight - kIconSide) / 2, kIconSide, kIconSide);
+    BOOL rtl = self.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    _icon.frame = CGRectMake(rtl ? width - kSideMargin - kIconSide : kSideMargin, (kRowHeight - kIconSide) / 2, kIconSide, kIconSide);
     CGFloat titleX = kSideMargin + kIconSide + kSideMargin;
-    _title.frame = CGRectMake(titleX, 0, MAX(0, width - titleX - kSideMargin), kRowHeight);
+    _title.frame = CGRectMake(rtl ? kSideMargin : titleX, 0, MAX(0, width - titleX - kSideMargin), kRowHeight);
 }
 
 - (void)highlight {

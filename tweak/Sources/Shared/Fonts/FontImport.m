@@ -631,9 +631,10 @@ static UIFont *previewFont(NSString *nameOrFamily, BOOL family, CGFloat size) {
     return font ? (__bridge_transfer UIFont *)font : nil;
 }
 
-static UIFont *builtInFont(SGAppFont choice, CGFloat size) {
-    if (choice == SGAppFontSpotify) return previewFont(@"SpotifyMixUI-Regular", NO, size);
-    UIFontDescriptor *system = ((__bridge_transfer UIFont *)CTFontCreateUIFontForLanguage(kCTFontUIFontSystem, size, NULL)).fontDescriptor;
+static UIFont *builtInFont(SGAppFont choice, CGFloat size, BOOL bold) {
+    if (choice == SGAppFontSpotify) return previewFont(SGSpotifyMixFaceName(bold), NO, size);
+    CTFontUIFontType type = bold ? kCTFontUIFontEmphasizedSystem : kCTFontUIFontSystem;
+    UIFontDescriptor *system = ((__bridge_transfer UIFont *)CTFontCreateUIFontForLanguage(type, size, NULL)).fontDescriptor;
     UIFontDescriptorSystemDesign design = choice == SGAppFontRounded ? UIFontDescriptorSystemDesignRounded
         : choice == SGAppFontSerif ? UIFontDescriptorSystemDesignSerif
         : choice == SGAppFontMono ? UIFontDescriptorSystemDesignMonospaced : UIFontDescriptorSystemDesignDefault;
@@ -660,6 +661,22 @@ void SGFontWillChange(void) {
                         font == SGAppFontLibrary ? SGKeyAppFontLibrary : nil;
         if (key) return @[@(font), [NSUserDefaults.standardUserDefaults stringForKey:key] ?: @""];
         return @(font);
+    });
+}
+
+static void chooseFont(SGAppFont choice, NSString *name) {
+    SGFontWillChange();
+    if (choice == SGAppFontFamily || choice == SGAppFontLibrary) {
+        [NSUserDefaults.standardUserDefaults setObject:name forKey:choice == SGAppFontFamily ? SGKeyAppFontFamily : SGKeyAppFontLibrary];
+    }
+    SGSetInt(SGKeyAppFont, choice);
+}
+
+static void deleteFamily(NSDictionary *target, dispatch_block_t done) {
+    SGFontWillChange();
+    removeImported(target, ^{
+        SGFontWillChange();
+        done();
     });
 }
 
@@ -791,7 +808,7 @@ void SGFontWillChange(void) {
     BOOL selected;
     if (path.section == SGFontBuiltIn) {
         title = SGAppFontNames()[(NSUInteger)path.row];
-        font = builtInFont(path.row, size);
+        font = builtInFont(path.row, size, NO);
         selected = chosen == path.row;
     } else if (path.section == SGFontMore) {
         title = _families[(NSUInteger)path.row];
@@ -816,9 +833,7 @@ void SGFontWillChange(void) {
         if (self.styleCount) subtitle = [NSString stringWithFormat:self.styleCount == 1 ? SGL(@"settings.font.library.styles.singular", @"%lu style")
                                                                                  : SGL(@"settings.font.library.styles.plural", @"%lu styles"), (unsigned long)self.styleCount];
     } else {
-        SGFillCell(cell, SGL(@"settings.font.add_file.title", @"Add a font file"), nil, SGGreen(), nil);
-        cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-        cell.accessibilityTraits = UIAccessibilityTraitButton;
+        SGFillActionCell(cell, SGL(@"settings.font.add_file.title", @"Add a font file"), nil, NO);
         return cell;
     }
     SGFillCell(cell, title, subtitle, nil, nil);
@@ -828,7 +843,7 @@ void SGFontWillChange(void) {
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     if (selected) {
         UIImageView *tick = SGSymbolView(@"checkmark", 13, UIImageSymbolWeightSemibold, 16);
-        tick.tintColor = SGGreen();
+        tick.tintColor = SGAccentMark();
         cell.accessoryView = tick;
     }
     cell.accessibilityTraits = selected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton;
@@ -837,20 +852,17 @@ void SGFontWillChange(void) {
 
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
     [table deselectRowAtIndexPath:path animated:YES];
-    SGFontWillChange();
     if (path.section == SGFontBuiltIn) {
-        SGSetInt(SGKeyAppFont, path.row);
+        chooseFont(path.row, nil);
     } else if (path.section == SGFontMore) {
-        [NSUserDefaults.standardUserDefaults setObject:_families[(NSUInteger)path.row] forKey:SGKeyAppFontFamily];
-        SGSetInt(SGKeyAppFont, SGAppFontFamily);
+        chooseFont(SGAppFontFamily, _families[(NSUInteger)path.row]);
     } else if (path.section == SGFontFree && path.row < (NSInteger)_free.count) {
-        [NSUserDefaults.standardUserDefaults setObject:_free[(NSUInteger)path.row].identifier forKey:SGKeyAppFontLibrary];
-        SGSetInt(SGKeyAppFont, SGAppFontLibrary);
+        chooseFont(SGAppFontLibrary, _free[(NSUInteger)path.row].identifier);
     } else if (path.section == SGFontFree) {
         SGShowPage(self, self.sg_searchPageRows.firstObject.page());
         return;
     } else if (path.row == 0 && _displayedImport) {
-        SGSetInt(SGKeyAppFont, SGAppFontCustom);
+        chooseFont(SGAppFontCustom, nil);
     } else {
         __weak SGFontPage *page = self;
         [SGFontPicker pick:^{ [page refresh]; }];
@@ -866,9 +878,7 @@ void SGFontWillChange(void) {
     __weak typeof(self) weak = self;
     UIContextualAction *delete = [UIContextualAction contextualActionWithStyle:UIContextualActionStyleDestructive title:SGL(@"common.delete", @"Delete")
         handler:^(UIContextualAction *action, UIView *view, void (^done)(BOOL)) {
-            SGFontWillChange();
-            removeImported(target, ^{
-                SGFontWillChange();
+            deleteFamily(target, ^{
                 [weak refresh];
                 done(YES);
             });
@@ -884,7 +894,144 @@ void SGFontWillChange(void) {
 @end
 
 NSArray<SGModRow *> *SGAppFontRows(void) {
-    SGModRow *font = SGPageRow(SGL(@"settings.font.row.title", @"Font"), ^UIViewController *{ return [SGFontPage new]; });
-    font.value = ^NSString *{ return chosenLabel(); };
+    SGModRow *font = SGPageRow(SGL(@"settings.font.more.header", @"More fonts"), ^UIViewController *{ return [SGFontPage new]; });
+    font.subtitle = SGL(@"settings.font.manage", @"Browse free fonts or manage your imports");
     return @[SGSearchIdentified(font, @"page.font")];
+}
+
+@interface SGFontTiles : NSObject
+@property (nonatomic, weak) SGModRow *row;
+@property (nonatomic, copy) NSArray<NSString *> *families;
+@property (nonatomic, copy) NSArray<SGLibraryFont *> *library;
+@property (nonatomic, copy) NSDictionary *imported;
+@end
+
+@implementation SGFontTiles
+
+- (SGAppFont)choice {
+    if (![NSUserDefaults.standardUserDefaults objectForKey:SGKeyAppFont])
+        return SGRedesignedUIStored() ? SGAppFontSystem : SGAppFontSpotify;
+    return SGAppFontChosen();
+}
+
+- (NSInteger)importIndex {
+    return self.imported ? SGAppFontNames().count + self.families.count + self.library.count : NSNotFound;
+}
+
+- (NSInteger)selected {
+    NSUserDefaults *store = NSUserDefaults.standardUserDefaults;
+    SGAppFont font = self.choice;
+    if (font == SGAppFontCustom) return self.importIndex;
+    if (font == SGAppFontFamily) {
+        NSUInteger index = [self.families indexOfObject:[store stringForKey:SGKeyAppFontFamily] ?: @""];
+        return index == NSNotFound ? NSNotFound : SGAppFontNames().count + index;
+    }
+    if (font == SGAppFontLibrary) {
+        NSString *identifier = [store stringForKey:SGKeyAppFontLibrary];
+        NSUInteger index = [[self.library valueForKey:@"identifier"] indexOfObject:identifier ?: @""];
+        return index == NSNotFound ? NSNotFound : SGAppFontNames().count + self.families.count + index;
+    }
+    return font;
+}
+
+- (UIFont *)fontAt:(NSInteger)index size:(CGFloat)size bold:(BOOL)bold {
+    if (index == NSNotFound) return builtInFont(SGAppFontSystem, size, bold);
+    NSInteger builtIn = (NSInteger)SGAppFontNames().count;
+    if (index < builtIn) return builtInFont(index, size, bold);
+    NSString *family;
+    NSUInteger offset = (NSUInteger)(index - builtIn);
+    if (index == self.importIndex) family = SGRegisteredCustomFont();
+    else if (offset < self.families.count) family = self.families[offset];
+    else family = SGFontLibraryRegisteredFamily(self.library[offset - self.families.count].identifier);
+    UIFont *font = previewFont(family, YES, size);
+    if (!font) return builtInFont(SGAppFontSystem, size, bold);
+    if (bold) {
+        CTFontRef heavier = CTFontCreateCopyWithSymbolicTraits((__bridge CTFontRef)font, size, NULL, kCTFontTraitBold, kCTFontTraitBold);
+        if (heavier) return CFBridgingRelease(heavier);
+    }
+    return font;
+}
+
+- (void)show {
+    NSInteger selected = self.selected;
+    [(UIView<SGFontPreview> *)self.row.preview showFont:^UIFont *(CGFloat size, BOOL bold) {
+        return [self fontAt:selected size:size bold:bold];
+    }];
+}
+
+- (void)refresh {
+    SGModRow *row = self.row;
+    if (!row) return;
+    NSArray *library = [(SGFontLibrary() ?: @[]) filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(SGLibraryFont *font, NSDictionary *bindings) {
+        return SGFontLibraryRegisteredFamily(font.identifier) != nil;
+    }]];
+    BOOL changed = !row.segments.count || ![library isEqual:self.library] || !sameIdentity(sg_displayIdentity, self.imported);
+    if (changed) {
+        self.library = library;
+        self.imported = sg_displayIdentity;
+        NSMutableArray *names = [SGAppFontNames() mutableCopy];
+        names[SGAppFontSpotify] = SGRedesignedUIStored() ? @"Spotify Mix" : SGL(@"settings.font.choice.default", @"Default");
+        [names addObjectsFromArray:self.families];
+        for (SGLibraryFont *font in library) [names addObject:font.name];
+        if (self.imported) [names addObject:self.imported[@"family"]];
+        [names addObject:SGL(@"settings.font.add_file.title", @"Add a font file")];
+        row.segments = names;
+        [row.drawn removeAllObjects];
+        UIView *parent = row.preview.superview;
+        while (parent && ![parent isKindOfClass:UITableView.class]) parent = parent.superview;
+        [(UITableView *)parent reloadData];
+    }
+    [self show];
+}
+
+- (void)select:(NSInteger)index {
+    if (index == (NSInteger)self.row.segments.count - 1) {
+        [SGFontPicker pick:^{ [self refresh]; }];
+        return;
+    }
+    NSInteger builtIn = (NSInteger)SGAppFontNames().count;
+    if (index == self.importIndex) chooseFont(SGAppFontCustom, nil);
+    else if (index < builtIn) chooseFont(index, nil);
+    else {
+        NSUInteger offset = (NSUInteger)(index - builtIn);
+        if (offset < self.families.count) chooseFont(SGAppFontFamily, self.families[offset]);
+        else chooseFont(SGAppFontLibrary, self.library[offset - self.families.count].identifier);
+    }
+    [self show];
+}
+
+- (UIImage *)tile:(NSInteger)index size:(CGSize)size {
+    return [[[UIGraphicsImageRenderer alloc] initWithSize:size] imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        BOOL add = index == (NSInteger)self.row.segments.count - 1;
+        NSString *sample = add ? @"+" : @"Aa";
+        UIFont *font = add ? [UIFont systemFontOfSize:28] : [self fontAt:index size:28 bold:NO];
+        NSDictionary *attributes = @{NSFontAttributeName:font, NSForegroundColorAttributeName:SGPagePrimary()};
+        CGSize text = [sample sizeWithAttributes:attributes];
+        [sample drawAtPoint:CGPointMake((size.width - text.width) / 2, (size.height - text.height) / 2) withAttributes:attributes];
+    }];
+}
+@end
+
+SGModSection *SGAppFontSection(UIView<SGFontPreview> *preview) {
+    SGFontTiles *tiles = [SGFontTiles new];
+    tiles.families = SGAppFontFamilies();
+    SGModRow *row = SGPictureRow(SGL(@"settings.font.row.title", @"Font"), @[], ^NSInteger { return tiles.selected; },
+        ^(NSInteger index) { [tiles select:index]; }, ^UIImage *(NSInteger index, CGSize size) { return [tiles tile:index size:size]; });
+    tiles.row = row;
+    row.preview = preview;
+    row.iconPictures = YES;
+    row.value = ^NSString *{
+        NSInteger selected = tiles.selected;
+        return selected == NSNotFound ? chosenLabel() : tiles.row.segments[(NSUInteger)selected];
+    };
+    row.canDelete = ^BOOL(NSInteger index) { return index == tiles.importIndex; };
+    row.deleteChoice = ^(NSInteger index) {
+        if (index == tiles.importIndex) deleteFamily(tiles.imported, ^{ [tiles refresh]; });
+    };
+    preview.refreshFonts = ^{ [tiles refresh]; };
+    [tiles refresh];
+    SGSearchIdentified(SGAppliesAtOnce(row), SGKeyAppFont);
+    SGSearchKeywords(row, [row.segments componentsJoinedByString:@" "]);
+    return SGNotedSection(nil, [@[row] arrayByAddingObjectsFromArray:SGAppFontRows()],
+        SGL(@"settings.font.preview.note", @"Tap to preview. Restart Spotify to apply. Touch and hold an imported font to delete it."));
 }

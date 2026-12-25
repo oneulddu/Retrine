@@ -168,6 +168,7 @@
 "common.cancel" = "Отмена";
 
 "common.delete" = "Удалить";
+"common.hide" = "Скрыть";
 "library.pin.move_earlier" = "Переместить раньше";
 "library.pin.move_later" = "Переместить позже";
 "player.landscape.exit" = "Выйти из полноэкранного режима";
@@ -175,23 +176,118 @@
 "settings.album.disc.vinyl" = "Винил";
 "settings.album.resting_covers.subtitle" = "По одной, когда вы останавливаете прокрутку или ввод, только по Wi-Fi";
 "settings.album.resting_covers.title" = "Анимированные обложки на Главной и в Поиске";
-"settings.appearance.glass.tab_bar_note" = "Выберите цвет стекла для панели вкладок в настройках Панели вкладок.";
+"settings.album.track_artists.subtitle" = "Даже если это исполнитель самого альбома";
+"settings.album.track_artists.title" = "Исполнитель под каждым треком";
+"settings.album.under_tracks" = "Под треками альбома";
+"settings.album.under_tracks.note" = "Всё остальное управляет разделами, которые Retrine не распознаёт на языке Spotify.";
+"settings.api_keys.add" = "Добавить ключ";
+"settings.api_keys.saved" = "Ключ сохранён";
+"settings.appearance.explicit_badge.note" = "Значок E. Ограничения контента и VoiceOver остаются без изменений.";
+"settings.appearance.glass.bar_note" = "Выберите цвет стекла панели вкладок в разделе «Панель вкладок и мини-плеер».";
+"settings.appearance.native.note" = "Значок 18+ применяется сразу. Для некоторых изменений цвета и макета требуется перезапуск Spotify.";
+"settings.audioeffects.graphiceq.reset.confirm" = "Сбросить графический эквалайзер?";
+"settings.audioeffects.graphiceq.reset.note" = "Это заменит текст и вернёт кривую в ровное положение.";
+"settings.audioeffects.outputcontrol.note" = "Усиление, баланс и лимитер действуют, пока включены Эффекты. Баланс и пресет относятся к текущему выходу.";
+"settings.audioeffects.outputcontrol.requires" = "Сначала включите Эффекты.";
+"settings.dj.retrine.guest_short" = "Без обучения до утра";
+"settings.dj.retrine.previous" = "Предыдущий сет";
+"settings.dj.retrine.requests.local" = "«Автоматически» использует Apple Intelligence на этом iPhone. Выбранный вами ИИ получает текст вашего запроса.";
+"settings.dj.retrine.requests.remote" = "Выбранный вами ИИ получает текст вашего запроса.";
+"settings.dj.retrine.summary" = "Воспроизводит короткие сеты из знакомых треков, новинок, ваших миксов и чартов. Запустите из «Медиатеки» или кнопкой DJ в плеере.";
+"settings.flags.force_note" = "Вкл. принудительно включает эту функцию. Выкл. оставляет решение за Spotify.";
+"settings.font.manage" = "Просмотр бесплатных шрифтов или управление импортом";
+"settings.font.preview.note" = "Нажмите для предпросмотра. Перезапустите Spotify для применения. Удерживайте импортированный шрифт, чтобы удалить его.";
+"settings.font.previous.artist" = "The Quiet Rooms";
+"settings.font.previous.title" = "Paper Planes at Dawn";
+"settings.font.recent" = "Недавно прослушанные";
+"settings.font.sample.artist" = "Nova Harbor";
+"settings.font.sample.title" = "Midnight Drive";
+"settings.gestures.confirm" = "Сбросить жесты?";
+"settings.gestures.hold.edge" = "Удерживайте край для изменения скорости";
+"settings.gestures.reset" = "Сбросить жесты";
+"settings.gestures.reset.note" = "Каждая зона возвращается к своему исходному жесту.";
+"settings.headgestures.chime.result" = "Восходящая пара тонов подтверждает жест. Низкий тон означает, что он не сработал.";
+"settings.headgestures.help" = "«Воспроизведение или пауза» также слушает, когда трек на паузе. Сигнал звучит даже в бесшумном режиме.";
+"settings.headgestures.requirements" = "Требуются AirPods Pro, AirPods Max, AirPods 3 или новее либо некоторые модели Beats. iOS один раз запросит доступ к «Движению и фитнесу».";
+"settings.home.styled" = "Стилизованная Главная";
+"settings.home.styled.note" = "Лучшие подборки, тонированные ярлыки и стеклянный заголовок";
+"settings.karaoke.lyrics_button" = "Кнопка караоке в тексте";
+"settings.karaoke.model.chip.full" = "Полная модель, рекомендуется для вашего чипа %@";
+"settings.karaoke.model.chip.light" = "Малая модель, рекомендуется для вашего чипа %@. Музыка приглушается под голосом";
+"settings.karaoke.model.chip.slow" = "Полная модель. Ваш чип %@ может не успевать за ней";
+"settings.karaoke.model.chip.warning_full" = "\n\nКараоке тестируется на iPhone 15 Pro. Ваш чип %@ может не справляться; у лёгкой модели больше шансов.";
+"settings.karaoke.model.chip.warning_small" = "\n\nКараоке тестируется на iPhone 15 Pro. Ваш чип %@ может не справляться даже с малой моделью.";
+"settings.labs.sleep_fade" = "Собственное затухание Spotify";
+"settings.labs.spotify_mix" = "Автомикс Spotify в DJ";
+"settings.labs.spotify_mix_menu" = "Автомикс Spotify в меню ⋯";
 "settings.library.pin_order.note" = "Чтобы переместить закреплённый элемент в Моей медиатеке, удерживайте его, пока он не приподнимется, и сразу перетащите. Порядок сохраняется на этом устройстве.";
 "settings.library.pinned_row" = "Закреплённое в ряд";
 "settings.library.pinned_row.subtitle" = "Крупные обложки над списком в «Моей медиатеке», листаются вбок";
+"settings.liveactivity.card.platforms" = "Также отображается на Apple Watch (iOS 18) и в CarPlay (iOS 26). Нажмите на карточку, чтобы открыть Spotify на iPhone.";
+"settings.liveactivity.colors.info" = "Spotify размещает цвет обложки за зелёным цветом Spotify. «Обложка» также берёт акцент с обложки. «Обычный» использует белый на фоне экрана блокировки.";
+"settings.lockscreen.artwork.where" = "За плеером на экране блокировки";
+"settings.lockscreen.star_toggle" = "Кнопка звезды переключает обложку и текст";
+"settings.lockscreen.star_toggle.note" = "Вместо кнопок «Нравится» и «Не нравится» в Spotify";
+"settings.look.areas" = "Для Главной, Медиатеки, панели вкладок и мини-плеера";
 "settings.look.bubbles" = "Пузыри";
 "settings.look.day" = "Глянец: день";
 "settings.look.night" = "Глянец: ночь";
 "settings.look.pixel" = "Пиксели: ночь";
-"settings.look.subtitle" = "Главная, Медиатека, панель вкладок и мини-плеер. Остальные экраны не меняются";
 "settings.look.title" = "Вид приложения";
+"settings.lyrics.prefer_words.note" = "При запросе по порядку проверять каждый источник на пословную синхронизацию, прежде чем соглашаться на целые строки.";
+"settings.lyrics.sources.page" = "Источники текстов";
+"settings.lyrics.while_open" = "Пока открыт текст";
+"settings.lyricslook.adjust" = "Настроить стиль";
+"settings.lyricstext.order.hint" = "Выберите, что крупнее: текст, произношение или перевод";
+"settings.main.about" = "О приложении";
+"settings.main.sound" = "Звук, воспроизведение и вибрация";
+"settings.mod.keychain.delete.subtitle" = "Ключи API, ID SponsorBlock и сетевые учётные данные";
+"settings.mod.keychain.delete.title" = "Удалить сохранённые ключи";
+"settings.onboarding.ads.offers" = "Без рекламы, без предложений Premium и с подменой Premium.";
+"settings.onboarding.sponsorblock.podcasts" = "Отправляет пятизначный префикс хеша выпуска и выбранные категории на %@. Изменить сервер и категории можно в «Экраны › Подкасты › SponsorBlock».";
+"settings.onboarding.tabbar.note" = "Переместите вкладку в «Отдельно, справа», чтобы выделить ей отдельную панель.\nВнешний вид и навигация › Панель вкладок и мини-плеер";
+"settings.player.cards" = "Карточки под плеером";
+"settings.player.chat_button" = "Кнопка ИИ-чата";
+"settings.player.dislike_button" = "Кнопка «Не нравится»";
+"settings.player.like_dislike.note" = "Выключено и заблокировано, пока кнопка звезды переключает обложку и текст";
+"settings.player.on_player" = "На плеере";
+"settings.player.sleep_fade.note" = "Когда собственное затухание Spotify включено в Labs, Spotify управляет собственным таймером.";
 "settings.player.style.handheld" = "Карманный";
 "settings.player.style.print" = "Печать";
 "settings.player.style.record" = "Пластинка";
 "settings.player.style.subtitle" = "Для песен на iPhone в вертикальном положении. Страница текста и всё остальное сохраняют стандартный плеер";
 "settings.player.style.title" = "Стиль плеера";
 "settings.player.style.water" = "Глубина";
+"settings.player.tint_buttons" = "Кнопки в цвете обложки";
+"settings.player.tint_buttons.subtitle" = "Нравится, перемешивание и повтор";
+"settings.player.volume_slider" = "Ползунок громкости";
+"settings.player.volume_slider.subtitle" = "Под элементами управления, для текущего устройства воспроизведения";
+"settings.playlist.above_tracks" = "Над треками";
+"settings.privacy.blocked" = "Заблокировано всего";
+"settings.privacy.counter.changed" = "Настройки рекламы изменены";
+"settings.privacy.counter.offer_services" = "Сервисы предложений";
+"settings.privacy.hide_offers" = "Скрыть предложения Premium";
+"settings.privacy.offer_flags" = "Флаги рекламы и предложений";
+"settings.privacy.offers" = "Предложения";
+"settings.privacy.offers.note" = "Заблокировано, пока включено «Скрыть предложения Premium».";
+"settings.privacy.opening_card" = "Блокировать карточку стартовой рекламы";
+"settings.privacy.reset.confirm" = "Сбросить счётчики?";
+"settings.privacy.reset.note" = "Они снова начнут отсчёт с 0.";
+"settings.privacy.reset_telemetry.confirm" = "Сбросить счётчики телеметрии?";
+"settings.privacy.shuffle_offer" = "Скрыть предложение переключателя перемешивания";
+"settings.privacy.suggestions_offer" = "Скрыть предложение рекомендаций плеера";
+"settings.privacy.video_offer" = "Скрыть предложение перемешивания в видеоплеере";
+"settings.redesign.help.off" = "Собственные экраны Spotify с дополнительными параметрами для каждого.";
+"settings.redesign.help.on" = "Плеер, текст песен и стеклянная панель вкладок Retrine в стиле Apple Music.";
+"settings.redesign.help.shared" = "Каждый вид сохраняет свои настройки. Общие функции работают в обоих. Перезапустите Spotify, чтобы переключить вид.";
+"settings.sponsorblock.ask_after_seek" = "Спрашивать после перемотки или возобновления";
+"settings.sponsorblock.categories_help" = "Автопропуск переходит в конец сегмента. Спрашивать предлагает кнопку «Пропустить». Показывать только отмечает сегмент на полосе прогресса. Выкл. исключает категорию из запроса.";
+"settings.sponsorblock.shortest" = "Самый короткий сегмент для пропуска";
+"settings.tabbar.combined" = "Панель вкладок и мини-плеер";
+"settings.tabbar.old_mini" = "Панель «Сейчас играет»";
 "settings.tabbar.system.labels" = "Названия отображаются, когда панель вкладок находится внизу экрана.";
+"settings.vibrations.buttons" = "Кнопки и элементы управления";
+"settings.visibility.on_page" = "На странице";
 "studio.logo.color" = "Свой цвет";
 "studio.logo.large" = "Это изображение слишком большое. Попробуйте изображение поменьше или более короткую анимацию.";
 "studio.logo.position" = "Положение по горизонтали";
@@ -551,14 +647,7 @@
 "settings.album.hide.more_by_artist.title" = "Другие релизы исполнителя";
 "settings.album.hide.related_videos.title" = "Похожие клипы";
 "settings.album.hide.you_might_like.title" = "Вам также может понравиться";
-"settings.album.hide_in_header.header" = "Скрыть в шапке";
-"settings.album.hide_on_page.header" = "Скрыть на странице альбома";
-"settings.album.hide_on_page.note" = "Работает только при английском языке Spotify.";
-"settings.album.hide_track_artists.subtitle" = "Исполнитель под треком, если он совпадает с исполнителем альбома";
 "settings.album.hide_track_artists.title" = "Повторяющиеся исполнители треков";
-"settings.album.hide_under_tracks.header" = "Скрыть под треками альбома";
-"settings.album.hide_under_tracks.note" = "Разделы различаются по их английским названиям. Если Spotify на другом языке, пункт «Всё остальное» скрывает их все.";
-"settings.album.native.hide_on_page.header" = "Скрыть на странице";
 "settings.album.notes.off" = "Выкл.";
 "settings.album.notes.open" = "Читать полную заметку об альбоме";
 "settings.album.notes.title" = "Заметки об альбоме";
@@ -629,7 +718,6 @@
 "settings.appearance.explicit_badge.spotify" = "Как в Spotify";
 "settings.appearance.explicit_badge.subtitle" = "Как метка Explicit отображается в Redesign без изменения ограничений контента и VoiceOver";
 "settings.appearance.explicit_badge.title" = "Метка Explicit";
-"settings.appearance.font_icon.header" = "Шрифт и иконка";
 "settings.appearance.glass.header" = "Стекло";
 "settings.appearance.motion.header" = "Движение и тактильный отклик";
 "settings.appearance.motion.title" = "Движение";
@@ -655,14 +743,12 @@
 "settings.appearance.glass_touch.title" = "Отклик стекла на касание";
 "settings.appearance.header_buttons.flat" = "Плоские";
 "settings.appearance.header_buttons.title" = "Кнопки действий в шапке";
-"settings.appearance.hide_explicit.subtitle" = "Скрывать значок E без изменения ограничений контента и VoiceOver";
 "settings.appearance.hide_explicit.title" = "Скрыть метку Explicit";
 "settings.appearance.intro" = "Метка Explicit применяется сразу. Для применения метки сохранённых треков и некоторых изменений цвета и макета перезапустите Spotify.";
 "settings.appearance.legacy_glass.pending" = "Перезапустите в обновлённом интерфейсе для проверки поддержки устройством.";
 "settings.appearance.legacy_glass.subtitle" = "Имитация Liquid Glass на этой версии iOS. Если выключено, используется тёмное размытие.";
 "settings.appearance.legacy_glass.title" = "Legacy Liquid Glass";
 "settings.appearance.legacy_glass.unavailable" = "Недоступно на этом устройстве. Кнопки используют тёмное размытие.";
-"settings.appearance.native.intro" = "Скрытие метки Explicit применяется сразу. Некоторые изменения цвета и макета требуют перезапуска Spotify.";
 "settings.appearance.page_zoom.subtitle" = "Альбомы и плейлисты раскрываются из нажатой обложки и возвращаются в неё при закрытии. Применяется после перезапуска";
 "settings.appearance.page_zoom.title" = "Открывать страницы из обложки";
 "settings.appearance.pages.header" = "Страницы и метки";
@@ -769,9 +855,6 @@
 "settings.artist.hide.verified_badge.title" = "Значок подтверждения";
 "settings.artist.hide.videos.subtitle" = "В списке «Музыка» и во вкладке «Видео»";
 "settings.artist.hide.videos.title" = "Видео";
-"settings.artist.hide_in_header.header" = "Скрыть в шапке";
-"settings.artist.hide_on_page.footer" = "Видео и вкладки скрыты по умолчанию; выключите, чтобы показать. Остальное показано по умолчанию.";
-"settings.artist.hide_on_page.header" = "Скрыть на странице исполнителя";
 "settings.artist.hide_on_page.note" = "В зависимости от языка Spotify некоторые разделы могут остаться видимыми.";
 "settings.artist.listeners_in_about.subtitle" = "В разделе «Об исполнителе» отображается число слушателей. Скройте «Об исполнителе», чтобы оно осталось под именем.";
 "settings.artist.listeners_in_about.title" = "Слушатели за месяц в «Об исполнителе»";
@@ -816,7 +899,6 @@
 "settings.artist.more_in_nav.title" = "Кнопка «Ещё» в панели навигации";
 "settings.artist.motion.title" = "Анимированное фото исполнителя";
 "settings.artist.native.hide.music_videos.title" = "Музыкальные видео";
-"settings.artist.native.hide_on_page.header" = "Скрыть на странице";
 "settings.artist.photo_fade.title" = "Растворение в размытии";
 "settings.artist.play.header" = "Воспроизведение";
 "settings.artist.popular.default" = "Как в Spotify";
@@ -835,7 +917,6 @@
 "settings.artist.releases.latest" = "Новые релизы";
 "settings.artist.share_in_header.title" = "Кнопка «Поделиться» в шапке";
 "settings.artist.spotify_own.header" = "Из Spotify";
-"settings.artist.tabs.header" = "Вкладки";
 "settings.artist.title" = "Исполнители";
 "settings.artist.top_collaborators.title" = "Главные коллабораторы";
 
@@ -853,7 +934,6 @@
 "settings.artistblock.nothing_playing.alert.title" = "Ничего не играет";
 "settings.artistblock.pick.action_sheet.title" = "Заблокировать";
 "settings.artistblock.pick.featured.format" = "%@ (приглашённый)";
-"settings.artistblock.title" = "Заблокированные исполнители";
 
 "settings.artwork.artist.apple" = "Фото исполнителя в Apple Music";
 "settings.artwork.artist.note" = "Поиск фото идёт по порядку. Если замены нет, остаётся фото из Spotify. Анимированное фото исполнителя настраивается отдельно в разделе «Исполнители».";
@@ -1009,7 +1089,6 @@
 "settings.audioeffects.optimization.title" = "Оптимизация";
 "settings.audioeffects.output.factory" = "Встроенные";
 "settings.audioeffects.output.yours" = "Ваши пресеты";
-"settings.audioeffects.outputcontrol.subtitle" = "Усиление и лимитер, всегда включены";
 "settings.audioeffects.outputcontrol.title" = "Контроль выхода";
 "settings.audioeffects.postgain.title" = "Пост-усиление";
 "settings.audioeffects.preset.bass_boost" = "Усиление басов";
@@ -1224,7 +1303,6 @@
 "settings.dj.reason.usual" = "Близко к тому, что вы обычно слушаете";
 "settings.dj.retrine.artists_only" = "Диджей может исключать только исполнителей.";
 "settings.dj.retrine.automatic" = "Автоматически";
-"settings.dj.retrine.back" = "Вернуться к прошлому сету";
 "settings.dj.retrine.claude" = "Anthropic получает текст песни, когда вы переводите его через Claude, и ваш запрос, когда Retrine DJ обращается к Claude. Используйте свой ключ из Claude Console. Он остаётся на этом iPhone.";
 "settings.dj.retrine.empty" = "Retrine DJ не нашёл треков. Попробуйте ещё раз.";
 "settings.dj.retrine.every_set" = "В каждом сете";
@@ -1258,8 +1336,6 @@
 "settings.dj.retrine.quoted" = "«%@»";
 "settings.dj.retrine.rephrase" = "Попросите другими словами.";
 "settings.dj.retrine.requests" = "Заявки на треки";
-"settings.dj.retrine.requests_apple" = "Кто подбирает треки по вашей заявке диджею. Вариант «Автоматически» использует Apple Intelligence.";
-"settings.dj.retrine.requests_detail" = "Кто подбирает треки по вашей заявке диджею";
 "settings.dj.retrine.restart" = "Перезапустите Spotify, чтобы включить Retrine DJ.";
 "settings.dj.retrine.sometimes" = "Иногда";
 "settings.dj.retrine.start" = "Запустить Retrine DJ";
@@ -1504,13 +1580,11 @@
 "settings.gestures.enable.title" = "Двойное касание в плеере";
 "settings.gestures.footer.note" = "Собственные кнопки Spotify сохраняют свои нажатия.";
 "settings.gestures.hold.subtitle" = "Любой край обложки, пока удерживаете палец";
-"settings.gestures.hold.title" = "Удержание края на %@";
 "settings.gestures.hold_announcement.format" = "Воспроизведение на скорости %g";
 "settings.gestures.hold_speed.format" = "%g×";
 "settings.gestures.hold_speed.header" = "Скорость при удержании";
 "settings.gestures.hold_speed.note" = "Если включено «Тон зависит от скорости», высота звука повышается вместе со скоростью.";
 "settings.gestures.pick_action.title" = "Двойное касание здесь";
-"settings.gestures.reset.title" = "Начать заново";
 "settings.gestures.seek_back.format" = "−%g с";
 "settings.gestures.seek_forward.format" = "+%g с";
 "settings.gestures.split.header" = "Разделение";
@@ -1519,7 +1593,6 @@
 "settings.gestures.split.two_columns" = "Два столбца";
 "settings.gestures.step.header" = "Шаг перемотки";
 "settings.gestures.step_seconds.format" = "%@ с";
-"settings.gestures.title" = "Жесты";
 
 "settings.headgestures.action.back_15" = "Назад на 15 секунд";
 "settings.headgestures.action.forget" = "Забыть";
@@ -1542,7 +1615,6 @@
 "settings.headgestures.section.fit.footer" = "Обучение определяет порог движения по пяти вашим повторам, сверяя их с 20 секундами обычных движений. Чувствительность масштабирует порог для обоих жестов. «Попробовать» не меняет музыку, поэтому настраивать можно прямо во время воспроизведения.";
 "settings.headgestures.section.fit.header" = "Подстройка под вас";
 "settings.headgestures.section.gestures" = "Жесты";
-"settings.headgestures.section.gestures.footer" = "Работает при воспроизведении Spotify через наушники с отслеживанием движений головы: AirPods Pro, AirPods (3-го поколения и новее), AirPods Max и некоторые Beats. Если задано «Воспроизвести или пауза», жесты отслеживаются и на паузе. Когда звуковой сигнал включён, тон в музыке подтверждает распознавание (восходящий при успехе и низкий при неудаче), даже если iPhone в беззвучном режиме. iOS один раз запросит доступ к «Движению и фитнесу».";
 "settings.headgestures.sensitivity.format" = "%ld%%";
 "settings.headgestures.sensitivity.subtitle" = "Выше — срабатывает на меньшее движение";
 "settings.headgestures.sensitivity.title" = "Чувствительность";
@@ -1612,7 +1684,6 @@
 "settings.home.gradient.height.tall" = "Высокий";
 "settings.home.gradient.height.title" = "Высота";
 "settings.home.gradient.height.whole_screen" = "На весь экран";
-"settings.home.gradient.row.title" = "Градиент";
 "settings.home.gradient.show.title" = "Показывать";
 "settings.home.gradient.strength.bold" = "Насыщенный";
 "settings.home.gradient.strength.medium" = "Средний";
@@ -1627,11 +1698,9 @@
 "settings.home.gradient.tint.spotify_green" = "Зелёный Spotify";
 "settings.home.gradient.tint.teal" = "Бирюзовый";
 "settings.home.gradient.title" = "Градиент";
-"settings.home.header" = "Главная";
 "settings.home.hide.dj_beta_badge.title" = "Значок бета DJ";
 "settings.home.hide.dj_button.title" = "Кнопка DJ";
 "settings.home.hide.dj_card.title" = "Карточка DJ";
-"settings.home.hide.header" = "Скрыть на Главной";
 "settings.home.hide.pills.title" = "Кнопки фильтров";
 "settings.home.hide.previews.title" = "Карточки предпросмотра";
 "settings.home.hide.promo.title" = "Промо-карточки";
@@ -1646,7 +1715,6 @@
 "settings.home.library.recents_sort_order.title" = "Сортировка недавних";
 "settings.home.library.sort_artists_recent.title" = "Сортировать исполнителей по недавним обновлениям";
 "settings.home.library.sort_playlists_recent.title" = "Сортировать плейлисты по недавним обновлениям";
-"settings.home.look.subtitle" = "«Лучшее» с его цветом и стеклянная кнопка заголовка; если выкл., Главная выглядит как в стандартном редизайне";
 "settings.home.look.title" = "Вид Главной";
 "settings.home.on_home.header" = "На Главной";
 "settings.home.pill.devices" = "Устройства";
@@ -1754,7 +1822,6 @@
 "settings.karaoke.model.action.remove" = "Удалить голосовую модель";
 "settings.karaoke.model.download.message" = "%@%@%@ с Hugging Face. Загрузка ждёт Wi-Fi, если вы не разрешите сотовую сеть. Модель хранится на этом iPhone, а звук никуда не отправляется.";
 "settings.karaoke.model.download.updatenote" = "Новая голосовая модель работает на Neural Engine быстрее и с меньшим нагревом; пока она загружается, Караоке использует текущую. ";
-"settings.karaoke.model.download.warning.full" = "\n\nКараоке протестировано на iPhone 15 Pro. На iPhone старше iPhone 12 обработка может не успевать; у лёгкой модели больше шансов.";
 "settings.karaoke.model.footer" = "Каждая модель скачивается и хранится отдельно, а для работы караоке нужна только выбранная. Вариант «Обе» использует «Максимальное качество» и «Инструменты» вместе. Переключение работает без перезапуска Spotify: модель загружается за несколько секунд, а до тех пор трек играет без изменений.";
 "settings.karaoke.model.name.full" = "Лучшее качество";
 "settings.karaoke.model.name.light" = "Лёгкая";
@@ -1845,8 +1912,6 @@
 
 "settings.labs.ai_badges.title" = "Значки ИИ";
 "settings.labs.comments_card.title" = "Карточка комментариев";
-"settings.labs.dj_auto_mix.title" = "Автомикс";
-"settings.labs.dj_auto_mix_menu.title" = "Автомикс в контекстном меню";
 "settings.labs.intro" = "Невышедшие функции; некоторые не работают в вашей версии. Включённый переключатель принудительно включает функцию; выключенный оставляет решение за Spotify, который всё равно может её включить.";
 "settings.labs.library.header" = "Медиатека";
 "settings.labs.likely_ai_badges.title" = "Значки «вероятно ИИ»";
@@ -1925,7 +1990,6 @@
 "settings.liveactivity.alignment.title" = "Выравнивание";
 "settings.liveactivity.artwork.subtitle" = "Обложка рядом с названием трека и в Dynamic Island";
 "settings.liveactivity.artwork.title" = "Обложка";
-"settings.liveactivity.card.footer" = "Цвета: «Spotify» ставит цвет обложки за зелёным цветом Spotify, «Обложка» берёт и зелёный цвет из обложки, а «Обычный» — белый текст на стандартном фоне экрана блокировки. Карточка также отображается в Смарт-стопке Apple Watch с iOS 18 и в CarPlay с iOS 26. Нажатие там открывает Spotify на iPhone.";
 "settings.liveactivity.card.header" = "Карточка";
 "settings.liveactivity.colors.choice.artwork" = "Обложка";
 "settings.liveactivity.colors.choice.plain" = "Обычный";
@@ -2093,7 +2157,6 @@
 "settings.lockscreen.needs_ios26.alert.message" = "На этом iPhone установлена iOS %@. Экран блокировки поддерживает движущиеся обложки от приложений начиная с iOS 26 — после обновления там смогут показываться Canvas и анимированные обложки Apple Music.";
 "settings.lockscreen.needs_ios26.alert.title" = "Требуется iOS 26";
 "settings.lockscreen.needs_ios26.status" = "Нужна iOS 26";
-"settings.lockscreen.star_switch.subtitle" = "Звёздочка в виджете экрана блокировки переключает между движущейся обложкой и текстом песни. Заменяет кнопки «Нравится» и «Не нравится» в Spotify";
 "settings.lockscreen.star_switch.title" = "Переключать звёздочкой";
 "settings.lockscreen.translations.subtitle" = "Под строкой, если у текста есть перевод или его сделал автоперевод";
 "settings.lockscreen.translations.title" = "Переводы";
@@ -2276,7 +2339,6 @@
 "settings.lyrics.pixie.pause" = "Приостановить загрузку текстов";
 "settings.lyrics.pixie.title" = "Сохранять тексты для загрузок Pixie";
 "settings.lyrics.pixie.unavailable" = "Не удалось прочитать библиотеку загрузок или очередь.";
-"settings.lyrics.prefer_words.subtitle" = "В режиме «По порядку» продолжать поиск после построчных текстов";
 "settings.lyrics.prefer_words.title" = "Предпочитать пословную синхронизацию";
 "settings.lyrics.progressive_backing.subtitle" = "Скрывать бэк-вокал до момента исполнения";
 "settings.lyrics.progressive_backing.title" = "Показывать бэк-вокал по времени";
@@ -2295,7 +2357,6 @@
 "settings.lyrics.simulate_word_timing.title" = "Имитация пословной синхронизации";
 "settings.lyrics.sources.eevee_conflict.footer" = "Включены тексты EeveeSpotify, поэтому оно отвечает за тексты Spotify, а эти источники отключены: одновременный ответ замораживал Spotify при запуске. Выключите тексты в настройках EeveeSpotify, чтобы использовать эти.";
 "settings.lyrics.sources.header" = "Источники";
-"settings.lyrics.sources.row.title" = "Источники";
 "settings.lyrics.sources.summary.format" = "%@ +%lu";
 "settings.lyrics.timing.footer" = "Показывает текст позже — для Bluetooth-наушников, звук в которых отстаёт от него. Своя задержка заменяет общую каждый раз, когда звук идёт на это устройство.";
 "settings.lyrics.timing.footer.redesigned" = "Особая задержка заменяет общую при воспроизведении через этот вывод. Синхронизация в меню текста добавляет смещения для песни и наушников.";
@@ -2428,7 +2489,6 @@
 "settings.lyricssources.spicy.row.title" = "Ключ Spicy Lyrics";
 "settings.lyricssources.spicy.status.needs_key" = "Нужен ключ";
 "settings.lyricssources.spicy.status.rejected" = "Отклонён";
-"settings.lyricssources.spicy.status.set" = "Задан";
 "settings.lyricssources.spicylyrics.subtitle" = "Пословная синхронизация сообщества, ваш ключ";
 "settings.lyricssources.timing.lines" = "Построчно";
 "settings.lyricssources.timing.none" = "Не синхронизирован";
@@ -2566,13 +2626,12 @@
 "settings.lyricstools.sync.value.format" = "%@ мс";
 "settings.lyricstools.translation.kept" = "Для строк, которые не удалось перевести, сохранён прежний перевод.";
 
-"settings.main.advanced.header" = "Дополнительно и о моде";
+"settings.main.advanced.header" = "Ещё";
 "settings.main.airpods_gestures.title" = "Жесты AirPods";
 "settings.main.albums.title" = "Альбомы";
 "settings.main.all_flags.title" = "Все флаги";
 "settings.main.appearance.title" = "Внешний вид";
 "settings.main.artists.title" = "Исполнители";
-"settings.main.audio.header" = "Звук и воспроизведение";
 "settings.main.audio_effects.title" = "Аудиоэффекты";
 "settings.main.automix.title" = "AutoMix";
 "settings.main.entry.title" = "Настройки мода";
@@ -2608,9 +2667,9 @@
 "settings.mod.export_settings.title" = "Экспортировать настройки";
 "settings.mod.import_settings.title" = "Импортировать настройки";
 "settings.mod.include_betas.subtitle" = "Предлагать тестовые сборки перед каждым релизом";
-"settings.mod.keychain.action.clear" = "Очистить Связку ключей";
+"settings.mod.keychain.action.clear" = "Удалить";
 "settings.mod.keychain.alert.message" = "Удаляет ключи текстов и перевода, Deezer ARL, профиль WireGuard и учётные данные прокси. Настройки WireGuard и прокси очищаются. Spotify перезапустится, если активно любое из этих подключений.";
-"settings.mod.keychain.alert.title" = "Очистить Связку ключей?";
+"settings.mod.keychain.alert.title" = "Удалить сохранённые ключи?";
 "settings.mod.keychain.failed.message" = "Связке ключей не удалось удалить все ключи, часть из них всё ещё хранится на этом iPhone. Попробуйте снова.";
 "settings.mod.keychain.failed.title" = "Связка ключей не очищена";
 "settings.mod.keychain.title" = "Очистить Связку ключей";
@@ -2632,8 +2691,10 @@
 "settings.mod.licenses.dj.note" = "Track2Vec by GD Studio, https://huggingface.co/GD-Studio/embeat-track2vec, whose README puts the code and the weights under the MIT License.\nThe two files Retrine DJ downloads: Vitrine, from its song vectors, rounded and packed.\n\nCopyright (c) GD Studio (the README gives no year)\n\n";
 "settings.mod.licenses.dj.subtitle" = "Embeat Track2Vec · Лицензия MIT";
 "settings.mod.licenses.dj.title" = "Файл сочетаний для Retrine DJ";
-"settings.mod.licenses.eevee.note" = "Автор — whoeevee (whoeevee/EeveeSpotify), под лицензией GNU General Public License v3.0, как и Retrine.\n\nПеренесено в раздел «Premium, реклама и конфиденциальность»: «Скрывать рекламу» (блокировка запуска рекламных сервисов, удаление рекламных блоков с Главной и из Поиска, удаление рекламных разделов из лент, пустые ответы на рекламные запросы), «Скрывать предложения Premium» (всплывающие окна Premium и отключение флагов рекламы и промо) и «Подмена Premium» (перезапись атрибутов аккаунта и правил флагов, а также кроссфейд).";
-"settings.mod.licenses.eevee.subtitle" = "Реклама, промо, Подмена Premium · GNU GPL v3.0";
+"settings.mod.licenses.eevee.note" = "Автор: whoeevee (whoeevee/EeveeSpotify), под лицензией GNU General Public License v3.0, как и Retrine.
+
+Перенесено оттуда на страницу «Premium, реклама и конфиденциальность»: «Скрыть рекламу» (блокировка запуска рекламных сервисов, удаление рекламных компонентов из «Главной» и «Поиска», удаление рекламных разделов из лент, пустые ответы на рекламные запросы), «Скрыть предложения Premium» (всплывающие окна Premium и отключаемые флаги рекламы и предложений) и «Подмена Premium» (перезапись атрибутов аккаунта и правил флагов, а также кроссфейд).";
+"settings.mod.licenses.eevee.subtitle" = "Реклама, предложения, Подмена Premium · GNU GPL v3.0";
 "settings.mod.licenses.intro" = "Собственная лицензия мода и сторонний код, входящий в его состав.";
 "settings.mod.licenses.light_voice_model.subtitle" = "Mini-BS-RoFormer-18M · лицензия MIT";
 "settings.mod.licenses.light_voice_model.title" = "Лёгкая голосовая модель Караоке";
@@ -2690,7 +2751,7 @@
 "settings.mod.update.app_source.sheet.message" = "Новые сборки будут появляться как обновления в приложении для подписи.";
 "settings.mod.update.app_source.subtitle" = "Обновления в SideStore, AltStore, Feather или RyukSign";
 "settings.mod.update.app_source.title" = "Добавить источник приложения";
-"settings.mod.update.auto_check.title" = "Автопроверка обновлений";
+"settings.mod.update.auto_check.title" = "Проверять автоматически";
 "settings.mod.update.beta.subtitle" = "Бета-версия на GitHub";
 "settings.mod.update.came_out_on" = " вышла ";
 "settings.mod.update.changes.header" = "Изменения";
@@ -2715,7 +2776,7 @@
 "settings.mod.update.status.is_out" = " вышла";
 "settings.mod.update.status.not_checked" = "не проверялось";
 "settings.mod.update.status.rate_limited" = "слишком частые запросы";
-"settings.mod.update.status.up_to_date" = "актуальная версия";
+"settings.mod.update.status.up_to_date" = "Актуально";
 "settings.mod.update.title" = "Обновления";
 "settings.mod.updates.title" = "Обновления";
 "settings.mod.version.title" = "Версия";
@@ -2754,12 +2815,10 @@
 "settings.nowplayingbar.next_button.title" = "Кнопка «Вперёд»";
 "settings.nowplayingbar.queue_badge.title" = "Значок очереди";
 "settings.nowplayingbar.save_button.title" = "Кнопка сохранения";
-"settings.nowplayingbar.spotify_flags.header" = "Флаги Spotify";
 "settings.nowplayingbar.two_lines_info.title" = "Две строки информации о треке";
 "settings.nowplayingbar.video_miniplayer.title" = "Видео в мини-плеере";
 
 "settings.onboarding.ads.note" = "Три переключателя из раздела «Premium, реклама и конфиденциальность», применяются после перезапуска; если выкл., всё остаётся как есть. «Подмена Premium» не тестировалась и может привести к принудительному выходу из аккаунта; аккаунту с Premium она ничего не даёт. Офлайн, качество звука и сеансы контролируются сервером.";
-"settings.onboarding.ads.subtitle" = "Без рекламы, без предложений Premium и с подменой Premium.";
 "settings.onboarding.ads.title" = "Без рекламы";
 "settings.onboarding.look.heading" = "Выберите оформление.";
 "settings.onboarding.look.native" = "Нативный";
@@ -2771,9 +2830,7 @@
 "settings.onboarding.report_bug" = "Сообщить об ошибке";
 "settings.onboarding.restart" = "Перезапустить Spotify";
 "settings.onboarding.settings_hint" = "Удерживайте «Главная», чтобы открыть настройки.";
-"settings.onboarding.split_tabs.subtitle" = "Переместите вкладку в «Отдельно справа», чтобы вынести её на отдельную панель.\nВид и навигация › Панель вкладок";
 "settings.onboarding.split_tabs.title" = "Организуйте вкладки";
-"settings.onboarding.sponsorblock.note" = "Отправляет пятизначный префикс хэша выпуска и выбранные категории на %@. Сервер и категории можно изменить в Конфиденциальность, сеть и загрузки › Premium, реклама и конфиденциальность › SponsorBlock.";
 "settings.onboarding.sponsorblock.subtitle" = "Пропускать отмеченные слушателями фрагменты подкастов. «Отменить» воспроизведёт фрагмент.";
 "settings.onboarding.start" = "Начать слушать";
 "settings.onboarding.tips.airpods.text" = "Кивните дважды или покачайте головой для управления музыкой со звуковым сигналом. Работает в любом стиле.\nВне Spotify и устройства › Жесты AirPods";
@@ -3678,7 +3735,6 @@
 "settings.player.buttons.video" = "Видео";
 "settings.player.connect_bottom_sheet.title" = "Подключение в виде нижней панели";
 "settings.player.connect_sheet_switcher.title" = "Панель подключения из переключателя видео";
-"settings.player.controls.footer" = "«Громкость» добавляет ползунок под элементами управления для этого iPhone или динамика при воспроизведении на другом устройстве. «В цвете обложки» окрашивает кнопки лайка, перемешивания и повтора в цвет играющей песни. Значки приложения «Музыка» и цвет кнопки устройств применяются сразу. Некоторые другие элементы требуют перезапуска Spotify.";
 "settings.player.controls.header" = "Управление";
 "settings.player.elements.header" = "Элементы плеера";
 "settings.player.elements.hidden" = "Скрыть";
@@ -3727,16 +3783,12 @@
 "settings.player.hide.share.title" = "Поделиться";
 "settings.player.hide.shuffle.title" = "Перемешать";
 "settings.player.hide.song_dna.title" = "SongDNA";
-"settings.player.hide_cards.header" = "Скрыть карточки под плеером";
 "settings.player.hide_context.subtitle" = "Название исполнителя, альбома или плейлиста вверху плеера.";
 "settings.player.hide_context.title" = "Откуда воспроизводится";
-"settings.player.hide_ai_chat.title" = "Скрыть кнопку чата с ИИ";
-"settings.player.hide_dislike.title" = "Скрыть кнопку «Не нравится»";
 "settings.player.hide_dislike.keywords" = "X минус скрыть трек не воспроизводить";
 "settings.player.device_symbols.title" = "Значки устройств вывода звука";
 "settings.player.device_symbols.subtitle" = "Вместо значка AirPlay показывать значок подключённого устройства.";
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect наушники колонка";
-"settings.player.hide_on_player.header" = "Скрыть в плеере";
 "settings.player.hide_video_switch.subtitle" = "Кнопка над названием песни, у которой есть клип";
 "settings.player.hide_video_switch.title" = "Переключение на видео";
 "settings.player.ipad.queue" = "Очередь";
@@ -3763,7 +3815,6 @@
 "settings.player.landscape.first" = "Показывать текст песни, если он доступен";
 "settings.player.landscape.awake" = "Не выключать экран при воспроизведении";
 "settings.player.landscape.tap" = "Скрывать кнопки только по касанию";
-"settings.player.like_dislike.subtitle" = "Выключено и заблокировано, пока включено «Переключать звёздочкой»: звёздочка занимает их место";
 "settings.player.like_dislike.title" = "Кнопки «Нравится» и «Не нравится»";
 "settings.player.lit_device.keywords" = "AirPlay Connect выход динамик маршрут цвет";
 "settings.player.lit_device.subtitle" = "Использовать цвет акцента для активного устройства со значками приложения «Музыка».";
@@ -3781,7 +3832,6 @@
 "settings.player.lyrics_line.choice.translation" = "Перевод";
 "settings.player.lyrics_line.subtitle" = "Если перевода нет, показывается оригинал";
 "settings.player.lyrics_line.title" = "Строка текста";
-"settings.player.mini_player.footer" = "В стиле Apple Music мини-плеер сдвигается между двумя вкладками при прокрутке вниз.";
 "settings.player.mini_player.header" = "Мини-плеер";
 "settings.player.model.forget" = "Не указывать";
 "settings.player.model.title" = "Модель %@";
@@ -3857,7 +3907,6 @@
 "settings.player.shrink_on_pause.title" = "Уменьшать обложку на паузе";
 "settings.player.skip_animation.subtitle" = "Когда вы смахиваете обложку, название трека движется за пальцем.";
 "settings.player.skip_animation.title" = "Анимация смены треков";
-"settings.player.sleep_fade.subtitle" = "Пока в «Экспериментах» принудительно включено «Плавное затухание», собственный таймер Spotify затухает по-своему.";
 "settings.player.song_card.menu" = "Поделиться карточкой песни";
 "settings.player.sound_menu" = "Скорость, тон и реверберация";
 "settings.player.title" = "Плеер";
@@ -3881,7 +3930,6 @@
 "settings.player.visualizers.intro" = "Локальные стили для фона «Визуализатор» в обновлённом плеере.";
 "settings.player.visualizers.note" = "Холмы: мягкие волны спектра. Полосы: зеркальный спектр с реальной формой звуковой волны. Туманность: медленные облака в цветах обложки. Ореол: приглушённая вращающаяся обложка с кольцом спектра. Текст: крупная текущая строка поверх спокойных холмов. Постер: строка заполняется по словам как типографский плакат поверх отпечатка обложки. Кадр: по одному слову поверх обложки в такт пению. Трём последним нужен синхронизированный текст.";
 "settings.player.visualizers.title" = "Визуализаторы";
-"settings.player.volume.title" = "Громкость";
 "settings.player.widget.header" = "Виджет";
 
 "settings.playlist.artwork_background.title" = "Фон обложки";
@@ -3911,9 +3959,6 @@
 "settings.playlist.hide.recommendations.title" = "Рекомендованные песни";
 "settings.playlist.hide.share.title" = "Поделиться";
 "settings.playlist.hide.video.title" = "Видео";
-"settings.playlist.hide_above_tracks.header" = "Скрыть над треками";
-"settings.playlist.hide_buttons.header" = "Скрыть кнопки плейлиста";
-"settings.playlist.hide_in_header.header" = "Скрыть в шапке плейлиста";
 "settings.playlist.hide_on_page.header" = "Скрыть на странице плейлиста";
 "settings.playlist.more_menu.header" = "Меню «Ещё»";
 "settings.playlist.motion" = "Анимированные обложки";
@@ -3928,12 +3973,10 @@
 "settings.playlist.title" = "Плейлисты";
 
 "settings.privacy.ad_flags.row.title" = "Флаги рекламы и промо";
-"settings.privacy.ad_flags.title" = "Флаги рекламы и промо";
 "settings.privacy.ads.footer" = "Заблокировано, пока включено «Скрывать рекламу».";
 "settings.privacy.ads.footer_note" = "Для отключения аудиорекламы между песнями нужна «Подмена Premium».";
 "settings.privacy.ads.header" = "Реклама";
 "settings.privacy.ads_section.header" = "Реклама";
-"settings.privacy.block_cta_card.title" = "Блокировать рекламную карточку";
 "settings.privacy.block_open_ad.title" = "Блокировать рекламу при открытии приложения";
 "settings.privacy.block_telemetry.subtitle" = "Собственные события Spotify всё равно отправляются, так как на них строится раздел «Недавние»";
 "settings.privacy.block_telemetry.title" = "Блокировать телеметрию";
@@ -3943,12 +3986,10 @@
 "settings.privacy.clean_links.title" = "Очищать ссылки при отправке";
 "settings.privacy.count.format" = "%lu из %lu";
 "settings.privacy.counter.ad_services" = "Рекламные сервисы";
-"settings.privacy.counter.config_rewrites" = "Перезаписи конфигурации";
 "settings.privacy.counter.feed_sections" = "Разделы лент";
 "settings.privacy.counter.page_components" = "Компоненты страниц";
 "settings.privacy.counter.popups" = "Всплывающие окна";
 "settings.privacy.counter.requests" = "Запросы";
-"settings.privacy.counter.upsell_services" = "Сервисы промо";
 "settings.privacy.hide_account_switch_tip.title" = "Скрыть подсказку смены аккаунта";
 "settings.privacy.hide_ads.title" = "Скрывать рекламу";
 "settings.privacy.hide_ai_playlist_tip.title" = "Скрыть подсказку создания ИИ-плейлиста";
@@ -3959,7 +4000,6 @@
 "settings.privacy.hide_search_carousel.title" = "Скрыть видеокарусель в Поиске";
 "settings.privacy.hide_shuffle_upsell.title" = "Скрыть промо переключателя перемешивания";
 "settings.privacy.hide_smart_shuffle_tip.title" = "Скрыть подсказку умного перемешивания";
-"settings.privacy.hide_suggestions_upsell.title" = "Скрыть промо рекомендаций в плеере";
 "settings.privacy.hide_upsells.title" = "Скрывать предложения Premium";
 "settings.privacy.hide_venue_tip.title" = "Скрыть подсказку площадки мероприятия";
 "settings.privacy.hide_video_shuffle_upsell.title" = "Скрыть промо перемешивания в видеоплеере";
@@ -3980,8 +4020,6 @@
 "settings.privacy.title" = "Premium, реклама и конфиденциальность";
 "settings.privacy.tooltips.header" = "Подсказки";
 "settings.privacy.total.title" = "Всего";
-"settings.privacy.upsells.footer" = "Заблокировано, пока включено «Скрывать предложения Premium».";
-"settings.privacy.upsells.header" = "Предложения Premium";
 
 "settings.redesign.action.restart_now" = "Перезапустить сейчас";
 "settings.redesign.action.turn_on_and_restart" = "Включить и перезапустить";
@@ -4133,7 +4171,6 @@
 
 "settings.sponsorblock.ask" = "Спрашивать";
 "settings.sponsorblock.auto" = "Автопропуск";
-"settings.sponsorblock.behavior_note" = "«Спрашивать» показывает кнопку пропуска. «Только показывать» отмечает фрагмент на шкале прогресса, не прерывая воспроизведение. «Выкл.» исключает категорию из запроса.";
 "settings.sponsorblock.categories" = "Категории и поведение";
 "settings.sponsorblock.count" = "Пропущено фрагментов";
 "settings.sponsorblock.enabled" = "Пропускать фрагменты подкастов";
@@ -4326,7 +4363,6 @@
 "settings.streams.artist_liked" = "Любимые треки по исполнителям";
 "settings.streams.show" = "Показывать число прослушиваний в Spotify";
 
-"settings.tabbar.action.add_tab" = "Добавить вкладку…";
 "settings.tabbar.add_tab.title" = "Добавить вкладку";
 "settings.tabbar.custom.title" = "Своя панель навигации";
 "settings.tabbar.custom_bar.subtitle" = "Ваш порядок, скрытые и добавленные вкладки";
@@ -4378,7 +4414,6 @@
 "settings.tabbar.preset.your_library" = "Моя медиатека";
 "settings.tabbar.preview.a11y" = "Предпросмотр панели вкладок";
 "settings.tabbar.reset.alert.message" = "Все стандартные вкладки Spotify вернутся на свои места, добавленные вами вкладки удалятся, и разделение вкладок отключится.";
-"settings.tabbar.reset.alert.title" = "Порядок Spotify";
 "settings.tabbar.reset.title" = "Порядок Spotify";
 "settings.tabbar.reset_alert.message" = "Все стандартные вкладки Spotify вернутся на свои места, добавленные вами вкладки удалятся, и разделение вкладок отключится.";
 "settings.tabbar.reset_alert.title" = "Вкладки Spotify";
@@ -4386,7 +4421,6 @@
 "settings.tabbar.split.status.default" = "С остальными";
 "settings.tabbar.split.status.hidden" = "Скрыто";
 "settings.tabbar.split.status.right" = "Отдельно справа";
-"settings.tabbar.split.title" = "Разделённые вкладки";
 "settings.tabbar.split_row.subtitle" = "Размещать выбранные вкладки отдельно справа";
 "settings.tabbar.split_row.title" = "Разделённые вкладки";
 "settings.tabbar.status.hidden" = "Скрыто";
@@ -4411,7 +4445,6 @@
 "settings.tabbar.tab.search" = "Поиск";
 "settings.tabbar.tab.your_episodes" = "Ваши выпуски";
 "settings.tabbar.tabs.header" = "Вкладки";
-"settings.tabbar.title" = "Панель вкладок";
 "settings.tabbar.use_spotify_tabs.title" = "Вкладки Spotify";
 "settings.taps.action.search" = "Поиск с клавиатурой";
 "settings.taps.double" = "Двойное касание";
@@ -4946,7 +4979,6 @@
 "settings.karaoke.model.others_title" = "Удалить другие модели?";
 "settings.karaoke.model.removal" = "Удаление голоса";
 "settings.karaoke.model.remove_combined" = "Будут удалены «Максимальное качество» и «Инструменты», освободится %@. Для варианта «Обе» они снова понадобятся караоке.";
-"settings.karaoke.model.warning_small" = "\n\nКараоке протестировано на iPhone 15 Pro. На iPhone старше iPhone 12 оно может не успевать даже с небольшой моделью.";
 "settings.karaoke.other" = "Другое";
 "settings.karaoke.part.all" = "Весь вокал";
 "settings.karaoke.part.all_note" = "Вокал становится тише на протяжении всей песни";

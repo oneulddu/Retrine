@@ -27,6 +27,7 @@
 #import "Headers/SPTEncoreIconView.h"
 #import "Shared/Navigation/TabIcons.h"
 #import "BarGeometry.h"
+#import "TabBarGeometry.h"
 #import "BarVisualState.h"
 #import "Shared/Player/PlayerEvents.h"
 #import "TabBarRoom.h"
@@ -2040,6 +2041,12 @@ CGRect SGRTabBarGlassRow(UIView *view) {
     if (!view || !host.window || stockBar.traitCollection.horizontalSizeClass != UIUserInterfaceSizeClassCompact) return CGRectNull;
     CGRect row = CGRectInset(host.bounds, SGRBarPlatterInsetPt, 0);
     if (CGRectIsNull(row) || CGRectIsEmpty(row)) return CGRectNull;
+    SGRSystemTabBar *main = objc_getAssociatedObject(stockBar, &kBarKey);
+    if (main.legacy && sg_rowApartCount && !SGRTabBarMinimized()) {
+        CGFloat full = SGRTabPreferredPlatterWidth(main.items.count) + SGRBarPlatterGapPt + SGRBarApartItemWidthPt;
+        CGFloat width = SGRTabPinnedCardWidth(row.size.width, full);
+        row = CGRectInset(row, (row.size.width - width) / 2, 0);
+    }
     return [host convertRect:row toView:view];
 }
 

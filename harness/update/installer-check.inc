@@ -161,6 +161,7 @@ static void pickCredential(UIViewController *stack, NSURL *url, dispatch_block_t
         return [picker isKindOfClass:UIDocumentPickerViewController.class] && picker.viewIfLoaded.window && !picker.transitionCoordinator;
     }, ^{
         UIDocumentPickerViewController *picker = (id)stack.presentedViewController;
+        HARNESS_CHECK(picker.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark);
         [picker.delegate documentPicker:picker didPickDocumentsAtURLs:@[url]];
         HarnessWhen(@"next import step", ^BOOL {
             return stack.presentedViewController && stack.presentedViewController != picker && !stack.presentedViewController.transitionCoordinator;

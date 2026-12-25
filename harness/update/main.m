@@ -23,7 +23,7 @@ static void checkCommunity(UITableView *table) {
     BOOL korean = [NSUserDefaults.standardUserDefaults integerForKey:SGKeyLanguage] == 2;
     HARNESS_CHECK([table numberOfSections] == 4 && [table numberOfRowsInSection:2] == 2);
     UILabel *header = [table.delegate tableView:table viewForHeaderInSection:2].subviews.firstObject;
-    HARNESS_CHECK([header.text isEqualToString:korean ? @"커뮤니티" : @"COMMUNITY"]);
+    HARNESS_CHECK([header.text isEqualToString:korean ? @"커뮤니티" : @"Community"]);
     NSArray<NSArray<NSString *> *> *rows = @[
         @[@"Discord", korean ? @"질문, 설치 도움 및 베타 소식" : @"Questions, setup help, and beta news", @"bubble.left.and.bubble.right"],
         @[@"Telegram", korean ? @"질문, 설치 도움 및 릴리스 소식" : @"Questions, setup help, and release news", @"paperplane"],
@@ -196,11 +196,11 @@ static UIViewController *plainScreen(void) {
                   forKey:@"spotifyglass.update.releases"];
         [store setDouble:NSDate.date.timeIntervalSince1970 forKey:@"spotifyglass.update.checked"];
         NSString *newer = SGUpdateVersion(), *status = SGUpdateStatus();
-        if (beta ? ![newer isEqualToString:@"1.1.0-beta.2"] : (newer != nil || ![status isEqualToString:@"up to date"])) {
+        if (beta ? ![newer isEqualToString:@"1.1.0-beta.2"] : (newer != nil || ![status isEqualToString:@"Up to date"])) {
             wrong++; NSLog(@"[harness] releases: WRONG the stored list reads %@ (%@)", newer, status);
         }
         [store setObject:@[] forKey:@"spotifyglass.update.releases"];
-        if (![SGUpdateStatus() isEqualToString:@"up to date"]) { wrong++; NSLog(@"[harness] releases: WRONG an empty check reads %@", SGUpdateStatus()); }
+        if (![SGUpdateStatus() isEqualToString:@"Up to date"]) { wrong++; NSLog(@"[harness] releases: WRONG an empty check reads %@", SGUpdateStatus()); }
         if (SGUpdateIncludesBetas() != beta) { wrong++; NSLog(@"[harness] releases: WRONG Include betas starts %d", SGUpdateIncludesBetas()); }
 
         // Include betas switched the other way from the build's default: the reply keeps what the other

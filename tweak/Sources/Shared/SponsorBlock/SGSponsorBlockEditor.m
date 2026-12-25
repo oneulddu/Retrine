@@ -279,7 +279,7 @@ static UITableViewCell *buttonCell(NSString *title, UIColor *color, BOOL enabled
     UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
     UIListContentConfiguration *content = UIListContentConfiguration.cellConfiguration;
     content.text = title;
-    content.textProperties.color = enabled ? color ?: SGGreen() : UIColor.tertiaryLabelColor;
+    content.textProperties.color = enabled ? color ?: SGAccentMark() : UIColor.tertiaryLabelColor;
     cell.contentConfiguration = content;
     cell.selectionStyle = enabled ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
     cell.accessibilityTraits = UIAccessibilityTraitButton | (enabled ? 0 : UIAccessibilityTraitNotEnabled);
@@ -446,8 +446,8 @@ typedef NS_ENUM(NSInteger, SGEditorRow) { SGRowStart, SGRowEnd, SGRowCategory, S
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = SGL(@"settings.sponsorblock.title", @"SponsorBlock");
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
-                                                                                          target:self action:@selector(close)];
+    self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemClose
+                                                                                         target:self action:@selector(close)];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(submissionEnded:) name:kSubmissionEnded object:nil];
     _clock = [UILabel new];
     _clock.font = [UIFont monospacedDigitSystemFontOfSize:[UIFont preferredFontForTextStyle:UIFontTextStyleSubheadline].pointSize weight:UIFontWeightRegular];
@@ -602,7 +602,7 @@ typedef NS_ENUM(NSInteger, SGEditorRow) { SGRowStart, SGRowEnd, SGRowCategory, S
         configuration.background.cornerRadius = 0;
     }
     UIButton *button = [UIButton buttonWithConfiguration:configuration primaryAction:nil];
-    button.tintColor = SGGreen();
+    button.tintColor = SGAccentMark();
     button.menu = [UIMenu menuWithChildren:actions];
     button.showsMenuAsPrimaryAction = YES;
     button.accessibilityLabel = label;
@@ -636,7 +636,7 @@ typedef NS_ENUM(NSInteger, SGEditorRow) { SGRowStart, SGRowEnd, SGRowCategory, S
     [self showTime:time title:title on:cell];
 
     UIButton *now = [UIButton buttonWithConfiguration:UIButtonConfiguration.tintedButtonConfiguration primaryAction:nil];
-    now.tintColor = SGGreen();
+    now.tintColor = SGAccentMark();
     [now setTitle:SGL(@"sponsorblock.now", @"Now") forState:UIControlStateNormal];
     now.enabled = self.live;
     now.accessibilityLabel = start ? SGL(@"sponsorblock.start_now", @"Set start to now") : SGL(@"sponsorblock.end_now", @"Set end to now");

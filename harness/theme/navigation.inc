@@ -9,9 +9,12 @@ static int textWrites, buttonWrites, fillWrites, steps;
 @interface SPTEncoreLabel : UILabel @end
 @implementation SPTEncoreLabel @end
 
+static int wrapperIdentifiers, wrapperScans;
 @interface PageWrapper : UIView @end
 @implementation PageWrapper
 - (UIView *)superview { steps++; return super.superview; }
+- (NSString *)accessibilityIdentifier { wrapperIdentifiers++; return super.accessibilityIdentifier; }
+- (NSArray<UIView *> *)subviews { wrapperScans++; return super.subviews; }
 @end
 
 @interface RowLabel : SPTEncoreLabel @end
@@ -178,12 +181,50 @@ static void checkPaintLifetime(UIWindow *window) {
         HARNESS_FAIL(@"detached values survived: page paint=%d cell paint=%d fill=%d", !!pagePaint, !!cellPaint, !!fill);
 }
 
+static int detailReturnScans(UIWindow *window, Class pageClass) {
+    _TtC33Navigation_PageAPIIntegrationImpl35IdentifiedPageHostingViewController *host =
+        [_TtC33Navigation_PageAPIIntegrationImpl35IdentifiedPageHostingViewController new];
+    host.URI = [NSURL URLWithString:@"spotify:album:0000000000000000000001"];
+    host.view.frame = window.bounds;
+    host.view.traitOverrides.displayScale = 1;
+    UIView *page = [[pageClass alloc] initWithFrame:host.view.bounds];
+    [host.view addSubview:page];
+    UIView *parent = page;
+    for (NSUInteger i = 0; i < 24; i++) {
+        PageWrapper *wrapper = [[PageWrapper alloc] initWithFrame:page.bounds];
+        [parent addSubview:wrapper];
+        parent = wrapper;
+    }
+    wrapperIdentifiers = 0;
+    for (NSUInteger i = 0; i < 100; i++) {
+        UIView *row = [[UIView alloc] initWithFrame:CGRectMake(0, i * 64, 390, 64)];
+        [parent addSubview:row];
+        row.layer.backgroundColor = UIColor.blackColor.CGColor;
+    }
+    HARNESS_CHECK(!wrapperIdentifiers);
+    [window addSubview:host.view];
+    HARNESS_CHECK(!parent.subviews.firstObject.layer.backgroundColor);
+    [host.view removeFromSuperview];
+    wrapperScans = 0;
+    [window addSubview:host.view];
+    int scans = wrapperScans;
+    HARNESS_CHECK(!parent.subviews.firstObject.layer.backgroundColor);
+    [host.view removeFromSuperview];
+    return scans;
+}
+
 static void checkNavigation(UIWindow *window) {
     HARNESS_CHECK((SGRLookNow() != nil) == lookLaunch());
     int writes = navigate(window, lookLaunch() ? "look" : "default");
     SGSetInt(SGKeyAppBackgroundRGB, 0x123D96);
     SGBackgroundSelect(SGBackgroundSolid);
-    if (!lookLaunch()) writes += navigate(window, "background");
+    if (!lookLaunch()) {
+        int plain = detailReturnScans(window, UIView.class);
+        int nested = detailReturnScans(window, _TtC28CreativeWorkPlatform_PageKit24CreativeWorkTemplateView.class);
+        printf("navigation background: 100 rows, 24 wrappers: 0 detached identifier reads, return scans plain %d, nested %d\n", plain, nested);
+        HARNESS_CHECK(nested == plain);
+        writes += navigate(window, "background");
+    }
     __weak UIView *released;
     @autoreleasepool {
         UIView *page = [[UIView alloc] initWithFrame:window.bounds];

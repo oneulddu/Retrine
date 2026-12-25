@@ -67,11 +67,7 @@ static inline SGRBarArtworkShape SGRBarDefaultArtworkShape(UIWindow *window) {
     return SGRBarSlim(window) ? SGRBarArtworkShapeRoundedSquare : SGRBarArtworkShapeCircle;
 }
 
-// The bar's rows, the Mini player section of the Player page (Redesigned/Player/PlayerSettings.m): Apple
-// Music style (the tab bar's Minimize on scroll, Redesigned/Navbar/Navbar.h), the device button in that
-// row, the artists under the title in that row, the Next button, the artwork's shape, and the device button
-// hidden on the full card.
-NSArray<SGModRow *> *SGRNowPlayingBarRows(void);
+NSArray<SGModRow *> *SGRNowPlayingBarRows(UIWindow *window);
 
 // The bar's glass card in `host`'s coordinates, with its corner radius; CGRectNull before the bar has
 // been styled or while it is out of a window (NowPlayingBar.x). The bar keeps its geometry while

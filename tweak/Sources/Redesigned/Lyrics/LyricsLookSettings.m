@@ -128,6 +128,7 @@ static NSArray<NSArray<SGModRow *> *> *styleSliders(void) {
 }
 
 static void presentStyleSheet(UIViewController *owner) {
+    if (owner.presentedViewController) return;
     NSArray *sliders = styleSliders();
     NSString *note = SGL(@"settings.lyricslook.tuning.note", @"Set how bright upcoming words are and how long each line trails the last. Adjust how far the glow spreads, how softly words fill and how high they rise.");
     NSString *footer = SGL(@"settings.lyricslook.footer", @"Blur is how much the lines away from the one sung soften. Glow and Wave are how strongly a held "
@@ -158,7 +159,7 @@ static void presentStyleSheet(UIViewController *owner) {
             SGRSetLyricsLook(look, nil);
         }),
     ];
-    SGRLyricsStyleSheet *page = [[SGRLyricsStyleSheet alloc] initWithTitle:SGL(@"settings.lyricslook.title", @"Tune look") intro:nil
+    SGRLyricsStyleSheet *page = [[SGRLyricsStyleSheet alloc] initWithTitle:SGL(@"settings.lyricslook.adjust", @"Adjust style") intro:nil
                                                                  sections:@[SGNotedSection(SGL(@"settings.lyricslook.lines", @"Lines"), sliders[0], note),
                                                                             SGNotedSection(SGL(@"settings.lyricslook.words", @"Words"), sliders[1], footer),
                                                                             SGNotedSection(SGL(@"settings.lyricslook.harmony", @"Backing vocals"), sliders[2], nil),
@@ -173,6 +174,7 @@ static void presentStyleSheet(UIViewController *owner) {
     nav.view.backgroundColor = UIColor.clearColor;
     // Outside Spotify's own stacks the sheet would take the system's appearance, light in light mode.
     SGPresentDark(nav);
+    SGGlassSheet(nav);
     UISheetPresentationController *sheet = nav.sheetPresentationController;
     // As tall as the sliders, half the screen until they are measured, so the preview at the top of the page stays
     // in sight and undimmed, and its buttons live.
@@ -208,6 +210,10 @@ static CGPoint stripOffsetShowing(UIScrollView *strip, CGRect rect) {
     return CGPointMake(MAX(-inset.left, MIN(x, strip.contentSize.width + inset.right - width)), 0);
 }
 
+static UIFont *chipFont(void) {
+    return [UIFontMetrics.defaultMetrics scaledFontForFont:[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]];
+}
+
 static UIButtonConfiguration *chipConfiguration(NSString *title, NSString *symbol, BOOL chosen) {
     UIButtonConfiguration *config;
     if (@available(iOS 26.0, *)) {
@@ -220,7 +226,7 @@ static UIButtonConfiguration *chipConfiguration(NSString *title, NSString *symbo
     config.baseForegroundColor = chosen ? readableOn(SGRAccent()) : UIColor.whiteColor;
     config.contentInsets = NSDirectionalEdgeInsetsMake(0, 14, 0, 14);
     config.attributedTitle = [[NSAttributedString alloc] initWithString:title attributes:@{
-        NSFontAttributeName: [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold]}];
+        NSFontAttributeName: chipFont()}];
     if (symbol) {
         config.image = [UIImage systemImageNamed:symbol];
         config.preferredSymbolConfigurationForImage = [UIImageSymbolConfiguration configurationWithPointSize:13 weight:UIImageSymbolWeightSemibold];
@@ -355,19 +361,21 @@ static UIButtonConfiguration *chipConfiguration(NSString *title, NSString *symbo
 }
 
 - (CGFloat)layOutHeaderForWidth:(CGFloat)width {
-    CGFloat inset = self.tableView.layoutMargins.left, inner = width - 2 * inset;
+    CGFloat inset = self.tableView.layoutMargins.left, inner = width - inset - self.tableView.layoutMargins.right;
+    CGFloat chipHeight = MAX(kChipHeight, ceil(chipFont().lineHeight) + 18);
     _card.frame = CGRectMake(inset, SGRGrid, inner, kPreviewHeight);
     CGFloat x = 0, top = CGRectGetMaxY(_card.frame) + kStripGap;
     for (UIButton *chip in _chips) {
-        CGFloat wide = ceil([chip sizeThatFits:CGSizeMake(CGFLOAT_MAX, kChipHeight)].width);
-        chip.frame = CGRectMake(x, kStripPad, wide, kChipHeight);
+        CGFloat wide = ceil([chip sizeThatFits:CGSizeMake(CGFLOAT_MAX, chipHeight)].width);
+        chip.frame = CGRectMake(x, kStripPad, wide, chipHeight);
         x += wide + kChipGap;
     }
-    _adjust.frame = CGRectMake(x, kStripPad, kChipHeight, kChipHeight);
-    x += kChipHeight + kChipGap;
+    _adjust.frame = CGRectMake(x, kStripPad, chipHeight, chipHeight);
+    x += chipHeight + kChipGap;
     // Padded above and below so the glass's shadow is not cut off where the strip clips its sides.
-    _strip.frame = CGRectMake(0, top, width, kChipHeight + 2 * kStripPad);
-    _strip.contentInset = UIEdgeInsetsMake(0, inset, 0, inset);
+    UIEdgeInsets sides = SGPageColumnSides(self.tableView);
+    _strip.frame = CGRectMake(0, top, width, chipHeight + 2 * kStripPad);
+    _strip.contentInset = UIEdgeInsetsMake(0, inset - sides.left, 0, self.tableView.layoutMargins.right - sides.right);
     _strip.contentSize = CGSizeMake(MAX(0, x - kChipGap), _strip.bounds.size.height);
     NSInteger chosen = SGRLyricsLookPresetIndex(SGRLyricsLookNow());
     CGRect chosenRect = chosen >= 0 ? CGRectInset(_chips[(NSUInteger)chosen].frame, -kChipGap, 0) : CGRectNull;
@@ -375,7 +383,7 @@ static UIButtonConfiguration *chipConfiguration(NSString *title, NSString *symbo
         // Until the page is on screen the strip is put where it rests on every pass, as the push settles the table's
         // margins, so the presets come in already there: the first button at the inset, where the card starts, then
         // the chosen one in sight. Scrolled once shown, they slid in late (issue #41).
-        _strip.contentOffset = CGPointMake(-inset, 0);
+        _strip.contentOffset = CGPointMake(-_strip.adjustedContentInset.left, 0);
         if (chosen >= 0) _strip.contentOffset = stripOffsetShowing(_strip, chosenRect);
     } else if (_showChosen && chosen >= 0) {
         [_strip setContentOffset:stripOffsetShowing(_strip, chosenRect) animated:self.view.window != nil];
@@ -437,6 +445,15 @@ UIViewController *SGRLyricsSettingsPage(NSString *title, NSArray<SGModSection *>
         if (!on) [NSNotificationCenter.defaultCenter postNotificationName:SGLyricsStudyDisabledNotification object:nil];
         [NSNotificationCenter.defaultCenter postNotificationName:SGRLyricsStyleDidChangeNotification object:nil];
     };
-    return [[SGRLyricsPage alloc] initWithTitle:title
-                                      sections:[@[colorSection(), SGSection(nil, @[rhymes, study])] arrayByAddingObjectsFromArray:sections]];
+    __block __weak SGRLyricsPage *owner;
+    SGModRow *adjust = SGStatActionRow(SGL(@"settings.lyricslook.adjust", @"Adjust style"), nil,
+        ^{ return SGRLyricsLookSummary(); }, ^{ [owner adjustTapped]; });
+    SGWithStyle(SGSearchIdentified(adjust, @"lyrics.adjust"), SGActionStyleEdit);
+    SGSearchKeywords(adjust, [@[SGL(@"settings.lyricslook.title", @"Tune look"), SGL(@"settings.lyricslook.size.title", @"Base lyrics size"),
+        SGL(@"settings.lyricslook.spacing.title", @"Line spacing"), SGL(@"settings.lyricslook.blur.title", @"Blur"),
+        SGL(@"settings.lyricslook.glow.title", @"Glow"), SGL(@"settings.lyricslook.wave.title", @"Wave")] componentsJoinedByString:@" "]);
+    SGRLyricsPage *page = [[SGRLyricsPage alloc] initWithTitle:title
+        sections:[@[SGSection(nil, @[adjust]), colorSection(), SGSection(nil, @[rhymes, study])] arrayByAddingObjectsFromArray:sections]];
+    owner = page;
+    return page;
 }

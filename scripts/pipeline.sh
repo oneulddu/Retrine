@@ -162,6 +162,7 @@ else
   # staged tweak and resources, not the on-demand Go sibling.
   STAGE="$(find "$ROOT/tweak/.theos/_" -type d -path '*/Library/Application Support/Retrine.bundle')"
 fi
+[ "$PIXIE" = 0 ] || python3 -B "$ROOT/scripts/check-pixie.py" "$TWEAK_DYLIB"
 cp -R "$STAGE" "$WORK/Retrine.bundle"
 if [ -n "$PREBUILT" ]; then
   cp -R "$ROOT/tweak/CloverShaders" "$WORK/Retrine.bundle/"

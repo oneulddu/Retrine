@@ -455,6 +455,7 @@ static void glass(UIView *host) {
     picker.delegate = self;
     picker.title = [@"." stringByAppendingString:extension];
     _picked = [completion copy];
+    SGPresentDark(picker);
     [_page presentViewController:picker animated:YES completion:nil];
 }
 

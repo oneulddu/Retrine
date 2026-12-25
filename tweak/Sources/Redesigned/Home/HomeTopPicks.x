@@ -736,6 +736,8 @@ void SGRHomeResetLargeCard(UIView *card) {
 static void layoutCard(UIView *card, SGRLargeCardParts *parts) {
     CGFloat side = CGRectGetWidth(card.bounds), height = CGRectGetHeight(card.bounds);
     UIImage *image = parts.source.image;
+    UIView *holder = parts.source.superview;
+    if (holder.alpha != (image ? 0 : 1)) holder.alpha = image ? 0 : 1;
     if (parts.cover.image != image) parts.cover.image = image;
     BOOL showcase = parts.editorial && image.CGImage && !image.isSymbolImage &&
         image.size.width >= kWideAspect * image.size.height && image.size.height * image.scale >= height;
@@ -840,10 +842,8 @@ static BOOL styleLargeCard(UIView *card) {
     if (layer.cornerRadius != SGRHomeCardRadius) layer.cornerRadius = SGRHomeCardRadius;
     if (layer.cornerCurve != kCACornerCurveContinuous) layer.cornerCurve = kCACornerCurveContinuous;
     if (!layer.masksToBounds) layer.masksToBounds = YES;
-    // The card's own corners round the cover's top; its bottom meets the footer square. Spotify's holder goes
-    // transparent as a whole: its image view's alpha is Spotify's to fade in as the image loads.
+    // The card's own corners round the cover's top; its bottom meets the footer square.
     if (parts.cover.layer.cornerRadius != 0) parts.cover.layer.cornerRadius = 0;
-    if (holder.alpha != 0) holder.alpha = 0;
 
     if (parts.surface.superview != card) [card insertSubview:parts.surface atIndex:0];
     if (!CGRectEqualToRect(parts.surface.frame, card.bounds)) parts.surface.frame = card.bounds;

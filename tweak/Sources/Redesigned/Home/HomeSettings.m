@@ -216,7 +216,8 @@ UIViewController *SGRHomeSettingsPage(void) {
     SGModRow *from = SGMenuRow(SGL(@"settings.home.cards_from.title", @"Cards from"), sources, ^NSString *{ return SGRHomeTopPicksFrom() ?: kFirstShelf; }, ^(NSInteger index) {
         SGRHomeSelectShelf(index ? sources[(NSUInteger)index] : nil);
     });
-    SGModRow *look = SGSwitchRow(SGL(@"settings.home.look.title", @"Home look"), SGL(@"settings.home.look.subtitle", @"Top picks and its color, and the title's glass pill; off, Home as the redesign had it"), SGRKeyHomeLook);
+    SGModRow *look = SGSwitchRow(SGL(@"settings.home.styled", @"Styled Home"), SGL(@"settings.home.styled.note", @"Top picks, tinted shortcuts and a glass title"), SGRKeyHomeLook);
+    SGSearchKeywords(look, SGL(@"settings.home.look.title", @"Home look"));
     SGModRow *glass = SGSwitchRow(SGL(@"settings.home.shortcut_glass.title", @"Glass shortcuts"), SGL(@"settings.home.shortcut_glass.subtitle", @"The shortcuts as tinted glass pills with bold names"), SGRKeyHomeShortcutGlass);
     // Unset, the switch is what the Home look is.
     glass.readSwitch = ^BOOL { return SGRHomeShortcutGlassStored(); };

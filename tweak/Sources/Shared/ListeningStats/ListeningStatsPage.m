@@ -594,13 +594,14 @@ static UIButton *stepButton(NSString *symbol) {
     if (kind == NSNotFound || !self.stats.plays) return [super tableView:table viewForHeaderInSection:section];
     NSString *title = self.topSections[kind].title;
     UIButtonConfiguration *look = [UIButtonConfiguration plainButtonConfiguration];
-    look.attributedTitle = [[NSAttributedString alloc] initWithString:title.uppercaseString attributes:@{NSFontAttributeName: SGSubtitleFont()}];
-    look.image = [UIImage systemImageNamed:@"chevron.right" withConfiguration:[UIImageSymbolConfiguration configurationWithFont:SGSubtitleFont() scale:UIImageSymbolScaleSmall]];
+    look.attributedTitle = [[NSAttributedString alloc] initWithString:title attributes:@{NSFontAttributeName: SGSubtitleFont()}];
+    look.titleLineBreakMode = NSLineBreakByWordWrapping;
+    look.image = [UIImage systemImageNamed:@"chevron.forward" withConfiguration:[UIImageSymbolConfiguration configurationWithFont:SGSubtitleFont() scale:UIImageSymbolScaleSmall]];
     look.imagePlacement = NSDirectionalRectEdgeTrailing;
     look.imagePadding = 4;
     look.baseForegroundColor = SGGrey();
     // Where SGSectionHeader puts its words: 16 pt in, 7 pt over the card.
-    look.contentInsets = NSDirectionalEdgeInsetsMake(0, 16, 7, 16);
+    look.contentInsets = NSDirectionalEdgeInsetsMake(7, 16, 7, 16);
     __weak SGListeningPage *weakSelf = self;
     UIButton *heading = [UIButton buttonWithConfiguration:look primaryAction:[UIAction actionWithHandler:^(UIAction *action) {
         SGListeningPage *page = weakSelf;
@@ -609,8 +610,8 @@ static UIButton *stepButton(NSString *symbol) {
     }]];
     heading.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeading;
     heading.contentVerticalAlignment = UIControlContentVerticalAlignmentBottom;
-    heading.frame = CGRectMake(0, 0, table.bounds.size.width, SGSectionHeaderHeight());
-    heading.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    heading.titleLabel.numberOfLines = 0;
+    [heading.heightAnchor constraintGreaterThanOrEqualToConstant:44].active = YES;
     heading.accessibilityLabel = title;
     heading.accessibilityHint = SGL(@"settings.stats.a11y.open_chart", @"Opens the chart for this period");
     heading.accessibilityTraits = UIAccessibilityTraitButton | UIAccessibilityTraitHeader;

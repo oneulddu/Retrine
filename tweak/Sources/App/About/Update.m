@@ -237,7 +237,7 @@ NSString *SGUpdateStatus(void) {
     if (sg_failure) return sg_failure;
     NSString *latest = SGUpdateVersion();
     if (latest) return [latest stringByAppendingString:SGL(@"settings.mod.update.status.is_out", @" is out")];
-    if (SGUpdateChecked()) return SGL(@"settings.mod.update.status.up_to_date", @"up to date");
+    if (SGUpdateChecked()) return SGL(@"settings.mod.update.status.up_to_date", @"Up to date");
     return SGL(@"settings.mod.update.status.not_checked", @"not checked");
 }
 

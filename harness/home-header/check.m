@@ -1561,7 +1561,9 @@ static void checkCardReuse(void) {
     HARNESS_CHECK(CGRectGetHeight(copy.frame) == 192);
     source.image = nil;
     HARNESS_CHECK(!copy.image && CGColorGetAlpha(card.subviews.firstObject.backgroundColor.CGColor) == 1);
+    HARNESS_CHECK(source.superview.alpha == 1);
     source.image = artwork(UIColor.whiteColor, CGSizeMake(320, 180));
+    HARNESS_CHECK(source.superview.alpha == 0);
     native[1].accessibilityIdentifier = nil;
     show(@[@"Radio", @"Podcast • Dawn"], nil);
     HARNESS_CHECK(CGRectGetHeight(copy.frame) == 192);
@@ -1640,12 +1642,13 @@ static void checkFridayCoverShared(BOOL colours) {
     expectRing(page, pinkHue(), [setting stringByAppendingString:@": a large Friday card in Top picks before its cover lands"]);
     UIView *card = cover.superview.superview;
     UIImageView *copy = harnessTopPicksCopy(card);
-    if (!copy || cover.superview.alpha != 0) HARNESS_FAIL(@"%@: Top picks drew no copy over the large card's cover", setting);
+    if (!copy || copy.image || cover.superview.hidden || cover.superview.alpha != 1)
+        HARNESS_FAIL(@"%@: the empty Friday card must show Spotify's placeholder until the copy has artwork", setting);
 
     cover.image = picture(UIColor.greenColor);
     expectRing(page, kGreenHue, [setting stringByAppendingString:@": the large Friday card's cover landing after the last pass"]);
     UIColor *surface = card.subviews.firstObject.backgroundColor;
-    if (copy.image != cover.image || (fabs(hueOf(surface) - kGreenHue) < kHueTolerance) != colours)
+    if (!copy.image || copy.image != cover.image || cover.superview.alpha != 0 || (fabs(hueOf(surface) - kGreenHue) < kHueTolerance) != colours)
         HARNESS_FAIL(@"%@: Top picks' watcher left the copy %@ and the card tinted with %@ for the cover's %@", setting, copy.image, surface, cover.image);
     sg_checks++;
 

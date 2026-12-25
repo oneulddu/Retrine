@@ -627,6 +627,7 @@ static void runChecks(UIWindow *window) {
     BOOL grouped = [lyrics.layer respondsToSelector:group] && !((BOOL (*)(id, SEL))objc_msgSend)(lyrics.layer, group);
     check(!grouped, @"on: the button's layer keeps group blending");
     check([lyrics.glyph.tintColor isEqual:UIColor.clearColor], @"on: the glyph is clear over the disc");
+    check([lyrics.largeContentImage isEqual:lyrics.glyph.image], @"large content viewer follows the open lyrics glyph");
 
     // 2. Over the blue and the gray backdrop.
     CGPoint middle = [root convertPoint:CGPointMake(CGRectGetMidX(lyrics.glyph.bounds), CGRectGetMidY(lyrics.glyph.bounds)) fromView:lyrics.glyph];

@@ -59,7 +59,8 @@ UIViewController *SGSingSettingsPage(void) {
     SGModRow *sing = SGOptionRow(SGL(@"settings.karaoke.title", @"Karaoke"), nil, SGKeySing);
     sing.changed = ^(BOOL on) { SGSetSingOn(on); };
     // Only the redesign's lyrics have the mic.
-    SGModRow *button = SGSwitchRow(SGL(@"settings.karaoke.togglebutton.title", @"Toggle from lyrics"), SGL(@"settings.karaoke.togglebutton.subtitle", @"The mic in the corner of the lyrics"), SGKeySingButton);
+    SGModRow *button = SGSwitchRow(SGL(@"settings.karaoke.lyrics_button", @"Karaoke button in the lyrics"), SGL(@"settings.karaoke.togglebutton.subtitle", @"The mic in the corner of the lyrics"), SGKeySingButton);
+    SGSearchKeywords(button, SGL(@"settings.karaoke.togglebutton.title", @"Toggle from lyrics"));
     button.defaultOn = SGSingOSSupported();
     button.changed = ^(BOOL on) { [NSNotificationCenter.defaultCenter postNotificationName:SGSingButtonDidChangeNotification object:nil]; };
     button.visible = ^BOOL { return SGRedesignedUIStored(); };
@@ -81,11 +82,11 @@ UIViewController *SGSingSettingsPage(void) {
         return row;
     };
     NSArray *parts = @[SGL(@"settings.karaoke.part.all", @"All vocals"), SGL(@"settings.karaoke.part.first", @"First singer"), SGL(@"settings.karaoke.part.second", @"Second singer")];
-    SGModRow *part = SGChoiceRow(SGL(@"settings.karaoke.part.title", @"Your part"), nil, SGKeySingPart, parts, 0);
+    SGModRow *part = SGPickRow(SGL(@"settings.karaoke.part.title", @"Your part"), nil, SGKeySingPart, parts, 0);
     part.searchKeywords = [parts componentsJoinedByString:@" "];
     part.choiceNotes = @[SGL(@"settings.karaoke.part.all_note", @"The vocals go down for the whole song"), SGL(@"settings.karaoke.part.first_note", @"The singer heard first goes down for you, and the other stays"),
                          SGL(@"settings.karaoke.part.second_note", @"The singer heard second goes down for you, and the other stays")];
-    part.choiceFooter = SGL(@"settings.karaoke.part.footer", @"For duets whose lyrics say who sings each line. Lines everyone sings count as yours, and any other song plays as with All vocals.");
+    part.info = SGL(@"settings.karaoke.part.footer", @"For duets whose lyrics say who sings each line. Lines everyone sings count as yours, and any other song plays as with All vocals.");
     part.chosen = ^(NSInteger index) { SGSingPartChanged(); };
     SGModRow *backing = SGOptionRow(SGL(@"settings.karaoke.backing.title", @"Keep backing vocals"), SGL(@"settings.karaoke.backing.subtitle", @"They come back between the lines you sing"), SGKeySingKeepBacking);
     SGModRow *breaks = SGOptionRow(SGL(@"settings.karaoke.breaks.title", @"Rest in long breaks"), SGL(@"settings.karaoke.breaks.subtitle", @"Less heat and battery, but singing the lyrics leave out is heard there"), SGKeySingBreaks);
@@ -100,10 +101,10 @@ UIViewController *SGSingSettingsPage(void) {
     // A fact about the iPhone, which does not change while the page shows.
     stage.visible = ^BOOL { return SGSingOSSupported(); };
     NSArray *unitNames = SGSingComputeUnitNames();
-    SGModRow *units = SGChoiceRow(SGL(@"settings.karaoke.computeunits.title", @"Runs on"), nil, SGKeySingComputeUnits, unitNames, 0);
+    SGModRow *units = SGPickRow(SGL(@"settings.karaoke.computeunits.title", @"Runs on"), nil, SGKeySingComputeUnits, unitNames, 0);
     units.searchKeywords = [unitNames componentsJoinedByString:@" "];
     units.choiceNotes = @[SGL(@"settings.karaoke.computeunits.note.auto", @"The Neural Engine, the fastest, with the CPU while it loads"), SGL(@"settings.karaoke.computeunits.note.cpu", @"Slower and warmer, and a little less memory")];
-    units.choiceFooter = SGL(@"settings.karaoke.computeunits.footer", @"Karaoke loads the voice model on the CPU first and starts with it. On Automatic a second copy then loads on "
+    units.info = SGL(@"settings.karaoke.computeunits.footer", @"Karaoke loads the voice model on the CPU first and starts with it. On Automatic a second copy then loads on "
                          @"the Neural Engine and takes over, in the background too. The iPhone prepares it the first time after Retrine "
                          @"is installed or updated, for a minute or so, and Karaoke runs on the CPU until then, unless Prepare after "
                          @"updates did it already. If it does not load, "

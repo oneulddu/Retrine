@@ -420,6 +420,9 @@ static void checkPlaylistCard(void) {
     [html setString:@"<b>Rock</b>&nbsp;&#39;n&#x27; &lt;Roll&gt;"];
     [layout settle];
     HARNESS_CHECK([info.descriptionLabel.text isEqual:@"Rock 'n' <Roll>"]);
+    [html setString:@"&#X1F3B5; &#54620; &apos;&amp;lt;"];
+    [layout settle];
+    HARNESS_CHECK([info.descriptionLabel.text isEqual:@"🎵 한 '&lt;"]);
     page.playlistDescription = nil;
     [layout settle];
     HARNESS_CHECK(!info.descriptionTarget.body && info.descriptionTarget.hidden);

@@ -68,6 +68,10 @@ void CheckSponsorBlockScreens(UIWindow *window) {
         SGSettingsHit *hit = [index hitsForQuery:title].firstObject;
         HARNESS_CHECK([hit.title isEqual:title] && hit.place.count);
     }
+    SGSettingsHit *minimum = [index hitsForQuery:SGL(@"settings.sponsorblock.minimum", @"Minimum segment duration")].firstObject;
+    SGSettingsHit *manual = [index hitsForQuery:SGL(@"settings.sponsorblock.respect", @"Respect manual seeks")].firstObject;
+    HARNESS_CHECK([minimum.place.lastObject isEqual:SGKeySponsorBlockMinimum]);
+    HARNESS_CHECK([manual.place.lastObject isEqual:SGKeySponsorBlockRespectManual]);
     [index stop];
     renderPage(window.rootViewController, settings);
     SGModRow *categoryLink = nil;

@@ -1763,11 +1763,12 @@ NSArray<UIMenuElement *> *SGVitrineDJMenu(void) {
         if (nightEnds()) tell(SGL(@"settings.dj.retrine.guest", @"Not me tonight"), nightShown(), @"moon.fill");
     });
     night.state = nightEnds() ? UIMenuElementStateOn : UIMenuElementStateOff;
+    night.subtitle = SGL(@"settings.dj.retrine.guest_short", @"No learning until morning");
     UIAction *last = item(SGL(@"settings.dj.retrine.stop_after_this_set", @"Stop after this set"), @"stop.circle", SGVitrineDJPlays(), ^{ endAfterSet(); });
     last.state = sShow.ends ? UIMenuElementStateOn : UIMenuElementStateOff;
     NSArray<UIAction *> *season = sShow.playing.source.kind == SGDJKindHoliday ? @[item(SGL(@"settings.dj.retrine.no_holiday_music", @"No holiday music"), @"xmark.circle", YES, ^{ noHoliday(); })] : @[];
     NSMutableArray<UIAction *> *rows = [NSMutableArray arrayWithObjects:item(SGL(@"settings.dj.retrine.more", @"More like this"), @"hand.thumbsup", plays && SGDJLeans(sShow.playing.source), ^{ tap(YES); }), item(SGL(@"settings.dj.retrine.less", @"Less like this"), @"hand.thumbsdown", plays, ^{ tap(NO); }), nil];
-    [rows addObjectsFromArray:waysBack(item(SGL(@"settings.dj.retrine.back", @"Go back to the last set"), @"backward.end", sShow.before != nil, ^{ goBack(); }))];
+    [rows addObjectsFromArray:waysBack(item(SGL(@"settings.dj.retrine.previous", @"Previous set"), @"arrow.uturn.backward", sShow.before != nil, ^{ goBack(); }))];
     [rows addObject:item(SGL(@"settings.dj.retrine.save_as_playlist", @"Save as playlist"), @"music.note.list", plays && sTransport != nil, ^{ savePlaylist(); })];
     [rows addObjectsFromArray:season];
     // The only place on the screen that says why the set was picked.
@@ -2359,7 +2360,7 @@ SGModSection *SGVitrineDJSettingsSection(void) {
         NSString *problem = provider ? SGAIProviderProblem(provider) : nil;
         if (problem) SGPresentInformation(SGTopController(), SGAIProviderName(provider), problem);
     });
-    requests.subtitle = SGDJReading.available ? SGL(@"settings.dj.retrine.requests_apple", @"Who picks songs for what you ask the DJ. Automatic uses Apple Intelligence.") : SGL(@"settings.dj.retrine.requests_detail", @"Who picks songs for what you ask the DJ");
+    requests.subtitle = SGDJReading.available ? SGL(@"settings.dj.retrine.requests.local", @"Automatic uses Apple Intelligence on this iPhone. An AI you choose gets the words of your request.") : SGL(@"settings.dj.retrine.requests.remote", @"An AI you choose gets the words of your request.");
     SGModRow *voice = SGOptionRow(SGL(@"settings.dj.retrine.voice", @"DJ voice"), SGL(@"settings.dj.retrine.voice_detail", @"The DJ introduces each set and its first song"), SGKeyVitrineDJVoice);
     NSArray<NSString *> *amounts = @[SGL(@"settings.dj.retrine.every_set", @"Every set"), SGL(@"settings.dj.retrine.sometimes", @"Now and then"), SGL(@"settings.dj.retrine.on_request", @"Only on requests")];
     SGModRow *talks = SGMenuRow(SGL(@"settings.dj.retrine.talks", @"DJ talks"), amounts, ^NSString *{ return amounts[(NSUInteger)talksStored()]; }, ^(NSInteger index) {
@@ -2418,9 +2419,12 @@ SGModSection *SGVitrineDJSettingsSection(void) {
         SGL(@"settings.dj.retrine.when_an_album_or_playlist_is_over_the_dj_plays_songs_like_it_in_place_of_spotify_s_autoplay_it_stays_out_if_autoplay_is_off_in_spotify_in_a_jam_while_a_sleep_timer_runs_and_with_crossfade_on", @"When an album or playlist is over, the DJ plays songs like it in place of Spotify's Autoplay. It stays out if Autoplay is off in Spotify, in a Jam, while a sleep timer runs and with Crossfade on."), SGKeyVitrineDJAfter);
     after.appliesAtOnce = YES;
     start.waitsOn = after.waitsOn = singing.waitsOn = holiday.waitsOn = requests.waitsOn = voice.waitsOn = night.waitsOn = SGKeyVitrineDJ;
-    return SGNotedSection(SGDJName, @[
-        SGOptionRow(SGDJName, SGL(@"settings.dj.retrine.subtitle", @"A DJ made on your phone, in place of Spotify's"), SGKeyVitrineDJ), requests, voice, talks, words, name, after, singing, holiday, learned, night, start,
-    ], SGL(@"settings.dj.retrine.footer", @"Retrine DJ plays short sets of songs in Spotify's DJ screen. Sets take turns between songs you know, new ones, your mixes and the charts, and favor the mixes you skip less. It has a row in Your Library, and the DJ button in the player starts another set or takes a request. Ask for an artist, a song, a mood, a genre or a decade, for songs like another one, or for what to leave out. Tap DJ at the top of the player for more or less of what plays, or to go back a set. On an iPhone with Apple Intelligence, the phone works out what you mean by itself. An AI can pick the songs instead: it gets the words of your request, on your own key from API keys. Its voice is one of your iPhone's own. For a better one, open the Settings app, then Accessibility, then Read & Speak or Spoken Content, then Voices, and download an Enhanced or Premium voice for this language."));
+    SGModRow *on = SGNeedsRestart(SGOptionRow(SGDJName, SGL(@"settings.dj.retrine.subtitle", @"A DJ made on your phone, in place of Spotify's"), SGKeyVitrineDJ));
+    on.info = SGL(@"settings.dj.retrine.footer", @"Retrine DJ plays short sets of songs in Spotify's DJ screen. Sets take turns between songs you know, new ones, your mixes and the charts, and favor the mixes you skip less. It has a row in Your Library, and the DJ button in the player starts another set or takes a request. Ask for an artist, a song, a mood, a genre or a decade, for songs like another one, or for what to leave out. Tap DJ at the top of the player for more or less of what plays, or to go back a set. On an iPhone with Apple Intelligence, the phone works out what you mean by itself. An AI can pick the songs instead: it gets the words of your request, on your own key from API keys. Its voice is one of your iPhone's own. For a better one, open the Settings app, then Accessibility, then Read & Speak or Spoken Content, then Voices, and download an Enhanced or Premium voice for this language.");
+    SGModSection *section = SGNotedSection(nil, @[on, requests, voice, talks, words, name, after, singing, holiday, learned, night, start],
+        SGL(@"settings.dj.retrine.summary", @"Plays short sets of songs you know, new ones, your mixes and the charts. Start it from Your Library or the DJ button in the player."));
+    section.searchTitle = SGDJName;
+    return section;
 }
 
 %ctor {

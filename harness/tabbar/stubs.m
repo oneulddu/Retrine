@@ -103,6 +103,7 @@ NSString *SGRShownTitle(NSString *trackID, NSString *title, NSString *artist, NS
 @class SPTPlayerState;
 SPTPlayerState *SGPlayerState(void) { return nil; }
 void SGRBarMotionStop(void) {}
+BOOL SGRPageFullCover(NSString *key) { return NO; }
 id SGPublishedPlayer(void) { return nil; }
 id SGPlayerInstance(void) { return nil; }
 @implementation SGRRadioStream

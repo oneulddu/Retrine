@@ -52,7 +52,7 @@ static UIImage *lookPicture(SGRLookKind kind, CGSize size) {
 }
 
 SGModRow *SGRLookRow(void) {
-    SGModRow *row = SGPictureRow(SGL(@"settings.look.title", @"App look"),
+    SGModRow *row = SGPictureRow(SGL(@"settings.theme.title", @"Theme"),
         @[SGL(@"settings.appearance.motion.standard", @"Standard"), SGL(@"settings.look.day", @"Glossy day"),
                       SGL(@"settings.look.night", @"Glossy night"), SGL(@"settings.look.pixel", @"Pixel night"),
                       SGL(@"settings.look.bubbles", @"Bubbles")],
@@ -60,7 +60,8 @@ SGModRow *SGRLookRow(void) {
         ^(NSInteger index) { SGSetInt(SGRKeyLook, index); },
         ^UIImage *(NSInteger index, CGSize size) { return lookPicture((SGRLookKind)index, size); });
     row.slowPicture = YES;
-    row.subtitle = SGL(@"settings.look.subtitle", @"Home, Library, the tab bar and the now playing bar. Every other screen stays as it is");
+    row.subtitle = SGL(@"settings.look.areas", @"For Home, Library, the tab bar and the mini player");
+    SGSearchKeywords(row, SGL(@"settings.look.title", @"App look"));
     row.searchIdentifier = SGRKeyLook;
     return SGNeedsRestart(row);
 }

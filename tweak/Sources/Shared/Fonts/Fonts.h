@@ -15,7 +15,7 @@
 #define SGKeyAppFontLibrary @"spotifyglass.font.library"
 
 typedef NS_ENUM(NSInteger, SGAppFont) {
-    SGAppFontSpotify,   // Spotify's own, untouched
+    SGAppFontSpotify,   // Spotify's own; also Spotify Mix for system text in the redesign
     SGAppFontSystem,    // San Francisco
     SGAppFontRounded,   // SF Rounded
     SGAppFontSerif,     // New York
@@ -29,8 +29,11 @@ typedef NS_ENUM(NSInteger, SGAppFont) {
 // A font that goes away (FontImport.m, FontLibrary.m) removes the stored choice, so that default applies again.
 SGAppFont SGAppFontChosen(void);
 // The font the app draws in for this launch (Fonts.x reads the choice once): the choice, or Spotify's when a family it
-// names was not there. Text the mod sets in the system font is drawn in it, except when this is Spotify's.
+// names was not there.
 SGAppFont SGAppFontDrawn(void);
+static inline NSString *SGSpotifyMixFaceName(BOOL bold) {
+    return bold ? @"SpotifyMixUI-Bold" : @"SpotifyMixUI-Regular";
+}
 NSString *SGAppFontFamilyDrawn(void);   // registered family for this launch
 NSString *SGAppFontImportRevisionDrawn(void);   // captured with the imported family at launch
 NSArray<NSString *> *SGAppFontNames(void);   // the five built in, by SGAppFont
@@ -55,7 +58,13 @@ void SGRegisterCustomFontAsync(void);
 // The family name the faces share, or nil when they differ, one has none, or there are none.
 NSString *SGFontSingleFamily(NSArray<NSString *> *names);
 
-@class SGModRow;
+@protocol SGFontPreview <NSObject>
+@property (nonatomic, copy) dispatch_block_t refreshFonts;
+- (void)showFont:(UIFont *(^)(CGFloat size, BOOL bold))make;
+@end
+
+@class SGModRow, SGModSection;
+SGModSection *SGAppFontSection(UIView<SGFontPreview> *preview);
 NSArray<SGModRow *> *SGAppFontRows(void);   // the Font row, opening the page of choices
 // The free families to download (FontLibraryPage.m), for Workshop and the Font page.
 UIViewController *SGFontLibraryPage(void);

@@ -1,6 +1,7 @@
 // The results page's wash (Redesigned/Search/SearchResultColor.x): the top result's color in the list and above it,
 // one gradient across both, and every way it goes stale dropped.
 #import "result-mocks.h"
+#import "../harness-wait.h"
 
 static SearchPage page;
 
@@ -137,6 +138,43 @@ static void typing(NSArray<void (^)(void)> *updates) {
     for (UIView *stretch in stretches) HARNESS_CHECK(![gradient(stretch) animationForKey:@"colors"]);
     mockReduceMotion = NO;
     list.visiblePaths = nil;
+
+    // Two concurrent searches: one placeholder gets its picture while the other stays empty.
+    SearchPage filled = page;
+    cover.image = nil;
+    expectColor(UIColor.redColor);
+    expected = picture();
+    cover.image = expected;
+    take()(UIColor.greenColor);
+    expectColor(UIColor.greenColor);
+
+    page = searchPage();
+    page.page.accessibilityIdentifier = @"AutocompleteSERPViewController";
+    UICollectionViewCell *first = [_TtC12Element_List18CollectionViewCell new];
+    Cover *prior = [Cover new];
+    [first.contentView addSubview:prior];
+    page.list.first = first;
+    expected = prior.image = picture();
+    [page.list layoutSubviews];
+    take()(UIColor.blueColor);
+    expectColor(UIColor.blueColor);
+    [page.list reloadData];
+    UICollectionViewCell *bare = [_TtC12Element_List18CollectionViewCell new];
+    Cover *missing = [Cover new];
+    [bare.contentView addSubview:missing];
+    page.list.first = bare;
+    [page.list layoutSubviews];
+    expectColor(UIColor.blueColor);
+    missing.image = nil;
+    expectColor(UIColor.blueColor);
+    HARNESS_CHECK(HarnessRunUntil(^BOOL {
+        missing.image = nil;
+        return !page.list.backgroundView;
+    }));
+    expectNone();
+    page = filled;
+    expectColor(UIColor.greenColor);
+
     [list reloadData];
     list.empty = YES;
     [list layoutSubviews];

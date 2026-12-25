@@ -168,6 +168,7 @@
 "common.cancel" = "Cancelar";
 
 "common.delete" = "Eliminar";
+"common.hide" = "Ocultar";
 "library.pin.move_earlier" = "Mover antes";
 "library.pin.move_later" = "Mover después";
 "player.landscape.exit" = "Salir de pantalla completa";
@@ -175,23 +176,118 @@
 "settings.album.disc.vinyl" = "Vinilo";
 "settings.album.resting_covers.subtitle" = "Una a la vez al dejar de desplazarse o escribir, solo con Wi-Fi";
 "settings.album.resting_covers.title" = "Portadas animadas en Inicio y Buscar";
-"settings.appearance.glass.tab_bar_note" = "Elige el color de cristal para la barra de pestañas en los ajustes de Barra de pestañas.";
+"settings.album.track_artists.subtitle" = "Incluso cuando es el propio del álbum";
+"settings.album.track_artists.title" = "Artista debajo de cada pista";
+"settings.album.under_tracks" = "Debajo de las pistas del álbum";
+"settings.album.under_tracks.note" = "Todo lo demás controla las secciones que Retrine no reconoce en el idioma de Spotify.";
+"settings.api_keys.add" = "Añadir clave";
+"settings.api_keys.saved" = "Clave guardada";
+"settings.appearance.explicit_badge.note" = "La marca E. Las restricciones de contenido y VoiceOver no cambian.";
+"settings.appearance.glass.bar_note" = "Elige el color de cristal de la barra de pestañas en Barra de pestañas y minirreproductor.";
+"settings.appearance.native.note" = "La insignia explícita se aplica de inmediato. Algunos cambios de color y diseño requieren reiniciar Spotify.";
+"settings.audioeffects.graphiceq.reset.confirm" = "¿Restablecer el ecualizador gráfico?";
+"settings.audioeffects.graphiceq.reset.note" = "Esto reemplaza el texto y devuelve la curva a plano.";
+"settings.audioeffects.outputcontrol.note" = "La ganancia, el balance y el limitador se aplican mientras Efectos está activado. El balance y el preajuste pertenecen a la salida actual.";
+"settings.audioeffects.outputcontrol.requires" = "Activa primero Efectos.";
+"settings.dj.retrine.guest_short" = "Sin aprendizaje hasta la mañana";
+"settings.dj.retrine.previous" = "Sesión anterior";
+"settings.dj.retrine.requests.local" = "Automático usa Apple Intelligence en este iPhone. La IA que elijas recibe las palabras de tu solicitud.";
+"settings.dj.retrine.requests.remote" = "La IA que elijas recibe las palabras de tu solicitud.";
+"settings.dj.retrine.summary" = "Reproduce sesiones cortas de canciones que conoces, novedades, tus mezclas y las listas. Inícialo desde Tu biblioteca o el botón DJ del reproductor.";
+"settings.flags.force_note" = "Activado fuerza esta función. Desactivado deja que Spotify decida.";
+"settings.font.manage" = "Explora fuentes gratuitas o gestiona tus importaciones";
+"settings.font.preview.note" = "Toca para previsualizar. Reinicia Spotify para aplicar. Mantén pulsada una fuente importada para eliminarla.";
+"settings.font.previous.artist" = "The Quiet Rooms";
+"settings.font.previous.title" = "Paper Planes at Dawn";
+"settings.font.recent" = "Reproducido recientemente";
+"settings.font.sample.artist" = "Nova Harbor";
+"settings.font.sample.title" = "Midnight Drive";
+"settings.gestures.confirm" = "¿Restablecer gestos?";
+"settings.gestures.hold.edge" = "Mantener el borde para cambiar la velocidad";
+"settings.gestures.reset" = "Restablecer gestos";
+"settings.gestures.reset.note" = "Cada zona vuelve a su primer gesto.";
+"settings.headgestures.chime.result" = "Un par de tonos ascendentes confirma un gesto. Un tono grave significa que no funcionó.";
+"settings.headgestures.help" = "Reproducir o pausar también escucha cuando una canción está en pausa. El sonido se reproduce incluso en modo silencio.";
+"settings.headgestures.requirements" = "Requiere AirPods Pro, AirPods Max, AirPods 3 o posteriores, o algunos Beats. iOS solicita una vez acceso a Movimiento y forma física.";
+"settings.home.styled" = "Inicio con estilo";
+"settings.home.styled.note" = "Selecciones destacadas, accesos directos teñidos y título de cristal";
+"settings.karaoke.lyrics_button" = "Botón de karaoke en la letra";
+"settings.karaoke.model.chip.full" = "El modelo completo, recomendado para tu chip %@";
+"settings.karaoke.model.chip.light" = "Un modelo pequeño, recomendado para tu chip %@. La música baja debajo de la voz";
+"settings.karaoke.model.chip.slow" = "El modelo completo. Es posible que tu chip %@ no pueda seguirle el ritmo";
+"settings.karaoke.model.chip.warning_full" = "\n\nEl karaoke está probado en el iPhone 15 Pro. Es posible que tu chip %@ no dé abasto; el modelo ligero tiene más posibilidades.";
+"settings.karaoke.model.chip.warning_small" = "\n\nEl karaoke está probado en el iPhone 15 Pro. Es posible que tu chip %@ no dé abasto, incluso con un modelo pequeño.";
+"settings.labs.sleep_fade" = "Desvanecimiento propio de Spotify";
+"settings.labs.spotify_mix" = "Mezcla automática de Spotify en DJ";
+"settings.labs.spotify_mix_menu" = "Mezcla automática de Spotify en el menú ⋯";
 "settings.library.pin_order.note" = "Para mover un elemento fijado en Tu biblioteca, mantenlo pulsado hasta que se eleve y arrástralo enseguida. El orden se guarda en este dispositivo.";
 "settings.library.pinned_row" = "Elementos fijados en fila";
 "settings.library.pinned_row.subtitle" = "Portadas grandes sobre la lista de tu biblioteca, con desplazamiento lateral";
+"settings.liveactivity.card.platforms" = "También se muestra en el Apple Watch (iOS 18) y en CarPlay (iOS 26). Toca la tarjeta para abrir Spotify en tu iPhone.";
+"settings.liveactivity.colors.info" = "Spotify coloca el color de la portada detrás del verde de Spotify. Ilustración también toma el acento de la portada. Sencillo usa blanco sobre el fondo de la pantalla bloqueada.";
+"settings.lockscreen.artwork.where" = "Detrás del reproductor en la pantalla bloqueada";
+"settings.lockscreen.star_toggle" = "El botón de estrella alterna carátula y letra";
+"settings.lockscreen.star_toggle.note" = "En lugar de los botones de me gusta y no me gusta de Spotify";
+"settings.look.areas" = "Para Inicio, Biblioteca, la barra de pestañas y el minirreproductor";
 "settings.look.bubbles" = "Burbujas";
 "settings.look.day" = "Brillante día";
 "settings.look.night" = "Brillante noche";
 "settings.look.pixel" = "Píxeles noche";
-"settings.look.subtitle" = "Inicio, Biblioteca, la barra de pestañas y la barra de reproducción. Las demás pantallas no cambian";
 "settings.look.title" = "Aspecto de la app";
+"settings.lyrics.prefer_words.note" = "Al consultar en orden, prueba cada fuente para sincronización por palabra antes de conformarse con líneas completas.";
+"settings.lyrics.sources.page" = "Fuentes de letras";
+"settings.lyrics.while_open" = "Mientras la letra está abierta";
+"settings.lyricslook.adjust" = "Ajustar estilo";
+"settings.lyricstext.order.hint" = "Elige qué es más grande: letra, pronunciación o traducción";
+"settings.main.about" = "Acerca de";
+"settings.main.sound" = "Audio, reproducción y vibraciones";
+"settings.mod.keychain.delete.subtitle" = "Claves de API, ID de SponsorBlock y credenciales de red";
+"settings.mod.keychain.delete.title" = "Eliminar claves guardadas";
+"settings.onboarding.ads.offers" = "Sin anuncios, sin ofertas de Premium y con Premium simulado.";
+"settings.onboarding.sponsorblock.podcasts" = "Envía un prefijo de hash de episodio de cinco dígitos y las categorías seleccionadas a %@. Cambia el servidor y las categorías en Pantallas › Podcasts › SponsorBlock.";
+"settings.onboarding.tabbar.note" = "Mueve una pestaña a “Aparte, a la derecha” para darle una barra separada.\nAspecto y navegación › Barra de pestañas y minirreproductor";
+"settings.player.cards" = "Tarjetas debajo del reproductor";
+"settings.player.chat_button" = "Botón de chat IA";
+"settings.player.dislike_button" = "Botón de no me gusta";
+"settings.player.like_dislike.note" = "Desactivado y bloqueado mientras el botón de estrella alterna carátula y letra";
+"settings.player.on_player" = "En el reproductor";
+"settings.player.sleep_fade.note" = "Cuando el desvanecimiento propio de Spotify está activado en Labs, Spotify controla su propio temporizador.";
 "settings.player.style.handheld" = "Portátil";
 "settings.player.style.print" = "Impresión";
 "settings.player.style.record" = "Vinilo";
 "settings.player.style.subtitle" = "Para canciones en un iPhone en vertical. La página de letras y todo lo demás conservan el reproductor estándar";
 "settings.player.style.title" = "Estilo del reproductor";
 "settings.player.style.water" = "Aguas profundas";
+"settings.player.tint_buttons" = "Botones del color de la portada";
+"settings.player.tint_buttons.subtitle" = "Me gusta, aleatorio y repetir";
+"settings.player.volume_slider" = "Control deslizante de volumen";
+"settings.player.volume_slider.subtitle" = "Debajo de los controles, para el dispositivo que está reproduciendo";
+"settings.playlist.above_tracks" = "Encima de las pistas";
+"settings.privacy.blocked" = "Bloqueado hasta ahora";
+"settings.privacy.counter.changed" = "Ajustes de anuncios cambiados";
+"settings.privacy.counter.offer_services" = "Servicios de ofertas";
+"settings.privacy.hide_offers" = "Ocultar ofertas de Premium";
+"settings.privacy.offer_flags" = "Marcas de anuncios y ofertas";
+"settings.privacy.offers" = "Ofertas";
+"settings.privacy.offers.note" = "Bloqueado mientras Ocultar ofertas de Premium está activado.";
+"settings.privacy.opening_card" = "Bloquear la tarjeta del anuncio inicial";
+"settings.privacy.reset.confirm" = "¿Restablecer los contadores?";
+"settings.privacy.reset.note" = "Vuelven a empezar desde 0.";
+"settings.privacy.reset_telemetry.confirm" = "¿Restablecer los contadores de telemetría?";
+"settings.privacy.shuffle_offer" = "Ocultar la oferta del botón aleatorio";
+"settings.privacy.suggestions_offer" = "Ocultar la oferta de sugerencias del reproductor";
+"settings.privacy.video_offer" = "Ocultar la oferta de aleatorio en el reproductor de vídeo";
+"settings.redesign.help.off" = "Las pantallas propias de Spotify, con opciones adicionales para cada una.";
+"settings.redesign.help.on" = "El reproductor, la letra y la barra de pestañas de cristal de Retrine inspirados en Apple Music.";
+"settings.redesign.help.shared" = "Cada aspecto conserva sus propios ajustes. Las funciones compartidas funcionan en ambos. Reinicia Spotify para cambiar de aspecto.";
+"settings.sponsorblock.ask_after_seek" = "Preguntar tras buscar o reanudar";
+"settings.sponsorblock.categories_help" = "Omitir automáticamente salta al final del segmento. Preguntar muestra un botón Omitir. Mostrar solo marca el segmento en la barra de progreso. Desactivado deja la categoría fuera de la solicitud.";
+"settings.sponsorblock.shortest" = "Segmento más corto para omitir";
+"settings.tabbar.combined" = "Barra de pestañas y minirreproductor";
+"settings.tabbar.old_mini" = "Barra de reproducción actual";
 "settings.tabbar.system.labels" = "Los nombres se muestran cuando la barra de pestañas está en la parte inferior de la pantalla.";
+"settings.vibrations.buttons" = "Botones y controles";
+"settings.visibility.on_page" = "En la página";
 "studio.logo.color" = "Color personalizado";
 "studio.logo.large" = "Esta imagen es demasiado grande. Prueba con una imagen más pequeña o una animación más corta.";
 "studio.logo.position" = "Posición horizontal";
@@ -551,14 +647,7 @@
 "settings.album.hide.more_by_artist.title" = "Más del artista";
 "settings.album.hide.related_videos.title" = "Vídeos musicales relacionados";
 "settings.album.hide.you_might_like.title" = "También te puede gustar";
-"settings.album.hide_in_header.header" = "Ocultar en el encabezado";
-"settings.album.hide_on_page.header" = "Ocultar en la página de un álbum";
-"settings.album.hide_on_page.note" = "Solo funciona con Spotify en inglés.";
-"settings.album.hide_track_artists.subtitle" = "El artista debajo de una pista cuando es el mismo del álbum";
 "settings.album.hide_track_artists.title" = "Artistas repetidos en pistas";
-"settings.album.hide_under_tracks.header" = "Ocultar bajo las pistas de un álbum";
-"settings.album.hide_under_tracks.note" = "Las secciones se distinguen por su nombre en inglés. Con Spotify en otro idioma, Todo lo demás las abarca todas.";
-"settings.album.native.hide_on_page.header" = "Ocultar en la página";
 "settings.album.notes.off" = "Desactivado";
 "settings.album.notes.open" = "Leer la nota completa del álbum";
 "settings.album.notes.title" = "Notas del álbum";
@@ -629,7 +718,6 @@
 "settings.appearance.explicit_badge.spotify" = "De Spotify";
 "settings.appearance.explicit_badge.subtitle" = "Cómo aparece la marca de contenido explícito en Rediseño, sin cambiar restricciones ni VoiceOver";
 "settings.appearance.explicit_badge.title" = "Etiqueta explícita";
-"settings.appearance.font_icon.header" = "Fuente e icono de la app";
 "settings.appearance.glass.header" = "Cristal";
 "settings.appearance.motion.header" = "Movimiento y vibración";
 "settings.appearance.motion.title" = "Movimiento";
@@ -655,14 +743,12 @@
 "settings.appearance.glass_touch.title" = "Respuesta táctil del cristal";
 "settings.appearance.header_buttons.flat" = "Plano";
 "settings.appearance.header_buttons.title" = "Botones de acción del encabezado";
-"settings.appearance.hide_explicit.subtitle" = "Oculta la marca E, sin cambiar restricciones de contenido ni VoiceOver";
 "settings.appearance.hide_explicit.title" = "Ocultar etiqueta explícita";
 "settings.appearance.intro" = "La etiqueta explícita se aplica al instante. Reinicia Spotify para aplicar la marca de guardado y algunos cambios de color y diseño.";
 "settings.appearance.legacy_glass.pending" = "Reinicia en la interfaz rediseñada para comprobar la compatibilidad del dispositivo.";
 "settings.appearance.legacy_glass.subtitle" = "Aproxima Liquid Glass en esta versión de iOS. Desactivado usa un desenfoque oscuro.";
 "settings.appearance.legacy_glass.title" = "Legacy Liquid Glass";
 "settings.appearance.legacy_glass.unavailable" = "No disponible en este dispositivo. Los botones usan un desenfoque oscuro.";
-"settings.appearance.native.intro" = "Ocultar etiqueta explícita se aplica al instante. Algunos cambios de color y diseño requieren reiniciar Spotify.";
 "settings.appearance.page_zoom.subtitle" = "Los álbumes y las playlists se abren desde la portada que tocas y vuelven a ella al retroceder. Reinicia para aplicar";
 "settings.appearance.page_zoom.title" = "Abrir páginas desde su portada";
 "settings.appearance.pages.header" = "Páginas y etiquetas";
@@ -769,9 +855,6 @@
 "settings.artist.hide.verified_badge.title" = "Insignia de verificado";
 "settings.artist.hide.videos.subtitle" = "En la lista Música y en la pestaña Vídeo";
 "settings.artist.hide.videos.title" = "Vídeos";
-"settings.artist.hide_in_header.header" = "Ocultar en el encabezado";
-"settings.artist.hide_on_page.footer" = "Los vídeos y las pestañas empiezan ocultos; desactiva una opción para mostrarlo. El resto empieza visible.";
-"settings.artist.hide_on_page.header" = "Ocultar en la página de un artista";
 "settings.artist.hide_on_page.note" = "Según el idioma de Spotify, es posible que algunas secciones sigan visibles.";
 "settings.artist.listeners_in_about.subtitle" = "Acerca de de Spotify muestra la cifra. Oculta Acerca de para mantenerla bajo el nombre del artista.";
 "settings.artist.listeners_in_about.title" = "Oyentes mensuales en Acerca de";
@@ -816,7 +899,6 @@
 "settings.artist.more_in_nav.title" = "Más opciones en la barra de navegación";
 "settings.artist.motion.title" = "Portada animada del artista";
 "settings.artist.native.hide.music_videos.title" = "Vídeos musicales";
-"settings.artist.native.hide_on_page.header" = "Ocultar en la página";
 "settings.artist.photo_fade.title" = "Fundir en un desenfoque";
 "settings.artist.play.header" = "Reproducir";
 "settings.artist.popular.default" = "Predeterminado de Spotify";
@@ -835,7 +917,6 @@
 "settings.artist.releases.latest" = "Últimos lanzamientos";
 "settings.artist.share_in_header.title" = "Botón Compartir en el encabezado";
 "settings.artist.spotify_own.header" = "Propio de Spotify";
-"settings.artist.tabs.header" = "Pestañas";
 "settings.artist.title" = "Artistas";
 "settings.artist.top_collaborators.title" = "Colaboradores principales";
 
@@ -853,7 +934,6 @@
 "settings.artistblock.nothing_playing.alert.title" = "No suena nada";
 "settings.artistblock.pick.action_sheet.title" = "Bloquear";
 "settings.artistblock.pick.featured.format" = "%@ (invitado)";
-"settings.artistblock.title" = "Artistas bloqueados";
 
 "settings.artwork.artist.apple" = "La foto del artista en Apple Music";
 "settings.artwork.artist.note" = "Las fotos se buscan en orden. Si no hay otra disponible, se conserva la foto de Spotify. La portada animada del artista se configura por separado en Artistas.";
@@ -1009,7 +1089,6 @@
 "settings.audioeffects.optimization.title" = "Optimización";
 "settings.audioeffects.output.factory" = "De fábrica";
 "settings.audioeffects.output.yours" = "Tus preajustes";
-"settings.audioeffects.outputcontrol.subtitle" = "Ganancia y limitador, siempre activos";
 "settings.audioeffects.outputcontrol.title" = "Control de salida";
 "settings.audioeffects.postgain.title" = "Posganancia";
 "settings.audioeffects.preset.bass_boost" = "Refuerzo de graves";
@@ -1224,7 +1303,6 @@
 "settings.dj.reason.usual" = "Parecido a lo que sueles escuchar";
 "settings.dj.retrine.artists_only" = "El DJ solo puede dejar fuera artistas.";
 "settings.dj.retrine.automatic" = "Automático";
-"settings.dj.retrine.back" = "Volver a la sesión anterior";
 "settings.dj.retrine.claude" = "Anthropic recibe la letra de una canción cuando la traduces con Claude, y tu petición cuando Retrine DJ pregunta a Claude. Usa tu propia clave de Claude Console. Se queda en este iPhone.";
 "settings.dj.retrine.empty" = "Retrine DJ no encontró canciones. Inténtalo de nuevo.";
 "settings.dj.retrine.every_set" = "En cada sesión";
@@ -1258,8 +1336,6 @@
 "settings.dj.retrine.quoted" = "«%@»";
 "settings.dj.retrine.rephrase" = "Pídelo con otras palabras.";
 "settings.dj.retrine.requests" = "Peticiones de canciones";
-"settings.dj.retrine.requests_apple" = "Quién elige las canciones para lo que le pides al DJ. Automático usa Apple Intelligence.";
-"settings.dj.retrine.requests_detail" = "Quién elige las canciones para lo que le pides al DJ";
 "settings.dj.retrine.restart" = "Reinicia Spotify para activar Retrine DJ.";
 "settings.dj.retrine.sometimes" = "De vez en cuando";
 "settings.dj.retrine.start" = "Iniciar Retrine DJ";
@@ -1504,13 +1580,11 @@
 "settings.gestures.enable.title" = "Doble toque en el reproductor";
 "settings.gestures.footer.note" = "Los propios botones de Spotify conservan sus toques.";
 "settings.gestures.hold.subtitle" = "Cualquier lado de la portada, hasta que sueltes";
-"settings.gestures.hold.title" = "Mantener borde a %@";
 "settings.gestures.hold_announcement.format" = "Reproduciendo a %g veces de velocidad";
 "settings.gestures.hold_speed.format" = "%g×";
 "settings.gestures.hold_speed.header" = "Velocidad al mantener";
 "settings.gestures.hold_speed.note" = "Con El tono sigue la velocidad activado, el tono sube con la velocidad.";
 "settings.gestures.pick_action.title" = "Doble toque aquí";
-"settings.gestures.reset.title" = "Empezar de nuevo";
 "settings.gestures.seek_back.format" = "−%gs";
 "settings.gestures.seek_forward.format" = "+%gs";
 "settings.gestures.split.header" = "División";
@@ -1519,7 +1593,6 @@
 "settings.gestures.split.two_columns" = "Dos columnas";
 "settings.gestures.step.header" = "Salto de búsqueda";
 "settings.gestures.step_seconds.format" = "%@ segundos";
-"settings.gestures.title" = "Gestos";
 
 "settings.headgestures.action.back_15" = "Retroceder 15 segundos";
 "settings.headgestures.action.forget" = "Olvidar";
@@ -1542,7 +1615,6 @@
 "settings.headgestures.section.fit.footer" = "La enseñanza ajusta qué tamaño de movimiento cuenta a partir de cinco tuyos, comprobados frente a 20 segundos de movimiento normal. Sensibilidad escala eso para ambos. Probar no hace nada a la música, así que puedes ajustarlo mientras suena una canción.";
 "settings.headgestures.section.fit.header" = "Adaptar a ti";
 "settings.headgestures.section.gestures" = "Gestos";
-"settings.headgestures.section.gestures.footer" = "Funcionan mientras Spotify suena por auriculares con seguimiento de cabeza: AirPods Pro, AirPods (3.ª generación y posteriores), AirPods Max y algunos Beats. Ajustados a Reproducir o pausar, también escuchan con una canción en pausa. Con el tono activado, un sonido en la música confirma cada gesto: un par ascendente si funcionó y uno grave si no, incluso con el iPhone en silencio. iOS solicita una vez permiso de Movimiento y actividad, que es como Spotify lee el movimiento.";
 "settings.headgestures.sensitivity.format" = "%ld%%";
 "settings.headgestures.sensitivity.subtitle" = "Más alto detecta un movimiento más pequeño";
 "settings.headgestures.sensitivity.title" = "Sensibilidad";
@@ -1612,7 +1684,6 @@
 "settings.home.gradient.height.tall" = "Alto";
 "settings.home.gradient.height.title" = "Altura";
 "settings.home.gradient.height.whole_screen" = "Toda la pantalla";
-"settings.home.gradient.row.title" = "Degradado";
 "settings.home.gradient.show.title" = "Mostrar";
 "settings.home.gradient.strength.bold" = "Intenso";
 "settings.home.gradient.strength.medium" = "Medio";
@@ -1627,11 +1698,9 @@
 "settings.home.gradient.tint.spotify_green" = "Verde Spotify";
 "settings.home.gradient.tint.teal" = "Verde azulado";
 "settings.home.gradient.title" = "Degradado";
-"settings.home.header" = "Inicio";
 "settings.home.hide.dj_beta_badge.title" = "Insignia beta del DJ";
 "settings.home.hide.dj_button.title" = "Botón del DJ";
 "settings.home.hide.dj_card.title" = "Tarjeta del DJ";
-"settings.home.hide.header" = "Ocultar en Inicio";
 "settings.home.hide.pills.title" = "Píldoras de filtro";
 "settings.home.hide.previews.title" = "Tarjetas de vista previa";
 "settings.home.hide.promo.title" = "Tarjetas promocionales";
@@ -1646,7 +1715,6 @@
 "settings.home.library.recents_sort_order.title" = "Orden de Recientes";
 "settings.home.library.sort_artists_recent.title" = "Ordenar artistas por actualización reciente";
 "settings.home.library.sort_playlists_recent.title" = "Ordenar playlists por actualización reciente";
-"settings.home.look.subtitle" = "Selección principal y su color, y la píldora de cristal del título; desactivado, Inicio como en el rediseño";
 "settings.home.look.title" = "Aspecto de Inicio";
 "settings.home.on_home.header" = "En Inicio";
 "settings.home.pill.devices" = "Dispositivos";
@@ -1753,7 +1821,6 @@
 "settings.karaoke.model.action.remove" = "Quitar modelo de voz";
 "settings.karaoke.model.download.message" = "%@%@%@ desde Hugging Face. Espera al Wi-Fi salvo que permitas usar datos móviles. Permanece en este iPhone y no sale ningún audio.";
 "settings.karaoke.model.download.updatenote" = "El nuevo modelo de voz funciona en el Neural Engine, más rápido y fresco, y Karaoke conserva el que tiene hasta que llegue. ";
-"settings.karaoke.model.download.warning.full" = "\n\nKaraoke está probado en el iPhone 15 Pro. En iPhones anteriores al iPhone 12 puede no dar abasto; el modelo ligero tiene más posibilidades.";
 "settings.karaoke.model.footer" = "Cada modelo se descarga y se guarda por separado, y Karaoke solo necesita el elegido. Combinado usa Mejor calidad e Instrumentos a la vez. El cambio surte efecto sin reiniciar Spotify: el modelo carga en unos segundos y la canción suena tal cual hasta que está listo.";
 "settings.karaoke.model.name.full" = "Máxima calidad";
 "settings.karaoke.model.name.light" = "Ligero";
@@ -1844,8 +1911,6 @@
 
 "settings.labs.ai_badges.title" = "Insignias de IA";
 "settings.labs.comments_card.title" = "Tarjeta de comentarios";
-"settings.labs.dj_auto_mix.title" = "Mezcla automática";
-"settings.labs.dj_auto_mix_menu.title" = "Mezcla automática en el menú contextual";
 "settings.labs.intro" = "Funciones aún no lanzadas; algunas no hacen nada en tu versión. Si el interruptor está activado, fuerza la función; si está desactivado, se deja en manos de Spotify, que podría activarla igualmente.";
 "settings.labs.library.header" = "Tu biblioteca";
 "settings.labs.likely_ai_badges.title" = "Insignias de probable IA";
@@ -1924,7 +1989,6 @@
 "settings.liveactivity.alignment.title" = "Alineación";
 "settings.liveactivity.artwork.subtitle" = "La portada junto al nombre de la pista y en la Dynamic Island";
 "settings.liveactivity.artwork.title" = "Portada";
-"settings.liveactivity.card.footer" = "Colores: Spotify pone el color de la portada detrás del verde de Spotify, Portada toma también el verde de la portada y Simple es blanco sobre el propio fondo de la pantalla de bloqueo. La tarjeta también aparece en un Apple Watch enlazado, en su Grupo inteligente, desde iOS 18, y en CarPlay desde iOS 26, como una tarjeta más pequeña con la línea o la pista. Tocarla allí abre Spotify en el iPhone.";
 "settings.liveactivity.card.header" = "Tarjeta";
 "settings.liveactivity.colors.choice.artwork" = "Portada";
 "settings.liveactivity.colors.choice.plain" = "Simple";
@@ -2092,7 +2156,6 @@
 "settings.lockscreen.needs_ios26.alert.message" = "Este iPhone tiene iOS %@. La pantalla de bloqueo admite portadas animadas de apps a partir de iOS 26, así que Canvas y las portadas animadas de Apple Music podrán mostrarse allí al actualizar el iPhone.";
 "settings.lockscreen.needs_ios26.alert.title" = "Requiere iOS 26";
 "settings.lockscreen.needs_ios26.status" = "Requiere iOS 26";
-"settings.lockscreen.star_switch.subtitle" = "La estrella del widget de la pantalla de bloqueo alterna entre portada animada y letras. Sustituye a los botones de Me gusta y No me gusta de Spotify";
 "settings.lockscreen.star_switch.title" = "Cambiar con la estrella";
 "settings.lockscreen.translations.subtitle" = "Debajo de la línea, cuando la letra incluye una o la traducción automática genera una";
 "settings.lockscreen.translations.title" = "Traducciones";
@@ -2275,7 +2338,6 @@
 "settings.lyrics.pixie.pause" = "Pausar descargas de letras";
 "settings.lyrics.pixie.title" = "Guardar letras de descargas de Pixie";
 "settings.lyrics.pixie.unavailable" = "No se pudo leer la biblioteca ni la cola de descargas.";
-"settings.lyrics.prefer_words.subtitle" = "En el modo En orden, sigue buscando más allá de letras por línea";
 "settings.lyrics.prefer_words.title" = "Preferir sincronización por palabra";
 "settings.lyrics.progressive_backing.subtitle" = "Mantiene ocultas las voces secundarias hasta que suenan";
 "settings.lyrics.progressive_backing.title" = "Mostrar coros al entrar";
@@ -2294,7 +2356,6 @@
 "settings.lyrics.simulate_word_timing.title" = "Simular sincronización por palabra";
 "settings.lyrics.sources.eevee_conflict.footer" = "Las letras de EeveeSpotify están activadas, así que responde a las letras de Spotify y estas fuentes quedan desactivadas: responder ambas bloqueaba Spotify al iniciar. Desactiva sus letras en sus ajustes para usar estas.";
 "settings.lyrics.sources.header" = "Fuentes";
-"settings.lyrics.sources.row.title" = "Fuentes";
 "settings.lyrics.sources.summary.format" = "%@ +%lu";
 "settings.lyrics.timing.footer" = "Muestra la letra más tarde, para auriculares Bluetooth que suenan por detrás de ella. Un retraso personalizado sustituye al general siempre que suena esa salida.";
 "settings.lyrics.timing.footer.redesigned" = "El retraso personalizado sustituye al general cada vez que reproduce esa salida. Sincronizar en el menú de letras añade desplazamientos para la canción y los auriculares.";
@@ -2427,7 +2488,6 @@
 "settings.lyricssources.spicy.row.title" = "Clave de Spicy Lyrics";
 "settings.lyricssources.spicy.status.needs_key" = "Requiere clave";
 "settings.lyricssources.spicy.status.rejected" = "Rechazada";
-"settings.lyricssources.spicy.status.set" = "Configurada";
 "settings.lyricssources.spicylyrics.subtitle" = "Sincronizaciones por palabra de la comunidad, tu clave";
 "settings.lyricssources.timing.lines" = "Línea por línea";
 "settings.lyricssources.timing.none" = "Sin sincronizar";
@@ -2565,13 +2625,12 @@
 "settings.lyricstools.sync.value.format" = "%@ ms";
 "settings.lyricstools.translation.kept" = "Las líneas que no se pudieron traducir conservan su traducción anterior.";
 
-"settings.main.advanced.header" = "Avanzado e información";
+"settings.main.advanced.header" = "Más";
 "settings.main.airpods_gestures.title" = "Gestos de AirPods";
 "settings.main.albums.title" = "Álbumes";
 "settings.main.all_flags.title" = "Todas las flags";
 "settings.main.appearance.title" = "Apariencia";
 "settings.main.artists.title" = "Artistas";
-"settings.main.audio.header" = "Audio y reproducción";
 "settings.main.audio_effects.title" = "Efectos de audio";
 "settings.main.automix.title" = "AutoMix";
 "settings.main.entry.title" = "Configuración del mod";
@@ -2607,9 +2666,9 @@
 "settings.mod.export_settings.title" = "Exportar configuración";
 "settings.mod.import_settings.title" = "Importar configuración";
 "settings.mod.include_betas.subtitle" = "Ofrecer compilaciones de prueba antes de cada lanzamiento";
-"settings.mod.keychain.action.clear" = "Vaciar Llavero";
+"settings.mod.keychain.action.clear" = "Eliminar";
 "settings.mod.keychain.alert.message" = "Elimina las claves de letras y traducción, el ARL de Deezer y el perfil de WireGuard junto con las credenciales del proxy. Se borran los ajustes de WireGuard y proxy. Spotify se reinicia si alguna de las dos conexiones está activa.";
-"settings.mod.keychain.alert.title" = "¿Vaciar Llavero?";
+"settings.mod.keychain.alert.title" = "¿Eliminar claves guardadas?";
 "settings.mod.keychain.failed.message" = "El Llavero no pudo eliminar todas las claves, así que algunas siguen guardadas en este iPhone. Inténtalo de nuevo.";
 "settings.mod.keychain.failed.title" = "No se vació el Llavero";
 "settings.mod.keychain.title" = "Vaciar Llavero";
@@ -2630,8 +2689,10 @@
 "settings.mod.licenses.dj.note" = "Track2Vec by GD Studio, https://huggingface.co/GD-Studio/embeat-track2vec, whose README puts the code and the weights under the MIT License.\nThe two files Retrine DJ downloads: Vitrine, from its song vectors, rounded and packed.\n\nCopyright (c) GD Studio (the README gives no year)\n\n";
 "settings.mod.licenses.dj.subtitle" = "Embeat Track2Vec · MIT License";
 "settings.mod.licenses.dj.title" = "Archivo de afinidad de Retrine DJ";
-"settings.mod.licenses.eevee.note" = "Por whoeevee (whoeevee/EeveeSpotify), bajo la Licencia Pública General de GNU v3.0, al igual que Retrine.\n\nAdaptado de ahí, en la página Premium, anuncios y privacidad: Ocultar anuncios (los servicios de anuncios impedidos de iniciarse, componentes de anuncios quitados de Inicio y Buscar, secciones de anuncios quitadas de los feeds, solicitudes de anuncios respondidas vacías), Ocultar promociones (las ventanas emergentes de Premium y las flags de anuncios y promociones que desactiva) y Simular Premium (los atributos de cuenta y reglas de flags que reescribe, y el crossfade bajo ello).";
-"settings.mod.licenses.eevee.subtitle" = "Anuncios, promociones, Simular Premium · GNU GPL v3.0";
+"settings.mod.licenses.eevee.note" = "Por whoeevee (whoeevee/EeveeSpotify), bajo la Licencia Pública General de GNU v3.0, al igual que Retrine.
+
+Portado de él, en la página Premium, anuncios y privacidad: Ocultar anuncios (los servicios de anuncios impedidos de iniciar, componentes de anuncios eliminados de Inicio y Buscar, secciones de anuncios fuera de los feeds, solicitudes de anuncios respondidas vacías), Ocultar ofertas de Premium (las ventanas emergentes de Premium y las marcas de anuncios y ofertas que desactiva) y Simular Premium (los atributos de cuenta y reglas de marcas que reescribe, y el crossfade debajo).";
+"settings.mod.licenses.eevee.subtitle" = "Anuncios, ofertas, Simular Premium · GNU GPL v3.0";
 "settings.mod.licenses.intro" = "La propia licencia del mod y el código de terceros que incluye.";
 "settings.mod.licenses.light_voice_model.subtitle" = "Mini-BS-RoFormer-18M · Licencia MIT";
 "settings.mod.licenses.light_voice_model.title" = "Modelo de voz ligero de Karaoke";
@@ -2688,7 +2749,7 @@
 "settings.mod.update.app_source.sheet.message" = "Las nuevas compilaciones aparecerán como actualizaciones en la app con la que firmas.";
 "settings.mod.update.app_source.subtitle" = "Actualizaciones en SideStore, AltStore, Feather o RyukSign";
 "settings.mod.update.app_source.title" = "Añadir fuente de la app";
-"settings.mod.update.auto_check.title" = "Buscar actualizaciones automáticamente";
+"settings.mod.update.auto_check.title" = "Comprobar automáticamente";
 "settings.mod.update.beta.subtitle" = "Una beta, en GitHub";
 "settings.mod.update.came_out_on" = ", publicada el ";
 "settings.mod.update.changes.header" = "Cambios";
@@ -2713,7 +2774,7 @@
 "settings.mod.update.status.is_out" = " está disponible";
 "settings.mod.update.status.not_checked" = "sin comprobar";
 "settings.mod.update.status.rate_limited" = "demasiadas consultas";
-"settings.mod.update.status.up_to_date" = "actualizado";
+"settings.mod.update.status.up_to_date" = "Actualizado";
 "settings.mod.update.title" = "Actualizaciones";
 "settings.mod.updates.title" = "Actualizaciones";
 "settings.mod.version.title" = "Versión";
@@ -2752,12 +2813,10 @@
 "settings.nowplayingbar.next_button.title" = "Botón Siguiente";
 "settings.nowplayingbar.queue_badge.title" = "Insignia de cola";
 "settings.nowplayingbar.save_button.title" = "Botón Guardar";
-"settings.nowplayingbar.spotify_flags.header" = "Flags de Spotify";
 "settings.nowplayingbar.two_lines_info.title" = "Dos líneas de información de pista";
 "settings.nowplayingbar.video_miniplayer.title" = "Vídeo en el minirreproductor";
 
 "settings.onboarding.ads.note" = "Tres interruptores de Premium, anuncios y privacidad, aplicados al reiniciar; desactivado deja cada uno como está. Simular Premium no está probado y puede terminar en un cierre de sesión forzado; una cuenta Premium no gana nada con ello. El modo sin conexión, la calidad de audio y las sesiones dependen del servidor.";
-"settings.onboarding.ads.subtitle" = "Sin anuncios, sin promociones de Premium y con Premium simulado.";
 "settings.onboarding.ads.title" = "Sin anuncios";
 "settings.onboarding.look.heading" = "Elige tu aspecto.";
 "settings.onboarding.look.native" = "Nativo";
@@ -2769,9 +2828,7 @@
 "settings.onboarding.report_bug" = "Informar de un error";
 "settings.onboarding.restart" = "Reiniciar Spotify";
 "settings.onboarding.settings_hint" = "Mantén pulsado Inicio para abrir la configuración.";
-"settings.onboarding.split_tabs.subtitle" = "Mueve una pestaña a “Aparte, a la derecha” para darle una barra separada.\nAspecto y navegación › Barra de pestañas";
 "settings.onboarding.split_tabs.title" = "Organiza tus pestañas";
-"settings.onboarding.sponsorblock.note" = "Envía un prefijo de cinco dígitos del hash del episodio y las categorías elegidas a %@. Cambia el servidor y las categorías en Privacidad, red y descargas › Premium, anuncios y privacidad › SponsorBlock.";
 "settings.onboarding.sponsorblock.subtitle" = "Omite segmentos de pódcast marcados por oyentes. Deshacer reproduce el segmento.";
 "settings.onboarding.start" = "Empezar a escuchar";
 "settings.onboarding.tips.airpods.text" = "Asiente dos veces o sacude la cabeza para controlar la música, con un tono. En cualquier aspecto.\nFuera de Spotify y dispositivos › Gestos de AirPods";
@@ -3674,7 +3731,6 @@
 "settings.player.buttons.video" = "Vídeo";
 "settings.player.connect_bottom_sheet.title" = "Connect como hoja inferior";
 "settings.player.connect_sheet_switcher.title" = "Hoja de Connect desde el selector de vídeo";
-"settings.player.controls.footer" = "Volumen pone un deslizador bajo los controles para este iPhone, o el del altavoz mientras Spotify suena en otro dispositivo. Seguir portada pinta Me gusta, Aleatorio y Repetir con el color de la canción. Iconos de la app Música y Colorear botón de dispositivo se aplican al instante. Otros controles requieren reiniciar Spotify.";
 "settings.player.controls.header" = "Controles";
 "settings.player.elements.header" = "Elementos del reproductor";
 "settings.player.elements.hidden" = "Ocultar";
@@ -3723,16 +3779,12 @@
 "settings.player.hide.share.title" = "Compartir";
 "settings.player.hide.shuffle.title" = "Aleatorio";
 "settings.player.hide.song_dna.title" = "SongDNA";
-"settings.player.hide_cards.header" = "Ocultar tarjetas debajo del reproductor";
 "settings.player.hide_context.subtitle" = "El nombre del artista, álbum o playlist en la parte superior del reproductor.";
 "settings.player.hide_context.title" = "Desde dónde se reproduce";
-"settings.player.hide_ai_chat.title" = "Ocultar el botón del chat con IA";
-"settings.player.hide_dislike.title" = "Ocultar el botón «No me gusta»";
 "settings.player.hide_dislike.keywords" = "X menos ocultar canción no reproducir";
 "settings.player.device_symbols.title" = "Iconos de salida de audio";
 "settings.player.device_symbols.subtitle" = "Muestra el dispositivo conectado en lugar del icono de AirPlay.";
 "settings.player.device_symbols.keywords" = "AirPods Beats Bluetooth Connect auriculares altavoz";
-"settings.player.hide_on_player.header" = "Ocultar en el reproductor";
 "settings.player.hide_video_switch.subtitle" = "La etiqueta sobre el título de una canción con vídeo musical";
 "settings.player.hide_video_switch.title" = "Cambiar a vídeo";
 "settings.player.ipad.queue" = "Cola";
@@ -3759,7 +3811,6 @@
 "settings.player.landscape.first" = "Mostrar la letra si está disponible";
 "settings.player.landscape.awake" = "Mantener la pantalla encendida al reproducir";
 "settings.player.landscape.tap" = "Ocultar los controles solo al tocar";
-"settings.player.like_dislike.subtitle" = "Desactivado y bloqueado mientras Cambiar con la estrella está activado: la estrella ocupa su lugar";
 "settings.player.like_dislike.title" = "Botones Me gusta y No me gusta";
 "settings.player.lit_device.keywords" = "AirPlay Connect salida altavoz ruta tinte";
 "settings.player.lit_device.subtitle" = "Usa el color de énfasis para el dispositivo activo en los iconos de la app Música.";
@@ -3777,7 +3828,6 @@
 "settings.player.lyrics_line.choice.translation" = "Traducción";
 "settings.player.lyrics_line.subtitle" = "Una línea sin traducción muestra la original";
 "settings.player.lyrics_line.title" = "Línea de letra";
-"settings.player.mini_player.footer" = "El estilo Apple Music mueve el minirreproductor entre dos pestañas al desplazar hacia abajo.";
 "settings.player.mini_player.header" = "Minirreproductor";
 "settings.player.model.forget" = "No especificar";
 "settings.player.model.title" = "Modelo de %@";
@@ -3853,7 +3903,6 @@
 "settings.player.shrink_on_pause.title" = "Reducir la portada al pausar";
 "settings.player.skip_animation.subtitle" = "El título sigue el movimiento de tu dedo al deslizarlo sobre la portada.";
 "settings.player.skip_animation.title" = "Animar los cambios de canción";
-"settings.player.sleep_fade.subtitle" = "Mientras Fundido de salida de Laboratorios esté forzado, el temporizador de Spotify hace su propio fundido.";
 "settings.player.song_card.menu" = "Compartir tarjeta de canción";
 "settings.player.sound_menu" = "Velocidad, tono y reverberación";
 "settings.player.title" = "Reproductor";
@@ -3877,7 +3926,6 @@
 "settings.player.visualizers.intro" = "Estilos locales para el fondo Visualizador del reproductor rediseñado.";
 "settings.player.visualizers.note" = "Colinas: colinas suaves de espectro. Barras: un espectro en espejo con la forma de onda real del audio. Nebulosa: nubes lentas con los colores de la portada. Halo: una portada tenue girando con un anillo de espectro. Letras: la línea cantada, grande, sobre colinas más tranquilas. Póster: la línea rellenada palabra por palabra como póster tipográfico sobre una lámina de la portada. Corte: una palabra cada vez sobre la portada, cortada al compás del canto. Los últimos tres requieren letras sincronizadas.";
 "settings.player.visualizers.title" = "Visualizadores";
-"settings.player.volume.title" = "Volumen";
 "settings.player.widget.header" = "Widget";
 
 "settings.playlist.artwork_background.title" = "Fondo con portada";
@@ -3907,9 +3955,6 @@
 "settings.playlist.hide.recommendations.title" = "Canciones recomendadas";
 "settings.playlist.hide.share.title" = "Compartir";
 "settings.playlist.hide.video.title" = "Vídeo";
-"settings.playlist.hide_above_tracks.header" = "Ocultar sobre las pistas";
-"settings.playlist.hide_buttons.header" = "Ocultar botones de la playlist";
-"settings.playlist.hide_in_header.header" = "Ocultar en el encabezado de la playlist";
 "settings.playlist.hide_on_page.header" = "Ocultar en la página de una playlist";
 "settings.playlist.more_menu.header" = "Menú Más";
 "settings.playlist.motion" = "Portadas animadas";
@@ -3924,12 +3969,10 @@
 "settings.playlist.title" = "Playlists";
 
 "settings.privacy.ad_flags.row.title" = "Flags de anuncios y promociones";
-"settings.privacy.ad_flags.title" = "Flags de anuncios y promociones";
 "settings.privacy.ads.footer" = "Bloqueado mientras Ocultar anuncios está activado.";
 "settings.privacy.ads.footer_note" = "Los anuncios de audio entre canciones requieren Simular Premium.";
 "settings.privacy.ads.header" = "Anuncios";
 "settings.privacy.ads_section.header" = "Anuncios";
-"settings.privacy.block_cta_card.title" = "Bloquear su tarjeta de llamada a la acción";
 "settings.privacy.block_open_ad.title" = "Bloquear el anuncio al abrir la app";
 "settings.privacy.block_telemetry.subtitle" = "Los propios eventos de Spotify siguen enviándose, ya que Recientes se construye a partir de ellos";
 "settings.privacy.block_telemetry.title" = "Bloquear telemetría";
@@ -3939,12 +3982,10 @@
 "settings.privacy.clean_links.title" = "Limpiar enlaces compartidos";
 "settings.privacy.count.format" = "%lu de %lu";
 "settings.privacy.counter.ad_services" = "Servicios de anuncios";
-"settings.privacy.counter.config_rewrites" = "Reescrituras de config";
 "settings.privacy.counter.feed_sections" = "Secciones de feed";
 "settings.privacy.counter.page_components" = "Componentes de página";
 "settings.privacy.counter.popups" = "Ventanas emergentes";
 "settings.privacy.counter.requests" = "Solicitudes";
-"settings.privacy.counter.upsell_services" = "Servicios de promoción";
 "settings.privacy.hide_account_switch_tip.title" = "Ocultar consejo de cambio de cuenta";
 "settings.privacy.hide_ads.title" = "Ocultar anuncios";
 "settings.privacy.hide_ai_playlist_tip.title" = "Ocultar consejo de playlist con IA";
@@ -3955,7 +3996,6 @@
 "settings.privacy.hide_search_carousel.title" = "Ocultar carrusel de vídeos en Buscar";
 "settings.privacy.hide_shuffle_upsell.title" = "Ocultar promoción del botón aleatorio";
 "settings.privacy.hide_smart_shuffle_tip.title" = "Ocultar ayuda de aleatorio inteligente";
-"settings.privacy.hide_suggestions_upsell.title" = "Ocultar promoción de sugerencias del reproductor";
 "settings.privacy.hide_upsells.title" = "Ocultar promociones";
 "settings.privacy.hide_venue_tip.title" = "Ocultar consejo del recinto del evento";
 "settings.privacy.hide_video_shuffle_upsell.title" = "Ocultar promoción de aleatorio en el reproductor de vídeo";
@@ -3976,8 +4016,6 @@
 "settings.privacy.title" = "Premium, anuncios y privacidad";
 "settings.privacy.tooltips.header" = "Avisos";
 "settings.privacy.total.title" = "Total";
-"settings.privacy.upsells.footer" = "Bloqueado mientras Ocultar promociones está activado.";
-"settings.privacy.upsells.header" = "Promociones";
 
 "settings.redesign.action.restart_now" = "Reiniciar ahora";
 "settings.redesign.action.turn_on_and_restart" = "Activar y reiniciar";
@@ -4129,7 +4167,6 @@
 
 "settings.sponsorblock.ask" = "Preguntar";
 "settings.sponsorblock.auto" = "Omitir automáticamente";
-"settings.sponsorblock.behavior_note" = "Preguntar ofrece un botón Omitir. Solo mostrar marca la barra de progreso sin interrumpir la reproducción. Desactivado excluye la categoría de la solicitud.";
 "settings.sponsorblock.categories" = "Categorías y comportamiento";
 "settings.sponsorblock.count" = "Segmentos omitidos";
 "settings.sponsorblock.enabled" = "Omitir segmentos de pódcast";
@@ -4321,7 +4358,6 @@
 "settings.streams.artist_liked" = "Canciones que te gustan por artista";
 "settings.streams.show" = "Mostrar las reproducciones en Spotify";
 
-"settings.tabbar.action.add_tab" = "Añadir pestaña…";
 "settings.tabbar.add_tab.title" = "Añadir pestaña";
 "settings.tabbar.custom.title" = "Barra personalizada";
 "settings.tabbar.custom_bar.subtitle" = "Tu orden, pestañas ocultas y pestañas que añades";
@@ -4373,7 +4409,6 @@
 "settings.tabbar.preset.your_library" = "Tu biblioteca";
 "settings.tabbar.preview.a11y" = "Vista previa de la barra de pestañas";
 "settings.tabbar.reset.alert.message" = "Cada pestaña de Spotify vuelve al lugar donde Spotify la puso, las pestañas que añadiste desaparecen y ninguna pestaña queda separada.";
-"settings.tabbar.reset.alert.title" = "Usar el orden de Spotify";
 "settings.tabbar.reset.title" = "Usar el orden de Spotify";
 "settings.tabbar.reset_alert.message" = "Cada pestaña de Spotify vuelve al lugar donde Spotify la puso, las pestañas que añadiste desaparecen y ninguna pestaña queda separada.";
 "settings.tabbar.reset_alert.title" = "Usar las pestañas de Spotify";
@@ -4381,7 +4416,6 @@
 "settings.tabbar.split.status.default" = "Con las demás";
 "settings.tabbar.split.status.hidden" = "Oculta";
 "settings.tabbar.split.status.right" = "Aparte, a la derecha";
-"settings.tabbar.split.title" = "Separar pestañas";
 "settings.tabbar.split_row.subtitle" = "Coloca las pestañas elegidas aparte a la derecha";
 "settings.tabbar.split_row.title" = "Separar pestañas";
 "settings.tabbar.status.hidden" = "Oculta";
@@ -4406,7 +4440,6 @@
 "settings.tabbar.tab.search" = "Buscar";
 "settings.tabbar.tab.your_episodes" = "Tus episodios";
 "settings.tabbar.tabs.header" = "Pestañas";
-"settings.tabbar.title" = "Barra de pestañas";
 "settings.tabbar.use_spotify_tabs.title" = "Usar las pestañas de Spotify";
 "settings.taps.action.search" = "Buscar con el teclado";
 "settings.taps.double" = "Doble toque";
@@ -4941,7 +4974,6 @@
 "settings.karaoke.model.others_title" = "¿Quitar los otros modelos?";
 "settings.karaoke.model.removal" = "Eliminación de la voz";
 "settings.karaoke.model.remove_combined" = "Se eliminan Mejor calidad e Instrumentos y se liberan %@. Karaoke los necesita de nuevo para Combinado.";
-"settings.karaoke.model.warning_small" = "\n\nKaraoke se ha probado en el iPhone 15 Pro. En iPhones anteriores al iPhone 12 puede que no aguante el ritmo, ni siquiera con un modelo pequeño.";
 "settings.karaoke.other" = "Otros";
 "settings.karaoke.part.all" = "Todas las voces";
 "settings.karaoke.part.all_note" = "Las voces bajan en toda la canción";

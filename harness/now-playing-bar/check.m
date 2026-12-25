@@ -1536,6 +1536,7 @@ static void runSplits(void) {
     expect(@"dotted, device line, hidden artists empty", makePage(@"Rock • Roll • The Band", @"", YES, nil), @"Rock • Roll", @"The Band");
     expect(@"dotted, device line, hidden artists", makePage(@"Rock • Roll • The Band", @"The Band", YES, nil), @"Rock • Roll", @"The Band");
     expect(@"dotted, no device line", makePage(@"Rock • Roll", nil, NO, @"The Band"), @"Rock • Roll", @"The Band");
+    expect(@"unknown track, dotted title over artists", makePage(@"Side • B", nil, NO, @"Guest"), @"Side • B", @"Guest");
 
     // The page of a neighbor in the pager, not the current track: a track to come and one played.
     expect(@"played neighbor", makePage(@"Back • Again • Looper", @"", YES, nil), @"Back • Again", @"Looper");

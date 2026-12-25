@@ -19,6 +19,7 @@
 #import "Redesigned/Lyrics/LyricsLook.h"
 #import "Redesigned/Lyrics/LyricsText.h"
 #import "Redesigned/Lyrics/SGRKaraokeView.h"
+#import "../harness-wait.h"
 
 static int sg_failures;
 
@@ -158,10 +159,24 @@ static void runChecks(UIViewController *page) {
         player.chosen(0);
         expect(![store objectForKey:SGRKeyLyricsSizePlayer] && ![store objectForKey:SGRKeyLyricsSizeFullScreen],
                @"default clears both overrides");
-        after(0.8, ^{
-            printf("%d failed\n", sg_failures);
-            fflush(stdout);
-            exit(sg_failures);
+        HarnessWhen(@"Apple Music preview layout", ^BOOL {
+            return [[preview valueForKey:@"topsGap"] doubleValue] == 24 && [[preview valueForKey:@"tops"] count] > 1;
+        }, ^{
+            UIScrollView *scroll = [preview valueForKey:@"scroll"];
+            [scroll.delegate scrollViewWillBeginDragging:scroll];
+            CGFloat before = scroll.contentInset.top + scroll.contentInset.bottom;
+            NSArray<NSNumber *> *tops = [preview valueForKey:@"tops"];
+            [chips[1] sendActionsForControlEvents:UIControlEventPrimaryActionTriggered];
+            HarnessWhen(@"large preview lines", ^BOOL {
+                return [[[preview valueForKey:@"tops"] lastObject] doubleValue] > tops.lastObject.doubleValue;
+            }, ^{
+                CGFloat room = scroll.contentInset.top + scroll.contentInset.bottom;
+                CGFloat last = [[[preview valueForKey:@"tops"] lastObject] doubleValue];
+                expect(room >= last && room > before, @"the last enlarged line stays reachable while scrolling by hand");
+                printf("%d failed\n", sg_failures);
+                fflush(stdout);
+                exit(sg_failures);
+            });
         });
     });
 }
@@ -398,8 +413,9 @@ static void runTextChecks(UINavigationController *nav) {
     // The page: the order's rows open each text's own page under a preview showing the pronunciation and translation.
     SGModRow *types = SGRLyricsTextSizesRow();
     UITableViewController *order = (UITableViewController *)types.page();
-    expect([types.title isEqual:@"Sizes by lyric type"] && [order.title isEqual:@"Lyrics order and style"],
-           @"the order page is distinguished from the base size slider");
+    expect([types.title isEqual:@"Lyrics order and style"] && [order.title isEqual:@"Lyrics order and style"] &&
+           [types.subtitle isEqual:@"Choose which is largest: lyrics, pronunciation or translation"],
+           @"the order row and its hint distinguish per-type styling from the base size slider");
     [nav pushViewController:order animated:NO];
     [order.view layoutIfNeeded];
     UITableView *table = order.tableView;

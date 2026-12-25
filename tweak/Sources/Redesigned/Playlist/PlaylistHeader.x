@@ -898,14 +898,28 @@ static BOOL modelFlag(id model, NSString *name, BOOL fallback) {
 // A description is HTML: links to other playlists as <a> and entities for quotes and ampersands.
 static NSString *plainText(NSString *html) {
     if (!html.length) return nil;
-    static NSRegularExpression *tags;
-    if (!tags) tags = [NSRegularExpression regularExpressionWithPattern:@"<[^>]+>" options:0 error:NULL];
+    static NSRegularExpression *tags, *references;
+    static NSDictionary<NSString *, NSString *> *entities;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        tags = [NSRegularExpression regularExpressionWithPattern:@"<[^>]+>" options:0 error:nil];
+        references = [NSRegularExpression regularExpressionWithPattern:@"&(?:#([0-9]+)|#[xX]([a-fA-F0-9]+)|[a-z]+);" options:0 error:nil];
+        entities = @{@"&amp;": @"&", @"&quot;": @"\"", @"&apos;": @"'", @"&lt;": @"<", @"&gt;": @">", @"&nbsp;": @" "};
+    });
     NSMutableString *text = [[tags stringByReplacingMatchesInString:html options:0 range:NSMakeRange(0, html.length)
                                                        withTemplate:@""] mutableCopy];
-    NSDictionary<NSString *, NSString *> *entities = @{@"&amp;": @"&", @"&quot;": @"\"", @"&#x27;": @"'", @"&#39;": @"'",
-                                                       @"&lt;": @"<", @"&gt;": @">", @"&nbsp;": @" "};
-    for (NSString *entity in entities) {
-        [text replaceOccurrencesOfString:entity withString:entities[entity] options:0 range:NSMakeRange(0, text.length)];
+    for (NSTextCheckingResult *match in [references matchesInString:text options:0 range:NSMakeRange(0, text.length)].reverseObjectEnumerator) {
+        BOOL hex = [match rangeAtIndex:2].location != NSNotFound;
+        NSRange digits = [match rangeAtIndex:hex ? 2 : 1];
+        NSString *value;
+        if (digits.location == NSNotFound) value = entities[[text substringWithRange:match.range]];
+        else {
+            unsigned long code = strtoul([text substringWithRange:digits].UTF8String, NULL, hex ? 16 : 10);
+            if (!code || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) continue;
+            UTF32Char scalar = (UTF32Char)code;
+            value = [[NSString alloc] initWithBytes:&scalar length:sizeof(scalar) encoding:NSUTF32LittleEndianStringEncoding];
+        }
+        if (value) [text replaceCharactersInRange:match.range withString:value];
     }
     NSString *trimmed = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     return trimmed.length ? trimmed : nil;

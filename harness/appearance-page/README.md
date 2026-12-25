@@ -7,13 +7,17 @@ font keys the way the Logos files do.
 
     ./build.sh
     xcrun simctl install <udid> build/AppearancePageHarness.app
-    xcrun simctl launch --console <udid> com.vojta.appearancepageharness accent=123456 menu=1.0:0 dump menu=1.0:2 dump
+    xcrun simctl launch --console <udid> com.vojta.appearancepageharness accent=123456 card=1.0:0 dump card=1.0:2 dump
     xcrun simctl io <udid> screenshot shot.png
 
 Make a simulator of your own (`xcrun simctl create`) and address it by UDID. `main.m` lists the setup words
 (`redesign`, `accent=`, `raccent=`, `font=`, `keep`) and the actions: an accent circle tapped, a menu item picked, a row tapped, the
 color sheet moved, confirmed or closed, a font file handed to the import as Files would, and `dump`, which logs the
 stored keys, the color in effect, what the launch would register for the font and what every row reads.
+
+`font-preview` checks the initial font, the preview’s track and mini player after a tile tap, the restart indicator
+and a delayed artwork reply after the preview closes. `bar-check.sh` runs it in both looks. `delete=<section>.<row>:<n>`
+invokes the imported tile’s Delete accessibility action.
 
 `redesign menu-editor` opens the Player menu editor from its settings row, checks Spotify page conformance
 and dark mode, moves and reorders items, reopens the editor to check persistence, then resets to default.

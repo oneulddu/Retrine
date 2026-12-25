@@ -28,6 +28,7 @@ UIColor *SGSponsorBlockCategoryColor(NSString *category) { return UIColor.system
 NSArray<NSString *> *SGSponsorBlockCategoryTitles(void) { return SGSponsorBlockCategories(); }
 NSString *SGL(NSString *key, NSString *english) { return english; }
 UIColor *SGGreen(void) { return UIColor.systemGreenColor; }
+UIColor *SGAccentMark(void) { return UIColor.systemOrangeColor; }
 BOOL SGAccessibilityTextSize(void) { return UIContentSizeCategoryIsAccessibilityCategory(UIApplication.sharedApplication.preferredContentSizeCategory); }
 UIViewController *SGTopController(void) {
     UIViewController *top = UIApplication.sharedApplication.delegate.window.rootViewController;
@@ -188,12 +189,14 @@ static void checkOutcomes(void) {
 
 static void checkAccessibility(void) {
     openEditor(episode);
+    check(editor().navigationItem.leftBarButtonItem.enabled, @"leading Close button");
     UILabel *clock = findView(editor().tableView.tableHeaderView, ^BOOL(UIView *view) { return [view isKindOfClass:UILabel.class]; });
     check(clock && clock.bounds.size.height >= floor(clock.font.lineHeight), @"clock not cut");
     for (NSArray *wanted in @[@[@2, @"Category"], @[@3, @"Action"]]) {
         NSIndexPath *path = [NSIndexPath indexPathForRow:[wanted[0] integerValue] inSection:1];
         UIButton *button = (id)[editor() tableView:editor().tableView cellForRowAtIndexPath:path].accessoryView;
         check([button.accessibilityLabel isEqualToString:wanted[1]] && button.accessibilityValue.length, @"named menu button");
+        check([button.tintColor isEqual:UIColor.systemOrangeColor], @"menu uses the active accent");
     }
 }
 

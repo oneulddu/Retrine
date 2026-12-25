@@ -172,14 +172,16 @@ UIViewController *SGRAlbumSettingsPage(void) {
     SGModRow *plays = SGChoiceRow(SGL(@"settings.album.play_counts.title", @"Play counts"), nil, SGRKeyAlbumPlayCountsPlace,
                                   @[SGL(@"settings.album.play_counts.choice.off", @"Off"), SGL(@"settings.album.play_counts.choice.in_row", @"In the row"),
                                     SGL(@"settings.album.play_counts.choice.in_menu", @"In menu")], SGRAlbumPlayCountsWhere());
-    SGModRow *trackArtists = SGSwitchRow(SGL(@"settings.album.hide_track_artists.title", @"Repeated track artists"), SGL(@"settings.album.hide_track_artists.subtitle", @"The artist under a track when it is the album's own"), SGRKeyAlbumHideTrackArtists);
+    SGModRow *trackArtists = SGHiddenAtFirstRow(SGL(@"settings.album.track_artists.title", @"Artist under every track"),
+        SGL(@"settings.album.track_artists.subtitle", @"Even when it is the album's own"), SGRKeyAlbumHideTrackArtists);
+    SGSearchKeywords(trackArtists, SGL(@"settings.album.hide_track_artists.title", @"Repeated track artists"));
     NSArray<SGModRow *> *underTracks = @[
-        SGSwitchRow(SGL(@"settings.album.hide.more_by_artist.title", @"More by the artist"), nil, SGRKeyAlbumHideMoreBy),
-        SGSwitchRow(SGL(@"settings.album.hide.related_videos.title", @"Related music videos"), nil, SGRKeyAlbumHideVideos),
-        SGSwitchRow(SGL(@"settings.album.hide.concerts.title", @"Concerts"), nil, SGRKeyAlbumHideConcerts),
-        SGSwitchRow(SGL(@"settings.album.hide.merch.title", @"Merch"), nil, SGRKeyAlbumHideMerch),
-        SGSwitchRow(SGL(@"settings.album.hide.you_might_like.title", @"You might also like"), nil, SGRKeyAlbumHideYouMightLike),
-        SGSwitchRow(SGL(@"settings.album.hide.everything_else.title", @"Everything else"), SGL(@"settings.album.hide.everything_else.subtitle", @"Any other section Spotify sends"), SGRKeyAlbumHideOther),
+        SGHiddenAtFirstRow(SGL(@"settings.album.hide.more_by_artist.title", @"More by the artist"), nil, SGRKeyAlbumHideMoreBy),
+        SGHiddenAtFirstRow(SGL(@"settings.album.hide.related_videos.title", @"Related music videos"), nil, SGRKeyAlbumHideVideos),
+        SGHiddenAtFirstRow(SGL(@"settings.album.hide.concerts.title", @"Concerts"), nil, SGRKeyAlbumHideConcerts),
+        SGHiddenAtFirstRow(SGL(@"settings.album.hide.merch.title", @"Merch"), nil, SGRKeyAlbumHideMerch),
+        SGHiddenAtFirstRow(SGL(@"settings.album.hide.you_might_like.title", @"You might also like"), nil, SGRKeyAlbumHideYouMightLike),
+        SGHiddenAtFirstRow(SGL(@"settings.album.hide.everything_else.title", @"Everything else"), SGL(@"settings.album.hide.everything_else.subtitle", @"Any other section Spotify sends"), SGRKeyAlbumHideOther),
     ];
     // The card names what it shows by the rows' own titles, by their keys; a choice row keeps no key of its own.
     NSMutableDictionary<NSString *, NSString *> *names = [NSMutableDictionary dictionary];
@@ -208,11 +210,9 @@ UIViewController *SGRAlbumSettingsPage(void) {
             SGAppliesAtOnce(SGAlbumSearchRow()),
             SGAppliesAtOnce(SGAlbumSearchButtonRow()),
             drawn(SGOptionRow(SGL(@"settings.album.track_numbers", @"Track numbers"), nil, SGRKeyAlbumTrackNumbers), SGRMiniatureTrackNumbers),
-            drawn(SGAppliesAtOnce(plays), SGRMiniaturePlayCounts), SGAppliesAtOnce(source)],
+            drawn(SGAppliesAtOnce(plays), SGRMiniaturePlayCounts), SGAppliesAtOnce(source), trackArtists],
                        SGL(@"settings.album.play_counts.sources_note", @"Your plays uses Listening stats on this phone, matched by album and track names. Spotify plays uses Spotify's track metadata and may be unavailable.")),
-        SGSection(SGL(@"settings.album.hide_on_page.header", @"Hide on an album's page"), @[trackArtists]),
-        SGNotedSection(SGL(@"settings.album.hide_under_tracks.header", @"Hide under an album's tracks"), underTracks,
-                       SGL(@"settings.album.hide_under_tracks.note", @"Sections are told apart by their English names. With Spotify in another language, Everything else "
-                           @"covers them all.")),
+        SGNotedSection(SGL(@"settings.album.under_tracks", @"Under an album's tracks"), underTracks,
+                       SGL(@"settings.album.under_tracks.note", @"Everything else controls sections Retrine doesn’t recognize in Spotify’s language.")),
     ]);
 }

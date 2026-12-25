@@ -150,18 +150,18 @@ static void findViews(UIView *root, Class kind, NSMutableArray *found) {
     UITableView *table = self.table;
     if ([verb isEqualToString:@"check"]) {
         SGDSPSetNumber(SGKeyDSPPostGain, -3.5);
-        UITableViewCell *cell = [table.dataSource tableView:table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:1 inSection:1]];
+        UITableViewCell *cell = [table.dataSource tableView:table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:1]];
         NSMutableArray<UISlider *> *sliders = [NSMutableArray array];
         findViews(cell, UISlider.class, sliders);
         HARNESS_CHECK(sliders.count == 1);
         HARNESS_CHECK([sliders.firstObject.accessibilityValue isEqualToString:@"−3.5 dB"]);
         SGDSPSetNumber(SGKeyDSPPostGain, 2);
-        cell = [table.dataSource tableView:table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:1 inSection:1]];
+        cell = [table.dataSource tableView:table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:1]];
         [sliders removeAllObjects];
         findViews(cell, UISlider.class, sliders);
         HARNESS_CHECK([sliders.firstObject.accessibilityValue isEqualToString:@"+2 dB"]);
         SGDSPSetNumber(SGKeyDSPLimiterRelease, 100);
-        cell = [table.dataSource tableView:table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:3 inSection:1]];
+        cell = [table.dataSource tableView:table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:2 inSection:1]];
         [sliders removeAllObjects];
         findViews(cell, UISlider.class, sliders);
         HARNESS_CHECK([sliders.firstObject.accessibilityValue isEqualToString:@"100 ms"]);

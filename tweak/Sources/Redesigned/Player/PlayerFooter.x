@@ -143,7 +143,6 @@ static void footerWeight(SGRGlyphButton *button) {
     button.glyph.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:kLyricsGlyphSize
                                                                                                 weight:kFooterGlyphWeight];
     [button.glyph sizeToFit];
-    button.largeContentImage = button.glyph.image;
     [button invalidateIntrinsicContentSize];
     [button setNeedsLayout];
 }

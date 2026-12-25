@@ -109,8 +109,10 @@ static BOOL participating(UIView *view) {
     // Siblings arriving before their parent can share its path only until the parent's own callback.
     NSNumber *checked = updating ? [returning objectForKey:view] : nil;
     if (checked.boolValue) return YES;
-    if (excluded(view) || decoration(view)) return NO;
+    // Before a page's first attachment, there is no host. Don't ask every ancestor
+    // for its accessibility metadata for each surface painted during construction.
     if (![hosts objectForKey:view] && !participating(view.superview)) return NO;
+    if (excluded(view) || decoration(view)) return NO;
     if (checked) [returning setObject:@YES forKey:view];
     return YES;
 }
@@ -236,6 +238,7 @@ static void moved(UIView *view) {
             [returning setObject:@NO forKey:view];
         }
     } else {
+        BOOL returningPage = [returning objectForKey:view] != nil;
         [returning removeObjectForKey:view];
         BOOL hosted = [hosts objectForKey:view] != nil;
         BOOL allowed = !excluded(view);
@@ -250,7 +253,7 @@ static void moved(UIView *view) {
         if (root || veil) {
             if (hosted) bind(view);
             else scan(view, veil);
-        } else if (allowed && (searchSwitcher(view.superview) || page) && participating(view.superview)) scan(view, YES);
+        } else if (allowed && (searchSwitcher(view.superview) || (page && (!returningPage || hosted))) && participating(view.superview)) scan(view, YES);
         else if (allowed && (decoration(view) || candidate(view, SGBackgroundUnderlyingFill(view))) && participating(view.superview)) {
             if ([fills objectForKey:view] && SGKeepsColor(view)) restore(view);
             bind(view);

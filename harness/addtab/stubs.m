@@ -10,6 +10,9 @@ void SGRLookDressTabBar(UITabBar *bar, UIView *platter, UITabBarItem *chosen) {}
 
 void SGOpenModSettings(UIView *source) {}
 void SGRRefreshTabBar(void) {}
+void SGRNowPlayingBarFollowTabBar(void) {}
+void SGRSetTabBarMinimized(BOOL minimized, BOOL animated) {}
+BOOL SGRPageFullCover(NSString *key) { return NO; }
 BOOL SGRSystemTabBarOn(void) { return NO; }
 NSArray *SGRSystemTabGroups(NSArray *visible) { return visible; }
 @class SGRLook;

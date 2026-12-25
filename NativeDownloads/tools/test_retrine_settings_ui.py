@@ -30,7 +30,7 @@ includes=fixture_includes(out)
 for src in [*SOURCES, root.parent/'tweak/Sources/Core/SGLocalize.m']:
  obj=out/(Path(src).stem+'.o');objects.append(obj)
  run('xcrun','clang','-c','-target','arm64-apple-ios26.0-simulator','-isysroot',sdk,'-fobjc-arc','-std=gnu11',*includes,'-DSAP_UI_FIXTURE',src,'-o',obj)
-run('xcrun','swiftc','-swift-version','5','-parse-as-library','-target','arm64-apple-ios26.0-simulator','-sdk',sdk,'-import-objc-header','tests/SettingsFixtureBridge.h','tests/SettingsFixture.swift',*objects,'-Xlinker','-export_dynamic','-framework','UIKit','-framework','SwiftUI','-o',app/'SpotifySettingsPreview')
+run('xcrun','swiftc','-swift-version','5','-parse-as-library','-target','arm64-apple-ios26.0-simulator','-sdk',sdk,'-import-objc-header','tests/SettingsFixtureBridge.h','tests/SettingsFixture.swift',*objects,'-Xlinker','-export_dynamic','-framework','UIKit','-framework','SwiftUI','-framework','QuartzCore','-o',app/'SpotifySettingsPreview')
 bundle='local.spotify.settingspreview.v4'
 languages=['ko','en','ru','es','vi','zh-Hans','cs','uk','pl','fr']
 info={'CFBundleIdentifier':bundle,'CFBundleExecutable':'SpotifySettingsPreview','CFBundleName':'Settings Preview','CFBundleVersion':'24','CFBundleShortVersionString':'24','CFBundlePackageType':'APPL','CFBundleLocalizations':languages,'CFBundleDevelopmentRegion':'en','LSRequiresIPhoneOS':True,'UIDeviceFamily':[1],'UILaunchScreen':{},'UIApplicationSceneManifest':{'UIApplicationSupportsMultipleScenes':False,'UISceneConfigurations':{'UIWindowSceneSessionRoleApplication':[{'UISceneConfigurationName':'Default','UISceneDelegateClassName':'SAPFixtureSceneDelegate'}]}},'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait']}

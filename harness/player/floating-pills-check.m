@@ -116,7 +116,7 @@ UIFontWeight SGRLyricsTextFontWeight(NSInteger weight) { return UIFontWeightSemi
 SGRLyricsTextLook SGRLyricsTextLookOf(SGRLyricsText text) { return (SGRLyricsTextLook){100, 1, 100}; }
 void SGRPlayerMotionLineMoved(void) {}
 void SGRPlayerOpenPreviewLyrics(UIView *preview) {}
-SGModRow *SGHideRow(NSString *title, NSString *subtitle, NSString *key) { return nil; }
+SGModRow *SGShownRow(NSString *title, NSString *subtitle, NSString *key) { return nil; }
 void SGPresentDark(UIViewController *controller) {}
 UIColor *SGRAccentColor(void) { return nil; }
 SPTPlayerState *SGPlayerState(void) {

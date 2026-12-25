@@ -84,6 +84,11 @@ static void checkMovingCovers(void) {
     deliverSmall();
     HARNESS_AWAIT(video(large).readyForDisplay && video(large).player.rate > 0);
     HARNESS_CHECK(video(large).player.muted && !video(small));
+    HARNESS_AWAIT(SGRMovingCover.playing.played > 0);
+    [NSNotificationCenter.defaultCenter postNotificationName:SGPlayerTransitionNotification object:nil];
+    HARNESS_AWAIT(requested != nil);
+    HARNESS_CHECK([requested isEqual:@"Large"] && !video(large));
+    deliverSmall();
     HARNESS_AWAIT(requested != nil);
     HARNESS_CHECK([requested isEqual:@"Small"] && !video(large));
     deliverSmall();

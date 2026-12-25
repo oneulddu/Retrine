@@ -540,6 +540,6 @@ static void askForKey(NSString *problem) {
 }
 
 SGModRow *SGSpicyLyricsKeyRow(void) {
-    return SGStatActionRow(SGL(@"settings.lyricssources.spicy.row.title", @"Spicy Lyrics key"), SGL(@"settings.lyricssources.spicy.row.subtitle", @"Community word syncs, with your own key"),
-                           ^NSString *{ return !SGSpicyLyricsKeySet() ? SGL(@"common.off", @"Off") : sg_refused ? SGL(@"settings.lyricssources.spicy.status.rejected", @"Rejected") : SGL(@"settings.lyricssources.spicy.status.set", @"Set"); }, ^{ askForKey(nil); });
+    return SGWithStyle(SGStatActionRow(SGL(@"settings.lyricssources.spicy.row.title", @"Spicy Lyrics key"), SGL(@"settings.lyricssources.spicy.row.subtitle", @"Community word syncs, with your own key"),
+                           ^NSString *{ return !SGSpicyLyricsKeySet() ? SGL(@"settings.api_keys.add", @"Add key") : sg_refused ? SGL(@"settings.lyricssources.spicy.status.rejected", @"Rejected") : SGL(@"settings.api_keys.saved", @"Key saved"); }, ^{ askForKey(nil); }), SGActionStyleEdit);
 }

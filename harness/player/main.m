@@ -77,6 +77,7 @@
 #import "Shared/Lyrics/PixieLyricsQueue.h"
 #import "Shared/Sing/Sing.h"
 #import "Redesigned/Player/Player.h"
+#import "Redesigned/NowPlayingBar/NowPlayingBar.h"
 #import "Redesigned/Player/PlayerLandscape.h"
 #import "Redesigned/Theme/PlayerSkin.h"
 extern BOOL HarnessLyricsMoving(void);
@@ -1359,9 +1360,9 @@ static void loadLyrics(void) {
                 UITableViewCell *cell = [page.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]];
                 UISwitch *toggle = (UISwitch *)cell.accessoryView;
                 HARNESS_CHECK(toggle);
-                HARNESS_CHECK(!toggle.isOn);
-                toggle.on = YES; [toggle sendActionsForControlEvents:UIControlEventValueChanged];
-                HARNESS_CHECK(SGNativeVideoSwitchRow().readSwitch());
+                HARNESS_CHECK(toggle.isOn);
+                toggle.on = NO; [toggle sendActionsForControlEvents:UIControlEventValueChanged];
+                HARNESS_CHECK([NSUserDefaults.standardUserDefaults boolForKey:SGKeyHideVideoSwitch]);
                 NSLog(@"[harness] %@ passed",scenario()); exit(0);
             });
             return YES;
@@ -4783,7 +4784,8 @@ static void installSettingsWorkProbes(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSMutableArray<SGModRow *> *slots = [NSMutableArray array];
     NSMutableSet *live = [NSMutableSet set];
-    for (SGModSection *section in ((SGModPage *)SGRPlayerSettingsPage(@[])).sections) {
+    NSArray *playerSections = ((SGModPage *)SGRPlayerSettingsPage(@[])).sections;
+    for (SGModSection *section in [playerSections arrayByAddingObject:SGSection(nil, SGRNowPlayingBarRows(nil))]) {
         for (SGModRow *row in section.rows) {
             if ([row.key isEqual:SGRKeyPlayerTrackDepth] || [row.key isEqual:SGRKeyBarTrackDepth] || [row.key isEqual:SGRKeyPlayerPullUp]) {
                 HARNESS_CHECK(row.defaultOn && !row.needsRestart && row.title.length);

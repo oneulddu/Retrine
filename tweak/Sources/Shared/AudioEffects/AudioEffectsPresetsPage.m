@@ -89,7 +89,7 @@ enum { kSaveRow, kImportRow, kActionRows };
 
 - (void)viewWillLayoutSubviews {
     [super viewWillLayoutSubviews];
-    SGFitNote(self.tableView, _footer, 16, 24);
+    SGFitNote(self.tableView, _footer, 8, 24);
 }
 
 - (void)viewDidLayoutSubviews {
@@ -145,7 +145,7 @@ enum { kSaveRow, kImportRow, kActionRows };
         if (path.row == kImportRow) {
             SGFillCell(cell, SGL(@"settings.audioeffects.presets.import.title", @"Import preset file…"), SGL(@"settings.audioeffects.presets.import.subtitle", @"A preset someone shared, from Files"), nil, @"tray.and.arrow.down");
         } else {
-            SGFillCell(cell, SGL(@"settings.audioeffects.presets.savecurrent.title", @"Save current settings…"), SGL(@"settings.audioeffects.presets.savecurrent.subtitle", @"Every effect as it is now, under a name"), nil, @"square.and.arrow.down");
+            SGFillActionCell(cell, SGL(@"settings.audioeffects.presets.savecurrent.title", @"Save current settings…"), SGL(@"settings.audioeffects.presets.savecurrent.subtitle", @"Every effect as it is now, under a name"), NO);
         }
         cell.selectionStyle = UITableViewCellSelectionStyleDefault;
         cell.accessibilityTraits = UIAccessibilityTraitButton;
@@ -402,9 +402,7 @@ enum { kUseRow, kPresetRow, kOutputRows };
     table.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
     _search = [UISearchBar new];
     _search.placeholder = SGL(@"settings.audioeffects.headphones.search.placeholder", @"Search headphones");
-    _search.searchBarStyle = UISearchBarStyleMinimal;
-    _search.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
-    _search.keyboardAppearance = UIKeyboardAppearanceDark;
+    SGDressSearchBar(_search);
     _search.delegate = self;
     // The table insets the header to the cards' width; the bar reaches past them by the room it keeps
     // around its field, so the field lines up with the cards.
@@ -424,7 +422,7 @@ enum { kUseRow, kPresetRow, kOutputRows };
         [_search.leadingAnchor constraintEqualToAnchor:_searchHeader.leadingAnchor constant:-8],
         [_search.trailingAnchor constraintEqualToAnchor:_searchHeader.trailingAnchor constant:8],
         [_search.topAnchor constraintEqualToAnchor:_searchHeader.topAnchor constant:kSearchTop],
-        [_search.heightAnchor constraintEqualToConstant:44],
+        [_search.heightAnchor constraintEqualToConstant:SGSearchBarHeight()],
         [_formControl.leadingAnchor constraintEqualToAnchor:_searchHeader.leadingAnchor],
         [_formControl.trailingAnchor constraintEqualToAnchor:_searchHeader.trailingAnchor],
         [_formControl.topAnchor constraintEqualToAnchor:_search.bottomAnchor constant:kFormGap],
@@ -456,8 +454,8 @@ enum { kUseRow, kPresetRow, kOutputRows };
 
 - (void)viewWillLayoutSubviews {
     [super viewWillLayoutSubviews];
-    SGFitNote(self.tableView, _header, 4, 8);
-    SGFitNote(self.tableView, _footer, 16, 24);
+    SGFitNote(self.tableView, _header, 24, 0);
+    SGFitNote(self.tableView, _footer, 8, 24);
 }
 
 - (void)viewDidLayoutSubviews {
@@ -538,7 +536,7 @@ enum { kUseRow, kPresetRow, kOutputRows };
 }
 
 - (CGFloat)tableView:(UITableView *)table heightForHeaderInSection:(NSInteger)section {
-    if (section == SGDSPHeadphoneSearch) return kSearchTop + 44 + kFormGap + kFormHeight + 4;
+    if (section == SGDSPHeadphoneSearch) return kSearchTop + SGSearchBarHeight() + kFormGap + kFormHeight + 4;
     if ([self tableView:table numberOfRowsInSection:section] == 0) return CGFLOAT_MIN;
     return section == SGDSPHeadphoneRemembered ? SGSectionHeaderHeight() : SGSectionGap;
 }
@@ -621,7 +619,7 @@ static UIAction *presetAction(id selection, NSString *title, id current) {
                    remembered ? [NSString stringWithFormat:SGL(@"settings.audioeffects.headphones.whileplays.format", @"%@ while it plays"), current] : [NSString stringWithFormat:SGL(@"settings.audioeffects.headphones.rememberfor.format", @"Remember %@ for this output"), current], nil, nil);
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         UISwitch *toggle = [UISwitch new];
-        toggle.onTintColor = SGGreen();
+        toggle.onTintColor = SGAccentFill();
         toggle.on = remembered;
         [toggle addTarget:self action:@selector(useToggled:) forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = toggle;

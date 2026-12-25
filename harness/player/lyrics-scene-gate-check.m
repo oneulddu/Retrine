@@ -268,8 +268,8 @@ void SGPlayFeedback(NSInteger feedback) {}
 void SGRPlayFeedback(NSInteger feedback) {}
 void SGRPlayerMotionLineMoved(void) {}
 void SGRPlayerOpenPreviewLyrics(UIView *preview) {}
-SGModRow *SGHideRow(NSString *title, NSString *subtitle, NSString *key) { return nil; }
-id SGChoiceRow(NSString *title, NSString *subtitle, NSString *key, NSArray *choices, NSInteger fallback) { return nil; }
+SGModRow *SGShownRow(NSString *title, NSString *subtitle, NSString *key) { return nil; }
+SGModRow *SGPickRow(NSString *title, NSString *subtitle, NSString *key, NSArray *choices, NSInteger fallback) { return nil; }
 void SGPresentDark(UIViewController *controller) {}
 UIColor *SGRAccentColor(void) { return nil; }
 SPTPlayerState *SGPlayerState(void) { return g_trackURI.length ? [SPTPlayerState new] : nil; }

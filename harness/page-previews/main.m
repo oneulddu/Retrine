@@ -630,7 +630,7 @@ static void runChecks(void) {
             }, @"Everything else, Video carousels, and Category cards");
 
     runPage(@"home", ^UIViewController *{ return SGRHomeSettingsPage(); },
-            @"Home look, Top picks, Shortcuts, DJ, Made For You, and Jump back in",
+            @"Styled Home, Top picks, Shortcuts, DJ, Made For You, and Jump back in",
             ^{
                 SGSetEnabled(SGRKeyHomeTopPicksHeading, YES);
                 SGSetEnabled(SGRKeyHomeKeepTitle, YES);
@@ -639,10 +639,10 @@ static void runChecks(void) {
                 SGSetEnabled(SGRKeyHomePreviews, YES);
                 SGSetEnabled(SGRHomeShelfHideKey(@"Made For You"), YES);
                 [NSUserDefaults.standardUserDefaults setObject:@"Jump back in" forKey:SGRKeyHomeTopPicksFrom];
-            }, @"Home look and Title stays on scroll, Top picks, Shortcuts, Song suggestions, Video and playlist previews, and Recents");
+            }, @"Styled Home and Title stays on scroll, Top picks, Shortcuts, Song suggestions, Video and playlist previews, and Recents");
     // Without the Home look: no Top picks, Spotify's tiles and title, the first shelf back in its place.
     runPage(@"home-plain", ^UIViewController *{ return SGRHomeSettingsPage(); },
-            @"Home look, Top picks, Shortcuts, DJ, Made For You, and Jump back in",
+            @"Styled Home, Top picks, Shortcuts, DJ, Made For You, and Jump back in",
             ^{ SGSetEnabled(SGRKeyHomeLook, NO); },
             @"Shortcuts, DJ, Recents, Made For You, and Jump back in");
 

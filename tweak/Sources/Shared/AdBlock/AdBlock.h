@@ -60,3 +60,4 @@ NSData *SGStripFeed(NSData *body);
 
 // The Premium, ads & privacy page: these switches, the ad flags they lock, telemetry, the counters.
 UIViewController *SGAdsSettingsPage(void);
+UIViewController *SGPodcastsSettingsPage(void);

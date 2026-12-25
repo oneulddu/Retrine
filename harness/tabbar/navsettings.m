@@ -2,6 +2,7 @@
 // on, its preview reads the fade, and flipping the switch takes the fade off the real bar under the page at once and
 // out of the preview.
 #import <UIKit/UIKit.h>
+#import <dlfcn.h>
 #import "../harness-fail.h"
 #import "../harness-wait.h"
 #import "Core/SGViewTree.h"
@@ -14,6 +15,9 @@
 #import "Shared/Gestures/TapActions.h"
 #import "touch.h"
 #import "Settings/SGModPage.h"
+#import "Settings/SGPageStyle.h"
+#import "Settings/SGSettingsSearch.h"
+#import "../../NativeDownloads/src/UI/PixiePageNavigation.h"
 #import "Shared/ShaderPort/SGPortHost.h"
 #import "Shared/Lyrics/KaraokeTiming.h"
 
@@ -301,6 +305,65 @@ static void adjustBackdrop(UITableView *table, UIView *preview, UIView *root, UI
     HARNESS_CHECK(live.bounds.size.height == liveHeight && sample.bounds.size.height == sampleHeight);
 }
 
+static __weak UITableViewCell *layoutFocus;
+
+void UIAccessibilityPostNotification(UIAccessibilityNotifications notification, id argument) {
+    static void (*post)(UIAccessibilityNotifications, id);
+    if (!post) post = (void (*)(UIAccessibilityNotifications, id))dlsym(RTLD_NEXT, "UIAccessibilityPostNotification");
+    if (notification == UIAccessibilityLayoutChangedNotification && [argument isKindOfClass:UITableViewCell.class])
+        layoutFocus = argument;
+    post(notification, argument);
+}
+
+static void checkNavbarSearch(UIViewController *owner) {
+    HARNESS_CHECK(SGAccessibilityTextSize());
+    SGSearchForgetRecents();
+    SGModRow *link = SGSearchIdentified(SGPageRow(@"Tab bar & mini player", ^{ return SGRNavbarSettingsPage(); }), @"page.tabbar.redesigned");
+    SGModPage *root = [[SGModPage alloc] initWithTitle:@"Settings" intro:nil sections:@[SGSection(nil, @[link])] footer:nil];
+    root.searchable = YES;
+    UINavigationController *nav = SAPFallbackPageStack(root);
+    nav.modalPresentationStyle = UIModalPresentationOverFullScreen;
+    [owner presentViewController:nav animated:NO completion:nil];
+    HARNESS_AWAIT(root.view.window && !nav.transitionCoordinator);
+    SGSettingsResults *search = SGSettingsSearchField(root);
+    for (NSInteger section = 1; section >= 0; section--) {
+        search.active = YES;
+        if (section == 1) {
+            search.field.text = @"Start page";
+            [search.field sendActionsForControlEvents:UIControlEventEditingChanged];
+        }
+        UITableView *results = search.tableView;
+        HARNESS_AWAIT([results numberOfRowsInSection:section] > 0);
+        layoutFocus = nil;
+        [results.delegate tableView:results didSelectRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:section]];
+        HARNESS_AWAIT(nav.topViewController != root && !nav.transitionCoordinator && layoutFocus.window);
+        SGModPage *editor = (id)nav.topViewController;
+        HARNESS_CHECK([editor.tableView.visibleCells containsObject:layoutFocus]);
+        HARNESS_CHECK([((UIListContentConfiguration *)layoutFocus.contentConfiguration).text isEqual:@"Start page"]);
+        UIButton *menu = (id)SGEndWithoutInfo(layoutFocus.accessoryView);
+        HARNESS_CHECK([menu isKindOfClass:UIButton.class] && menu.showsMenuAsPrimaryAction && menu.menu.children.count > 1);
+        if (section == 1) {
+            HARNESS_CHECK(([SGSearchRecents().firstObject isEqual:@[@"page.tabbar.redesigned", @"page.startpage"]]));
+            [nav popViewControllerAnimated:NO];
+            HARNESS_AWAIT(root.view.window && !nav.transitionCoordinator);
+        }
+    }
+    SGModPage *page = (id)nav.topViewController;
+    UITableView *table = page.tableView;
+    NSIndexPath *fade = [NSIndexPath indexPathForRow:0 inSection:3];
+    [table scrollToRowAtIndexPath:fade atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+    [table layoutIfNeeded];
+    UIListContentConfiguration *before = (id)[table cellForRowAtIndexPath:fade].contentConfiguration;
+    HARNESS_CHECK([before.text isEqual:@"Fade under the bar"] && before.secondaryText.length);
+    NSString *subtitle = before.secondaryText;
+    [page tick];
+    UIListContentConfiguration *after = (id)[table cellForRowAtIndexPath:fade].contentConfiguration;
+    HARNESS_CHECK([after.secondaryText isEqual:subtitle]);
+    SGSearchForgetRecents();
+    puts("PASS navbar search, recent and accessible fade");
+    exit(0);
+}
+
 void SGHarnessRunNavbarPage(SGHarnessChrome *chrome, void (^barChecked)(BOOL on)) {
     UIViewController *owner = (UIViewController *)chrome;
     // What Navbar.x records off Spotify's bar, which the harness does not compile: the mock's tabs.
@@ -309,6 +372,10 @@ void SGHarnessRunNavbarPage(SGHarnessChrome *chrome, void (^barChecked)(BOOL on)
     SGRSetNavbarSplit(@[]);
     SGSetEnabled(SGRKeyNavbar, YES);
     SGSetEnabled(SGRKeyNavbarHideLabels, NO);
+    if ([NSProcessInfo.processInfo.arguments containsObject:@"search-rows"]) {
+        checkNavbarSearch(owner);
+        return;
+    }
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:SGRNavbarSettingsPage()];
     nav.modalPresentationStyle = UIModalPresentationOverFullScreen;
     [owner presentViewController:nav animated:NO completion:nil];

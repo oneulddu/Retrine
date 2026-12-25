@@ -1,6 +1,7 @@
 #import "SGRLogoMotion.h"
 #import "SGRHeaderInfo.h"
 #import "SGRHeaderClip.h"
+#import "SGRMotionBudget.h"
 #import "SGRRestyle.h"
 #import "SGRTokens.h"
 #import "Redesigned/Player/Player.h"
@@ -32,7 +33,8 @@ static char kMotionKey, kScrollContext;
     __weak SGRLogoMotion *weak = self;
     _page = [[SGRHeaderPage alloc] initWithRefresh:^{ [weak update]; }];
     for (NSNotificationName name in @[UIApplicationDidBecomeActiveNotification, UIApplicationWillResignActiveNotification,
-            NSProcessInfoPowerStateDidChangeNotification, UIAccessibilityReduceMotionStatusDidChangeNotification,
+            NSProcessInfoPowerStateDidChangeNotification, NSProcessInfoThermalStateDidChangeNotification,
+            UIAccessibilityReduceMotionStatusDidChangeNotification,
             SGRControllersDidMoveNotification, SGRPlayerVisibilityDidChangeNotification]) {
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateSoon) name:name object:nil];
     }
@@ -83,7 +85,7 @@ static char kMotionKey, kScrollContext;
     while (owner && ![owner isKindOfClass:UIViewController.class]) owner = owner.nextResponder;
     UIViewController *presented = ((UIViewController *)owner).presentedViewController;
     BOOL reduced = SGRReduceMotion();
-    BOOL may = !reduced && !NSProcessInfo.processInfo.lowPowerModeEnabled &&
+    BOOL may = !reduced && !SGRMotionHeldForPowerOrHeat() &&
         UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
         !SGRSceneBackgrounded(picture.window) && !presented && [_page visibleInViewport:visible] &&
         ![info barCutsAway:[picture convertRect:picture.bounds toView:info]];
