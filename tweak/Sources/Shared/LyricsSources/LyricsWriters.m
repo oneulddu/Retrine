@@ -185,7 +185,7 @@ void SGLyricsWritersLyricsSettled(NSString *trackID) {
     }
     SGLyricsWriterEntry *entry = sgWriterEntries[trackID];
     if (!entry || !entry.aiDeferred || entry.names.count) return;
-    if (!SGLyricsLookupSettled(trackID)) return;
+    if (!entry.spotifyDone || !SGLyricsLookupSettled(trackID)) return;
     entry.aiDeferred = NO;
     sgAfterSpotify(trackID);
 }

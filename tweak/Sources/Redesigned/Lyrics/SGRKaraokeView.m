@@ -231,6 +231,10 @@ static char kExtrasGlassKey;
         [self refreshCreditStyle];
         if (self->_study) [self restyle];
         [self setNeedsLayout];
+        if (self->_tops.count) {
+            [self placeCreditWithBudget:0];
+            [self updateScrollExtent];
+        }
     });
 }
 
@@ -422,6 +426,10 @@ static char kExtrasGlassKey;
     if (_pendingCreditStyle) {
         _pendingCreditStyle = NO;
         [self refreshCreditStyle];
+        if (_tops.count) {
+            [self placeCreditWithBudget:0];
+            [self updateScrollExtent];
+        }
     }
     BOOL detached = _detached;
     if (detached) {
@@ -495,6 +503,7 @@ static char kExtrasGlassKey;
         [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(followSong) object:nil];
         [self leaveTranslationPage];
         [self dropLineViews];
+        _writersTrack = nil;   // a later visit retries a lookup that failed while the view was away
         [self scheduleLink];
         [self refreshTranslationStatus];
         return;
@@ -541,6 +550,7 @@ static char kExtrasGlassKey;
     }
     _pendingLayout = NO;
     [self applyPendingLook];
+    BOOL hadPendingCreditStyle = _pendingCreditStyle;
     if (_pendingCreditStyle) {
         _pendingCreditStyle = NO;
         [self refreshCreditStyle];
@@ -602,6 +612,10 @@ static char kExtrasGlassKey;
         [self placeLinesWithBudget:0];
     }
     _placedHeight = self.bounds.size.height;
+    if (hadPendingCreditStyle && _tops.count) {
+        [self placeCreditWithBudget:0];
+        [self updateScrollExtent];
+    }
     _browseTimeLine = nil;
     [self updateBrowseTime];
 #if SG_CLOVER

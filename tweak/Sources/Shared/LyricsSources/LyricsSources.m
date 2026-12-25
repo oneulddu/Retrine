@@ -479,6 +479,8 @@ BOOL SGLyricsRecovering(NSString *track) {
 }
 
 BOOL SGLyricsLookupSettled(NSString *track) {
+    // A leading imported-lyrics read is still part of the lookup even though no walk exists yet.
+    if (SGKaraokeReadingOffline(track)) return NO;
     SGLyricsWalk *walk = sg_walks[track];
     return !walk || walk.settled;
 }
@@ -729,6 +731,7 @@ static BOOL requestWordSync(SGLyricsWalk *walk) {
         } else if (!walk.answered) {
             SGLyricsRetire(track);
             settle(waiting, nil, NO);
+            SGLyricsWritersLyricsSettled(track);
         }
     });
 }
@@ -790,7 +793,10 @@ static void finish(SGLyricsWalk *walk) {
         return;
     }
     if (hasAnswer && !walk.settled) recoverLater(walk);
-    else if (!requestWordSync(walk) && !hasAnswer) SGLyricsRetire(trackID);
+    else if (!requestWordSync(walk) && !hasAnswer) {
+        SGLyricsRetire(trackID);
+        SGLyricsWritersLyricsSettled(trackID);
+    }
 }
 
 // Both schedulers share delivery, filtering, ranking and upgrade publication.

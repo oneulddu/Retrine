@@ -31,7 +31,7 @@
   and fallback to lyricsplus.binimum.org when the primary fails;
 - lyricist credits (`LyricsWriterParsing.m`, `LyricsWriters.m`): explicit TTML `<lyricist>` and
   `<meta key="lyricist">`, LRC `[lr:]` tags, lyricist credit rows, Spotify roles that name the
-  lyricist, the `A, B & C` display join, and resolution order Spotify → lyrics sheet → configured AI,
+  lyricist, the `A, B, C` display join, and resolution order Spotify → lyrics sheet → configured AI,
   with composer/generic-writer data excluded and each answer cached by track and source;
 - PetitLyrics' minimal XML/base64 WSY and plain-text fixtures, maximum overlapping word ends and entities,
   type-2 availability requested as plain type 1 (the live type-2 payload is binary MHDROBJT, not LRC),

@@ -828,6 +828,14 @@ static void checkNewSources(void) {
         isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"词: Alice / 词: Bob", @"Hello"]))
         isEqual:(@[@"Alice", @"Bob"])]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Vocals: Singer", @"Lyrics: Alice", @"Hello"]))
+        isEqual:@[@"Alice"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"作词：Alice / 演唱：Singer", @"Hello"]))
+        isEqual:@[@"Alice"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"편곡: Bob", @"작사: Alice", @"Hello"]))
+        isEqual:@[@"Alice"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"작사: Alice / 편곡: Bob", @"Hello"]))
+        isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWritersFromLRC(@"Lyrics by: Alice\n[00:01]Hello") isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWritersFromMetadata(@{@"lyricists": @[], @"lyricist": @"Alice"}) isEqual:@[@"Alice"]]);
     CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Written by: Composer Only",
