@@ -122,8 +122,8 @@ typedef NS_ENUM(NSInteger, SGTTMLPart) {
 @property (nonatomic, strong) NSMutableSet<NSString *> *groups;
 @property (nonatomic, strong) NSMutableArray<SGKaraokeLine *> *lines;
 @property (nonatomic, strong) NSMutableArray<NSString *> *lyricists;
-// Apple's lyrics TTML calls the footer's writers songwriters. Keep it apart from explicit
-// lyricist metadata so lrc.red's explicit list still wins when both are present.
+// Apple's lyrics TTML calls its footer's writers songwriters. That is a mixed role (it can
+// include composers), so keep it apart and never show it as the lyricist-only footer.
 @property (nonatomic, strong) NSMutableArray<NSString *> *songwriters;
 @property (nonatomic, strong) NSMutableArray *keys;   // each line's itunes:key, NSNull where it has none
 // By language, in the order the document lists them, then by the key of the line.
@@ -326,6 +326,12 @@ static NSArray<NSString *> *uniqueLyricists(NSArray<NSString *> *names) {
         return;
     }
     if (_spanDepth == _bgDepth || !self.top.words.count) [self.top.untimed appendString:characters];
+}
+
+- (void)parser:(NSXMLParser *)parser foundCDATA:(NSData *)CDATABlock {
+    if (!_songwriterText && !_lyricistText) return;
+    NSString *characters = [[NSString alloc] initWithData:CDATABlock encoding:NSUTF8StringEncoding];
+    if (characters.length) [self parser:parser foundCharacters:characters];
 }
 
 - (void)parser:(NSXMLParser *)parser didEndElement:(NSString *)element namespaceURI:(NSString *)uri
@@ -769,14 +775,9 @@ NSArray<SGKaraokeLine *> *SGTTMLRead(NSString *xml, NSArray<NSString *> **lyrici
         if (line.voice.length && [reader.groups containsObject:line.voice]) line.groupNumber = 1;
     SGKaraokeAlignVoices(reader.lines);
     addHead(reader);
-    // Apple's lyrics TTML has no explicit lyricist list; its <songwriters> is the footer credit
-    // Apple Music shows (李焯雄 for Susan說, 林夕 for 富士山下). Prefer lrc.red's explicit
-    // <lyricists> list when a provider supplies both, so mixed songwriter lists cannot leak
-    // composers into the lyricist-only footer.
-    if (lyricists) {
-        NSArray<NSString *> *explicit = uniqueLyricists(reader.lyricists);
-        *lyricists = explicit.count ? explicit : uniqueLyricists(reader.songwriters);
-    }
+    // <songwriters> is a mixed role: a writer credited only as composer would be a composer,
+    // not a lyricist. Only explicit lyricist entries (or meta keyed lyricist) can be shown.
+    if (lyricists) *lyricists = uniqueLyricists(reader.lyricists);
     return reader.lines;
 }
 

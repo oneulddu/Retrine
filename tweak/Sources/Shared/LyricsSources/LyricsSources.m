@@ -482,7 +482,8 @@ BOOL SGLyricsLookupSettled(NSString *track) {
     // A leading imported-lyrics read is still part of the lookup even though no walk exists yet.
     if (SGKaraokeReadingOffline(track)) return NO;
     SGLyricsWalk *walk = sg_walks[track];
-    return !walk || walk.settled;
+    return !walk || walk.settled ||
+        (walk.retries >= SGLyricsRecoveryTries && !walk.recoveryInFlight && !walk.retryScheduled && !walk.deferred);
 }
 
 NSArray *SGLyricsWalkSelection(NSString *track) {
@@ -600,7 +601,6 @@ static void publishAnswer(SGLyricsWalk *walk, BOOL settled) {
                 NSArray *pages = walk.publishing && sg_waiting[track] == walk.waiting ? takeWaiters(track) : nil;
                 walk.publishing = NO;
                 walk.settled = YES;
-                SGLyricsWritersLyricsSettled(track);
                 if (!written || !current()) {
                     settle(pages, walk.offline, !current());
                     return;
@@ -981,7 +981,10 @@ static void recoverLater(SGLyricsWalk *walk) {
         if (walk.recoveryInFlight) recoveryChanged(walk);
         return;
     }
-    if (walk.retries >= SGLyricsRecoveryTries) return;
+    if (walk.retries >= SGLyricsRecoveryTries) {
+        SGLyricsWritersLyricsSettled(walk.query.trackID);
+        return;
+    }
     NSArray *keys = SGLyricsBlockers(walk);
     if (!keys.count) { recovered(walk, YES); return; }
     // One provider pair per backoff interval. Failures rotate behind still-untried sources.

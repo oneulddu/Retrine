@@ -3,6 +3,7 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/Lyrics/KaraokeTiming.h"
 #import "Shared/LyricsSources/LyricsWriters.h"
+#import "Shared/LyricsSources/LyricsSources.h"
 #import "AIServicesInternal.h"
 #import "TranslationMemo.h"
 
@@ -1001,9 +1002,11 @@ BOOL SGLyricsAIWritersAllowed(void) {
 
 void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString *artist, NSString *album,
                                    void (^done)(NSArray<NSString *> *, NSString *)) {
-    (void)trackID;
     dispatch_async(dispatch_get_main_queue(), ^{
-        if (!SGLyricsAIWritersAllowed() || ![title isKindOfClass:NSString.class] || !title.length ||
+        // This runs after a main-queue hop, so a queued lyric/import change may have started a
+        // newer lookup. Recheck the complete state right before building or sending the request.
+        if (!SGLyricsAIWritersAllowed() || !SGLyricsLookupSettled(trackID) || SGLyricsWritersFor(trackID).count ||
+            ![title isKindOfClass:NSString.class] || !title.length ||
             ![artist isKindOfClass:NSString.class] || !artist.length) {
             done(nil, nil);
             return;
@@ -1020,7 +1023,13 @@ void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString 
         NSString *prompt = [NSString stringWithFormat:
             @"Who are all the credited lyricists of this song? Answer with a JSON array containing every lyricist name, one name per entry — not only the first or primary writer. Include someone credited as both composer and lyricist, but do not include composers who only wrote the music.\n\n%@", context];
         SGLyricsAI service = (SGLyricsAI)(aiWriterServiceChoice() - 1);
-        SGLyricsAIAskWithFormat(service, system, prompt, 32, SGLyricsReplyList,
+        SGTranslationTransport guarded = ^(NSURLRequest *request, BOOL (^allowed)(void), SGTranslationReply finish) {
+            SGLyricsTranslationSendRequest(request, YES, ^BOOL {
+                return allowed() && aiWriterServiceChoice() - 1 == service &&
+                    SGLyricsLookupSettled(trackID) && !SGLyricsWritersFor(trackID).count;
+            }, nil, finish);
+        };
+        SGLyricsAIAskUsing(service, system, prompt, 32, SGLyricsReplyList, guarded,
             ^(NSArray<NSString *> *answer, NSString *problem) {
                 NSMutableArray<NSString *> *names = [NSMutableArray array];
                 for (NSString *name in SGLyricsWriterNamesExact(answer)) {

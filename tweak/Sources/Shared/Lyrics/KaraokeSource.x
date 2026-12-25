@@ -707,6 +707,7 @@ static void installLines(NSString *track, NSArray<SGKaraokeLine *> *lines, BOOL 
 static void keep(NSString *track, NSArray<SGKaraokeLine *> *lines, BOOL fromStore) {
     installLines(track, lines, fromStore, nil);
     announce(track);
+    SGLyricsWritersLyricsSettled(track);
 }
 
 // Translation copies share their word arrays with the source. Match by those arrays, not
@@ -776,6 +777,7 @@ BOOL SGKaraokeKeepSourceLines(NSString *track, NSArray<SGKaraokeLine *> *lines, 
     if (!sg_sheetAuthorities) sg_sheetAuthorities = [NSMutableDictionary dictionary];
     installLines(track, lines, NO, answer);
     announce(track);
+    SGLyricsWritersLyricsSettled(track);
     return YES;
 }
 

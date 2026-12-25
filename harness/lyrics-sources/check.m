@@ -771,7 +771,7 @@ static void checkNewSources(void) {
         @"</metadata></head><body dur=\"30s\"><div><p begin=\"1s\" end=\"2s\">Hello</p></div></body></tt>";
     NSArray<NSString *> *appleWriters = nil;
     NSArray<SGKaraokeLine *> *appleLines = SGTTMLRead(appleTTML, &appleWriters);
-    CHECK(appleLines.count == 1 && [appleWriters isEqual:@[@"李焯雄"]]);
+    CHECK(appleLines.count == 1 && !appleWriters.count);   // songwriters may include composers
     NSString *prefixedTTML = @"<tt xmlns=\"http://www.w3.org/ns/ttml\"><head><metadata>"
         @"<amll:lyricists xmlns:amll=\"http://amll.example\"><amll:lyricist>Alice</amll:lyricist></amll:lyricists>"
         @"<iTunesMetadata><songwriters><songwriter>Composer Only</songwriter></songwriters></iTunesMetadata>"
@@ -784,7 +784,7 @@ static void checkNewSources(void) {
         @"<iTunesMetadata><songwriters><songwriter>Alice</songwriter></songwriters></iTunesMetadata>"
         @"</metadata></head><body dur=\"30s\"><div><p begin=\"1s\" end=\"2s\">Hello</p></div></body></tt>";
     NSArray<NSString *> *blankWriters = nil;
-    CHECK(SGTTMLRead(blankWriterTTML, &blankWriters).count == 1 && [blankWriters isEqual:@[@"Alice"]]);
+    CHECK(SGTTMLRead(blankWriterTTML, &blankWriters).count == 1 && !blankWriters.count);
     CHECK([SGLyricsWriterNames(@[@"Chris Martin / Brian Eno", @"Chris Martin", @"Brian Eno, Jonny Buckland"])
         isEqual:(@[@"Chris Martin", @"Brian Eno", @"Jonny Buckland"])]);
     CHECK([SGLyricsWriterNamesExact(@[@"AC/DC", @" AC/DC ", @"AC/DC"]) isEqual:@[@"AC/DC"]]);

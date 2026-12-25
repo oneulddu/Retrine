@@ -297,11 +297,18 @@ static NSInteger plainRestPosition(SPTPlayerState *state) {
         sungTo = MAX(sungTo, end);
         _hasSpoken = _hasSpoken || line.pronunciation || line.backing.pronunciation;
         _hasNotes = _hasNotes || line.note.length;
-        if (!SGKaraokeIsBreak(SGKaraokeLineText(line)) ||
-            (line.backing && !SGKaraokeIsBreak(SGKaraokeLineText(line.backing)))) {
+        BOOL bodyLyric = !SGKaraokeIsBreak(SGKaraokeLineText(line));
+        BOOL backingLyric = line.backing && !SGKaraokeIsBreak(SGKaraokeLineText(line.backing));
+        if (bodyLyric || backingLyric) {
             sawWords = YES;
-            lastWordedStart = MAX(lastWordedStart, line.start);
-            if (end > line.start) lastSungEnd = MAX(lastSungEnd, end);
+            if (bodyLyric) {
+                lastWordedStart = MAX(lastWordedStart, line.start);
+                if (line.end > line.start) lastSungEnd = MAX(lastSungEnd, line.end);
+            }
+            if (backingLyric) {
+                lastWordedStart = MAX(lastWordedStart, line.backing.start);
+                if (line.backing.end > line.backing.start) lastSungEnd = MAX(lastSungEnd, line.backing.end);
+            }
         }
     }
     // Line-timed LRC leaves the final line with no end (start + a zero gap). Using the previous
