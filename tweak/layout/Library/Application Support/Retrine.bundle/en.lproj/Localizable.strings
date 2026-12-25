@@ -2605,6 +2605,7 @@
 "settings.lyrics.use_beside_eevee.subtitle" = "Only if EeveeSpotify's lyrics are really off";
 "settings.lyrics.use_beside_eevee.title" = "Use these sources anyway";
 "settings.lyrics.while_open" = "While the lyrics are open";
+"settings.lyrics.written_by" = "Written By: %@";
 
 "settings.lyricslook.adjust" = "Adjust style";
 "settings.lyricslook.adjust.a11y" = "Adjust";

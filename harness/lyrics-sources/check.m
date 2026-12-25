@@ -8,6 +8,9 @@
 #import <UIKit/UIKit.h>
 #import <zlib.h>
 #import "Shared/LyricsSources/LyricsSources.h"
+#import "Shared/LyricsSources/LyricsWriters.h"
+#import "Shared/LyricsTranslation/LyricsTranslation.h"
+#import "Shared/SpotifyMetadata/SGSpotifyMetadata.h"
 #import "Core/SGPrefs.h"
 #import <Security/Security.h>
 #import <objc/runtime.h>
@@ -50,6 +53,23 @@ void SGLyricsPageLines(NSArray<SGKaraokeLine *> *lines, NSArray<NSNumber *> **st
     }
     *starts = at;
     *texts = said;
+}
+static NSString *sg_writerSpotifyPath;
+static id sg_writerSpotifyReply;
+static NSArray<NSString *> *sg_writerAI;
+void SGSpotifyJSON(NSString *path, void (^done)(id json, NSInteger status)) {
+    sg_writerSpotifyPath = path;
+    if (done) done(sg_writerSpotifyReply, 200);
+}
+SGLyricsQuery *SGLyricsQueryFor(NSString *trackID) {
+    SGLyricsQuery *query = [SGLyricsQuery new];
+    query.trackID = trackID; query.title = @"Song"; query.artist = @"Artist";
+    return query;
+}
+NSArray<NSNumber *> *SGLyricsAIAvailable(void) { return sg_writerAI ? @[@0] : @[]; }
+void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString *artist, NSString *album,
+                                   void (^done)(NSArray<NSString *> *writers, NSString *error)) {
+    if (done) done(sg_writerAI, nil);
 }
 static NSError *sg_replyFailure;
 void SGLyricsNoteReply(NSURLResponse *response, NSError *error) { if (error) sg_replyFailure = error; }
@@ -728,6 +748,118 @@ static void checkNewSources(void) {
     NSString *huge = [@"x" stringByPaddingToLength:262145 withString:@"x" startingAtIndex:0];
     CHECK(!SGBugsResult(@{@"lyrics": huge}, NO) && !SGGenieResult(huge));
     CHECK(!SGLyricsPlusResult(@{@"type": @"Line", @"lyrics": @[@{@"time": @0, @"duration": @1, @"text": huge}]}));
+
+    // The lyricists of the song travel beside the lines: explicit TTML lyricist metadata and meta
+    // pairs, LRC [lr:] tags, lyricist credit rows, and Spotify roles that name the lyricist. The
+    // composer, generic songwriters and generic Writers roles are left out.
+    NSString *writerTTML = @"<tt xmlns=\"http://www.w3.org/ns/ttml\" xml:lang=\"en\"><head><metadata>"
+        @"<iTunesMetadata xmlns=\"http://music.apple.com/lyric-ttml-internal\"><songwriters>"
+        @"<songwriter>Composer Only</songwriter></songwriters></iTunesMetadata>"
+        @"<sourceMetadata xmlns=\"http://lrc.red/lyric-ttml-internal\"><lyricists>"
+        @"<lyricist>Chris Martin</lyricist><lyricist>Brian Eno</lyricist></lyricists></sourceMetadata>"
+        @"<amll:meta xmlns:amll=\"http://amll.example\" key=\"lyricist\" value=\"Jonny Buckland\"/>"
+        @"</metadata></head><body dur=\"30s\"><div><p begin=\"1s\" end=\"2s\">Hello</p></div></body></tt>";
+    NSArray<NSString *> *ttmlWriters = nil;
+    NSArray<SGKaraokeLine *> *ttmlLines = SGTTMLRead(writerTTML, &ttmlWriters);
+    CHECK(ttmlLines.count == 1 && [ttmlWriters isEqual:(@[@"Chris Martin", @"Brian Eno", @"Jonny Buckland"])]);
+    NSString *appleTTML = @"<tt xmlns=\"http://www.w3.org/ns/ttml\" xml:lang=\"zh-Hans\"><head><metadata>"
+        @"<iTunesMetadata xmlns=\"http://music.apple.com/lyric-ttml-internal\"><songwriters>"
+        @"<songwriter>李焯雄</songwriter></songwriters></iTunesMetadata>"
+        @"</metadata></head><body dur=\"30s\"><div><p begin=\"1s\" end=\"2s\">Hello</p></div></body></tt>";
+    NSArray<NSString *> *appleWriters = nil;
+    NSArray<SGKaraokeLine *> *appleLines = SGTTMLRead(appleTTML, &appleWriters);
+    CHECK(appleLines.count == 1 && [appleWriters isEqual:@[@"李焯雄"]]);
+    CHECK([SGLyricsWriterNames(@[@"Chris Martin / Brian Eno", @"Chris Martin", @"Brian Eno, Jonny Buckland"])
+        isEqual:(@[@"Chris Martin", @"Brian Eno", @"Jonny Buckland"])]);
+    CHECK([SGLyricsWriterNamesExact(@[@"AC/DC", @" AC/DC ", @"AC/DC"]) isEqual:@[@"AC/DC"]]);
+    CHECK([SGLyricsWritersJoined(@[@"Mara Quill"], @"en") isEqual:@"Mara Quill"]);
+    CHECK([SGLyricsWritersJoined(@[@"Mara Quill", @"Jonah Pike"], @"en")
+        isEqual:@"Mara Quill, Jonah Pike"]);
+    CHECK([SGLyricsWritersJoined(@[@"Mara Quill", @"Jonah Pike", @"Ada Stone"], @"en")
+        isEqual:@"Mara Quill, Jonah Pike, Ada Stone"]);
+    CHECK([SGLyricsWritersJoined(@[@"陶喆", @"娃娃"], @"zh-Hans") isEqual:@"陶喆、娃娃"]);
+    CHECK([SGLyricsWritersJoined(@[@"陶喆", @"娃娃"], @"en") isEqual:@"陶喆, 娃娃"]);
+    CHECK(!SGLyricsWritersJoined(@[], @"en"));
+    NSString *writerLRC = @"[au:Composer Only]\n[lr:Jonny Buckland]\n[00:01.00]Hello\n";
+    CHECK([SGLyricsWritersFromLRC(writerLRC) isEqual:@[@"Jonny Buckland"]]);
+    CHECK([SGLyricsWritersFromLRC(@"[ti:Song][ar:Artist][au:Composer Only][lr:Jonny Buckland]\n[00:01.00]Hello\n")
+        isEqual:@[@"Jonny Buckland"]]);
+    CHECK([SGLyricsLRCResult(writerLRC).lyricists isEqual:@[@"Jonny Buckland"]]);
+    NSArray<SGKaraokeLine *> *creditRows = SGKaraokeStaticLines(@[@"作曲 : Composer Only",
+        @"作词 : Chris Martin / Brian Eno", @"Hello"]);
+    CHECK([SGLyricsWritersFromLines(creditRows) isEqual:(@[@"Chris Martin", @"Brian Eno"])]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"作词: Chris Martin 作曲: Brian Eno", @"Hello"]))
+        isEqual:@[@"Chris Martin"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"作曲: Brian Eno 作词: Chris Martin", @"Hello"]))
+        isEqual:@[@"Chris Martin"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"词曲: Chris Martin", @"Hello"]))
+        isEqual:@[@"Chris Martin"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Words & Music by: Chris Martin", @"Hello"]))
+        isEqual:@[@"Chris Martin"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Music and Lyrics by: Chris Martin", @"Hello"]))
+        isEqual:@[@"Chris Martin"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"作词人：Chris Martin", @"Hello"]))
+        isEqual:@[@"Chris Martin"]]);
+    CHECK([SGLyricsWritersFromLines(SGKaraokeStaticLines(@[@"Written by: Composer Only",
+        @"Lyrics by: Brian Eno", @"Hello"])) isEqual:@[@"Brian Eno"]]);
+    NSDictionary *spotifyCredits = @{@"roleCredits": @[
+        @{@"roleTitle": @"Performers", @"artists": @[@{@"name": @"Singer"}]},
+        @{@"roleTitle": @"Writers", @"artists": @[@{@"name": @"Chris Martin"}]},
+        @{@"roleTitle": @"Producers", @"artists": @[@{@"name": @"Producer"}]},
+        @{@"roleTitle": @"Composers", @"artists": @[@{@"name": @"Composer Only"}]},
+        @{@"roleTitle": @"Lyricists", @"artists": @[@{@"name": @"Brian Eno"}, @{@"name": @"Jonny Buckland"}]},
+        @{@"roleTitle": @"Composer & Lyricist", @"artists": @[@{@"name": @"Paul Anka"}]}]};
+    CHECK([SGLyricsWritersFromSpotifyCredits(spotifyCredits)
+        isEqual:(@[@"Brian Eno", @"Jonny Buckland", @"Paul Anka"])]);
+    CHECK([SGLyricsWritersFromSpotifyCredits(@{@"roleCredits": @[
+        @{@"roleTitle": @"作曲者 · 作词者", @"artists": @[@{@"name": @"陶喆"}]},
+        @{@"roleTitle": @"作词者", @"artists": @[@{@"name": @"娃娃"}]}]})
+        isEqual:(@[@"陶喆", @"娃娃"])]);
+    CHECK([SGLyricsWritersFromSpotifyCredits(@{@"roleCredits": @[
+        @{@"roleTitle": @"Writers", @"artists": @[
+            @{@"name": @"陶喆", @"subroles": @[@"composer", @"arranger"]},
+            @{@"name": @"李焯雄", @"subroles": @[@"lyricist"]}]}]})
+        isEqual:@[@"李焯雄"]]);
+    CHECK([SGLyricsWritersFromSpotifyCredits(@{@"roleCredits": @[
+        @{@"roleTitle": @"Writers", @"artists": @[
+            @{@"name": @"陶喆", @"subroles": @[@"composer", @"lyricist"]},
+            @{@"name": @"娃娃", @"subroles": @[@"lyricist"]}]}]})
+        isEqual:(@[@"陶喆", @"娃娃"])]);
+    CHECK(!SGLyricsWritersFromSpotifyCredits(@{@"roleCredits": @[@{@"roleTitle": @"Performers", @"artists": @[@{@"name": @"Singer"}]}]}).count);
+    CHECK(!SGLyricsWritersFromSpotifyCredits(@{@"roleCredits": @[@{@"artists": @[@{@"name": @"No Role"}]}]}).count);
+    SGLyricsResult *plusWriters = SGLyricsPlusResult(@{@"type": @"Line", @"metadata": @{@"lyricists": @[@"A", @"B"]},
+        @"lyrics": @[@{@"time": @0, @"duration": @1, @"text": @"x"}]});
+    CHECK([plusWriters.lyricists isEqual:(@[@"A", @"B"])]);
+
+    // Resolution order: Spotify's own credits outrank a name the lyrics sheet carried, and AI is only
+    // asked when neither source named anyone. Every answer is kept for the track and its source.
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:@"spotifyglass.lyrics.lyricists.v3"];
+    NSString *spotifyTrack = @"0000000000000000000001";
+    sg_writerSpotifyReply = @{@"roleCredits": @[@{@"roleTitle": @"Lyricists",
+        @"artists": @[@{@"name": @"Spotify Writer"}]}]};
+    sg_writerAI = nil;
+    SGLyricsNoteWriters(spotifyTrack, @[@"Sheet Writer"]);
+    CHECK([SGLyricsWritersFor(spotifyTrack) isEqual:@[@"Sheet Writer"]]);
+    SGLyricsRequestWriters(spotifyTrack);
+    CHECK([SGLyricsWritersFor(spotifyTrack) isEqual:@[@"Spotify Writer"]]);
+    CHECK([sg_writerSpotifyPath containsString:@"track-credits-view/v0/experimental/"]);
+    NSString *fallbackTrack = @"0000000000000000000002";
+    sg_writerSpotifyReply = @{@"roleCredits": @[]};
+    sg_writerAI = @[@"Unused AI Writer"];
+    SGLyricsNoteWriters(fallbackTrack, @[@"Sheet Writer"]);
+    SGLyricsRequestWriters(fallbackTrack);
+    CHECK([SGLyricsWritersFor(fallbackTrack) isEqual:@[@"Sheet Writer"]]);
+    CHECK([sg_writerSpotifyPath containsString:@"track-credits-view/v0/track/"]);
+    NSString *aiTrack = @"0000000000000000000003";
+    sg_writerAI = @[@"AI Writer", @"AI Writer", @"Second Writer"];
+    SGLyricsRequestWriters(aiTrack);
+    CHECK([SGLyricsWritersFor(aiTrack) isEqual:(@[@"AI Writer", @"Second Writer"])]);
+    NSDictionary *savedWriters = [NSUserDefaults.standardUserDefaults dictionaryForKey:@"spotifyglass.lyrics.lyricists.v3"];
+    CHECK([savedWriters[spotifyTrack][@"source"] isEqual:@"spotify"] &&
+          [savedWriters[fallbackTrack][@"source"] isEqual:@"lyrics"] &&
+          [savedWriters[aiTrack][@"source"] isEqual:@"ai"]);
+    sg_writerAI = nil;
+    sg_writerSpotifyReply = nil;
 
     SGLyricsQuery *query = [SGLyricsQuery new];
     query.title = @"Made up"; query.artist = @"Singer feat. Guest"; query.seconds = 200;

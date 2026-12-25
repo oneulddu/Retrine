@@ -226,6 +226,11 @@ void SGLyricsAIPronounce(SGLyricsAI service, NSString *trackID, NSArray<SGKaraok
                         void (^done)(NSArray<NSString *> *spoken, NSString *error));
 void SGLyricsAINotes(SGLyricsAI service, NSString *trackID, NSArray<SGKaraokeLine *> *lines, NSString *languageTag,
                     void (^done)(NSArray<NSString *> *notes, NSString *error));
+// A song-level question rather than a per-line job: ask the first configured AI service for the
+// lyricists of a track the Spotify credits and the lyrics sheet did not name. Composers are left
+// out. Main queue; the completion is on main, nil when no service is configured or the answer is empty.
+void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString *artist, NSString *album,
+                                   void (^done)(NSArray<NSString *> *writers, NSString *error));
 #define SGKeyLyricsCulturalNotes @"spotifyglass.lyrics.culturalNotes"
 SGModRow *SGLyricsCulturalNotesRow(void);
 

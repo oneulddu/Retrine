@@ -2,6 +2,7 @@
 // already milliseconds. Keep a source credit and the backing part instead of flattening the voices.
 #import "Core/SGCore.h"
 #import "LyricsSources.h"
+#import "LyricsWriters.h"
 #import "LyricsHosts.h"
 #import "Shared/Haptics/Haptics.h"
 
@@ -96,7 +97,10 @@ SGLyricsResult *SGLyricsPlusResult(id root) {
     id metadata = SGLyricsField(root, @"metadata");
     SGLyricsApplyAgents(lines, SGLyricsField(metadata, @"agents"));
     NSString *source = SGLyricsString(SGLyricsField(metadata, @"source"), 128);
-    return SGLyricsResultWithLines(lines, source.length ? [@"LyricsPlus · " stringByAppendingString:source] : @"LyricsPlus");
+    SGLyricsResult *result = SGLyricsResultWithLines(lines, source.length ? [@"LyricsPlus · " stringByAppendingString:source] : @"LyricsPlus");
+    id lyricists = SGLyricsField(metadata, @"lyricists") ?: SGLyricsField(metadata, @"lyricist");
+    if (lyricists) result.lyricists = SGLyricsWriterNames(lyricists);
+    return result;
 }
 
 // Mirror selection, starts and completions are confined to main, as is the preference.

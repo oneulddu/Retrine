@@ -2147,6 +2147,7 @@
 "settings.lyrics.colors.title" = "Кольори тексту";
 "settings.lyrics.colors.white" = "Усе біле";
 "settings.lyrics.credit.from" = "Тексти з %@";
+"settings.lyrics.written_by" = "Автори %@";
 "settings.lyrics.delay.format" = "%ld мс";
 "settings.lyrics.delay.title" = "Загальна затримка";
 "settings.lyrics.display.header" = "Відображення";

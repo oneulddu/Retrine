@@ -250,6 +250,8 @@ NSString *SGLyricsCreditFor(NSString *trackID) { return @"the harness"; }
 BOOL SGLyricsCreditRequired(NSString *credit) { return NO; }
 NSArray *SGLyricsCreditLinks(NSString *text) { return nil; }
 void SGLyricsOpenCreditLinks(NSArray *links, UIView *from) {}
+void SGSpotifyJSON(NSString *path, void (^done)(id json, NSInteger status)) { if (done) done(nil, 0); }
+SGLyricsQuery *SGLyricsQueryFor(NSString *trackID) { return nil; }
 
 #pragma mark - Shared/Lyrics/KaraokeSource.x
 
@@ -397,6 +399,7 @@ UIImage *SGLocalFileFallbackCover(SPTPlayerTrack *track, BOOL *isMetadata) {
 // The lyrics source chain and its settings page (LyricsSources.m): no provider is asked here, the
 // harness feeds SGRKaraokeView its lines itself.
 #import "Shared/LyricsSources/LyricsSources.h"
+#import "Shared/SpotifyMetadata/SGSpotifyMetadata.h"
 NSNotificationName const SGLyricsSourceChosenNotification = @"spotifyglass.lyricsSourceChosen";
 NSNotificationName const SGLyricsDidReloadNotification = @"harness.lyricsDidReload";
 NSNotificationName const SGLyricsOffsetsDidChangeNotification = @"harness.lyricsOffsetsDidChange";

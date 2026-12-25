@@ -271,6 +271,7 @@
 "settings.liveactivity.sleep.in_minutes" = "%ld분 후 Spotify가 일시 정지됩니다.";
 "settings.liveactivity.sleep.off" = "수면 타이머가 꺼져 있습니다.";
 "settings.lyrics.credit.from" = "가사 제공: %@";
+"settings.lyrics.written_by" = "작사·작곡 %@";
 "settings.lyrics.meaning.by_community" = "Genius 커뮤니티";
 "settings.lyrics.meaning.by_editors" = "Genius 편집자";
 "settings.lyricstools.menu.gemini" = "Gemini로 번역";

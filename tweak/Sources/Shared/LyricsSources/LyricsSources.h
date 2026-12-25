@@ -151,6 +151,9 @@ void SGLrcLibGetIDIn(SGLyricsRequestContext *context, NSNumber *recordID, void (
 // show wherever its lines do, Show source or not.
 @property (nonatomic, copy) NSArray<SGLyricsLink *> *creditLinks;
 @property (nonatomic) BOOL creditRequired;
+// The people the sheet credits as lyricists (TTML lyricist metadata, LRC [lr:] tags, opening
+// lyricist rows in QRC or NetEase), shown after the last line. Not its own source.
+@property (nonatomic, copy) NSArray<NSString *> *lyricists;
 // The source of the text Spotify's own page shows, when it is not the one the lines came from.
 @property (nonatomic, copy) NSString *pageProvider;
 @property (nonatomic) BOOL synced;                // the lines have starts of their own
@@ -383,6 +386,9 @@ BOOL SGLyricsReplyFailed(NSURLResponse *response, NSError *error);
 // line's translation and pronunciation added where the head has them; nil when the document holds no
 // line the page could show.
 NSArray<SGKaraokeLine *> *SGTTMLLines(NSString *xml);
+// The same read also gives the role-specific lyricists (<lyricist> entries or
+// <meta key="lyricist" value="…">), normalized, without parsing the document twice.
+NSArray<SGKaraokeLine *> *SGTTMLRead(NSString *xml, NSArray<NSString *> **lyricists);
 void SGLyricsApplyAgents(NSArray<SGKaraokeLine *> *lines, id agents);
 // Provider timing metadata is kept verbatim; page lines retain the parser's order.
 SGLyricsResult *SGTTMLResult(NSString *xml, BOOL wordTimed);

@@ -3,6 +3,9 @@
 #define SG_CLOVER 1
 #import <UIKit/UIKit.h>
 #import "Shared/LyricsSources/LyricsSources.h"
+#import "Shared/LyricsSources/LyricsWriters.h"
+#import "Shared/LyricsTranslation/LyricsTranslation.h"
+#import "Shared/SpotifyMetadata/SGSpotifyMetadata.h"
 #import "Settings/SGSourcesPage.h"
 #import "Settings/SGModPage.h"
 #import <objc/runtime.h>
@@ -18,6 +21,15 @@
 static NSMutableArray<NSString *> *selectionLogs;
 void SGLogRemember(NSString *line) { [selectionLogs addObject:line]; }
 #define CHECK(cond) do { if (!(cond)) { fprintf(stderr, "FAILED line %d: %s\n", __LINE__, #cond); exit(1); } } while (0)
+
+// LyricsWriters.m's network and AI fallbacks are not exercised by the keeper checks.
+void SGSpotifyJSON(NSString *path, void (^done)(id json, NSInteger status)) { if (done) done(nil, 0); }
+SGLyricsQuery *SGLyricsQueryFor(NSString *trackID) { return nil; }
+NSArray<NSNumber *> *SGLyricsAIAvailable(void) { return @[]; }
+void SGLyricsAIIdentifySongwriters(NSString *trackID, NSString *title, NSString *artist, NSString *album,
+                                   void (^done)(NSArray<NSString *> *writers, NSString *error)) {
+    if (done) done(nil, nil);
+}
 
 static void (^sg_pinnedReply)(SGLyricsResult *);
 static SGLyricsRequestContext *sg_pinnedContext;

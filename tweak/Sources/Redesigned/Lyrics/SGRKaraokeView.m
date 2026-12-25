@@ -59,6 +59,7 @@ static char kExtrasGlassKey;
     _sightArrangement = NSUIntegerMax;
     SGAddPlayerStateObserver(self);
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sheetChanged:) name:SGKaraokeLinesKeptNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(writersDidChange:) name:SGLyricsWritersDidChangeNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(correctionsChanged:) name:SGRLineCorrectionsDidChangeNotification object:nil];
     _correctedRuns = [NSMapTable weakToStrongObjectsMapTable];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(awakeSettingChanged) name:SGRKeyLyricsKeepAwake object:nil];
@@ -76,7 +77,6 @@ static char kExtrasGlassKey;
     _scroll.delegate = self;
     [self addSubview:_scroll];
     _credit = [[SGRCreditLabel alloc] initWithFrame:CGRectZero];
-    [self refreshCreditStyle];
     _credit.adjustsFontForContentSizeCategory = YES;
     _credit.hidden = YES;
     _credit.numberOfLines = 2;
@@ -90,6 +90,16 @@ static char kExtrasGlassKey;
         SGLyricsOpenCreditLinks(page->_creditLinks, page->_credit);
         return YES;
     };
+    _writers = [[SGRCreditLabel alloc] initWithFrame:CGRectZero];
+    _writers.adjustsFontForContentSizeCategory = YES;
+    _writers.hidden = YES;
+    _writers.numberOfLines = 0;
+    _writers.userInteractionEnabled = NO;
+    // Until the last line ends the credit stays brighter than the waiting (30%) lyric words:
+    // secondary white at 55% is about 36% white, while the focused credit is 85%.
+    _writers.alpha = 0.55;
+    [self refreshCreditStyle];
+    [_scroll addSubview:_writers];
     for (NSNotificationName name in @[UIContentSizeCategoryDidChangeNotification, UIAccessibilityDarkerSystemColorsStatusDidChangeNotification])
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(creditStyleChanged) name:name object:nil];
     _sing = [SGRSingButton new];
@@ -202,6 +212,13 @@ static char kExtrasGlassKey;
     _credit.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleCaption1]
         scaledFontForFont:[UIFont systemFontOfSize:kCreditSize weight:UIFontWeightSemibold] maximumPointSize:17];
     _credit.textColor = SGRSecondary();
+    // Apple Music's writer credit reads as a smaller lyric line, not as a tiny caption:
+    // in the reference capture its glyphs are about two thirds of the lyric size.
+    CGFloat writerSize = MAX(kCreditSize, round(_fontSize * 2 / 3));
+    CGFloat writerMax = MAX(17, round(writerSize * 1.35));
+    _writers.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleCaption1]
+        scaledFontForFont:[UIFont systemFontOfSize:writerSize weight:UIFontWeightSemibold] maximumPointSize:writerMax];
+    _writers.textColor = SGRSecondary();
 }
 
 - (void)creditStyleChanged {
@@ -658,7 +675,9 @@ static char kTranslationCoverContext;
     _lines = nil;
     _reconciled = nil;
     _builtWidth = 0;
+    _writersTrack = nil;
     [self creditTo:nil];
+    [self setWriterNames:nil];
     [self dropMeasuredLines];
     [self offerExtras];
 }
@@ -700,7 +719,8 @@ static char kTranslationCoverContext;
 
 - (void)placeStudy {
     if (!_study && !_plain && _sungCount && _focus >= 0 && !_detached && SGFlag(SGRKeyLyricsStudy, NO)) {
-        SGKaraokeLine *line = [self shownLine:_focus];
+        SGKaraokeLine *line = _focus >= 0 && _focus < (NSInteger)_tops.count ? [self shownLine:_focus] : nil;
+        if (!line) return;
         _study = [[SGRWordStudy alloc] initWithLine:line index:_focus style:_style width:_builtWidth - 2 * _margin
                                                size:_fontSize preview:_sample != nil];
         if (!_study) return;
@@ -754,6 +774,7 @@ static char kTranslationCoverContext;
         [elements addObject:_shown[key]];
         if (_study && key.integerValue == _study.index) [elements addObject:_study];
     }
+    if (!_writers.hidden) [elements addObject:_writers];
     if (cornerControlShown(_extrasBox)) [elements addObject:_extrasBox];
     if (cornerControlShown(_rotateBox)) [elements addObject:_rotateBox];
     if (_status.showsNote && _statusBox.alpha > 0) [elements addObject:_status];
@@ -785,6 +806,7 @@ static char kTranslationCoverContext;
     if (showing) [self queueAutomaticTranslation];
     if (showing && !_browsing) _scroll.contentOffset = CGPointZero;
     _credit.hidden = !showing || !_credit.text.length;
+    _writers.hidden = !showing || !_writersText.length;
     [self syncSiblings];
 }
 

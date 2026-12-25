@@ -192,7 +192,7 @@ Vydání neobsahují ani `.deb`. Samotnému tweaku vloženému ručně by totiž
 | Remove every app extension (PlugIns/) | Vypnuto | Odebere z IPA všechna rozšíření aplikace. Viz [Podepsání a ID balíčku](#podepsání-a-id-balíčku). |
 | Include app-local WireGuard / proxy | Zapnuto | Požadavky na směrování a omezení popisuje [WireGuard a proxy](#wireguard-a-proxy). |
 | Include Pixie native downloads | Zapnuto | U verze Spotify bez připraveného profilu se místa pro úpravu v IPA vyhledají automaticky. Když se některé nepodaří ověřit, sestavení selže. |
-| Bundle ID | `app.retrine.player` | Musí být stejné jako App ID, kterým podepisuješ; ID rozšíření se řídí podle něj. Když chceš zachovat ID Spotify, napiš `com.spotify.client`. |
+| Bundle ID | `com.spotify.client` | Musí být stejné jako App ID, kterým podepisuješ; ID rozšíření se řídí podle něj. Výchozí hodnota zachová ID Spotify; pro instalaci vedle oficiálního Spotify napiš `app.retrine.player`. |
 | macOS runner | `macos-latest` | `macos-latest` (Apple Silicon) i `macos-26-intel` (Intel) používají Xcode 26.6. Když se runner nepřidělí do 30 sekund, sestavení zkusí stejný commit na tom druhém. Po pěti přepnutích už počká na poslední z nich. |
 
 Stažený soubor se před sestavením zkontroluje, takže přihlašovací stránka v HTML nebo neúplné stažení skončí chybou hned.
@@ -223,7 +223,7 @@ make release NO_PLUGINS=1    # odebere všechna rozšíření aplikace
 make install                 # sestaví, podepíše tvým certifikátem a nainstaluje do zařízení
 ```
 
-Na Macu si IPA z `make release` nechá ID Spotify `com.spotify.client`, pokud nenastavíš jiné: `BUNDLE_ID=<tvoje App ID> make release` (výchozí hodnota v GitHub Actions je `BUNDLE_ID=app.retrine.player`).
+Na Macu si IPA z `make release` nechá ID Spotify `com.spotify.client`, pokud nenastavíš jiné: `BUNDLE_ID=<tvoje App ID> make release` (výchozí hodnota v GitHub Actions je také `BUNDLE_ID=com.spotify.client`).
 
 `make install` čte `SIGN_P12`, `SIGN_PROFILE` a `SIGN_P12_PASSWORD` ze souboru `.signing.env`; zkopíruj `.signing.env.example` a vyplň ho. První sestavení asi minutu čte z IPA příznaky Spotify. Znovu je vytvoříš přes `make flags`.
 
@@ -252,8 +252,8 @@ Když v Safari zůstane adresa `spotify.link` nebo `spotify.app.link`, klepni na
 
 | ID balíčku | Co se stane při instalaci |
 |---|---|
-| `app.retrine.player` · výchozí v GitHub Actions | Nainstaluje se vedle Spotify. Přihlášení, nastavení a stažené skladby z instalace se starým výchozím ID zůstanou v původní aplikaci. |
-| `com.spotify.client` · výchozí pro `make release` na Macu | Nahradí Spotify, pokud je výsledné ID při podpisu `com.spotify.client`. S tímto ID podepisuj i aktualizace Retrine, které máš nainstalované se starým výchozím ID. |
+| `com.spotify.client` · výchozí v GitHub Actions i pro `make release` na Macu | Nahradí Spotify, pokud je výsledné ID při podpisu `com.spotify.client`. S tímto ID podepisuj i aktualizace Retrine, které máš nainstalované se starým výchozím ID. |
+| `app.retrine.player` · volitelné | Nainstaluje se vedle Spotify. Přihlášení, nastavení a stažené skladby z instalace se starým výchozím ID zůstanou v původní aplikaci. |
 
 Na Macu `make install` aplikaci znovu podepíše přesným App ID z tvého provisioning profilu. S profilem typu wildcard zůstane ID balíčku z IPA.
 

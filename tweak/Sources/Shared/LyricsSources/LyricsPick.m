@@ -11,6 +11,7 @@
 #import "LyricsSources.h"
 #import "LyricsSourceState.h"
 #import "LyricsCache.h"
+#import "LyricsWriters.h"
 #import "LyricsWords.h"
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/Lyrics/LyricsStore.h"
@@ -187,6 +188,7 @@ void SGLyricsChooseSource(NSString *trackID, NSString *key) {
     SGLog(@"lyrics: %@ picked for %@, %lu lines", key, trackID, (unsigned long)lyrics.karaokeLines.count);
     SGLyricsKeepChosen(trackID, lyrics);
     SGLyricsStoreDropMiss(trackID);
+    if (lyrics.lyricists.count) SGLyricsNoteWriters(trackID, lyrics.lyricists);
     show(trackID, lyrics.provider, lyrics.karaokeLines);
 }
 

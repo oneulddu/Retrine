@@ -33,7 +33,7 @@ Retrine officially supports decrypted IPAs of Spotify **9.1.90, 9.2.0, 9.2.2, 9.
 
 ### Installation, Bundle ID & Safari Extension
 
-GitHub Actions builds default to `app.retrine.player`, which installs alongside official Spotify. Mac builds default to `com.spotify.client`, which replaces official Spotify if signed with that ID. Because iOS treats different bundle IDs as separate apps, login state, settings, and downloads do not transfer automatically between them.
+GitHub Actions builds and Mac builds default to `com.spotify.client`, which replaces official Spotify if signed with that ID. Using `app.retrine.player` instead installs Retrine alongside official Spotify. Because iOS treats different bundle IDs as separate apps, login state, settings, and downloads do not transfer automatically between them.
 
 - Always match the IPA’s Bundle ID to your signing certificate’s App ID. In Feather, enter the App ID under **Identifier** and keep **PPQ protection** off.
 - Free Apple ID signatures expire every 7 days and have tight App ID limits, so most free-account users must enable extension removal when building. Removing extensions also removes Live Activity, the Safari extension, and Spotify’s widgets, Siri, and notification extensions.

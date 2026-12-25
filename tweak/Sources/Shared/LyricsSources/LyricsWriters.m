@@ -1,0 +1,171 @@
+#import "LyricsWriters.h"
+#import "LyricsSources.h"
+#import "Core/SGCore.h"
+#import "Shared/LyricsTranslation/LyricsTranslation.h"
+#import "Shared/SpotifyMetadata/SGSpotifyMetadata.h"
+
+NSNotificationName const SGLyricsWritersDidChangeNotification = @"spotifyglass.lyrics.writersDidChange";
+
+// The key is versioned with the role semantics: older caches could hold generic "Writers"
+// (composers included), only the first recognized lyricist, or an AI guess from before Apple's
+// lyrics TTML songwriters were read as the lyricist footer.
+static NSString *const kSGWritersDefaultsKey = @"spotifyglass.lyrics.lyricists.v3";
+static const NSUInteger kSGMaxSavedWriters = 512;
+
+#pragma mark - the resolved names
+
+static NSInteger sgSourceRank(NSString *source) {
+    if ([source isEqualToString:@"spotify"]) return 3;
+    if ([source isEqualToString:@"lyrics"]) return 2;
+    if ([source isEqualToString:@"ai"]) return 1;
+    return 0;
+}
+
+@interface SGLyricsWriterEntry : NSObject
+@property (nonatomic, copy) NSArray<NSString *> *names;
+@property (nonatomic, copy) NSString *source;
+@property (nonatomic) BOOL requested, spotifyDone, aiDone;
+@end
+
+@implementation SGLyricsWriterEntry
+@end
+
+static NSMutableDictionary<NSString *, SGLyricsWriterEntry *> *sgWriterEntries;
+static NSMutableDictionary<NSString *, NSDictionary<NSString *, id> *> *sgSavedWriters;
+static BOOL sgSavedWritersLoaded;
+
+static void sgLoadSavedWriters(void) {
+    if (sgSavedWritersLoaded) return;
+    sgSavedWritersLoaded = YES;
+    sgSavedWriters = [NSMutableDictionary dictionary];
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    [defaults removeObjectForKey:@"spotifyglass.lyrics.writers"];
+    [defaults removeObjectForKey:@"spotifyglass.lyrics.lyricists"];
+    [defaults removeObjectForKey:@"spotifyglass.lyrics.lyricists.v2"];
+    NSDictionary *saved = [defaults dictionaryForKey:kSGWritersDefaultsKey];
+    if (![saved isKindOfClass:NSDictionary.class]) return;
+    for (id track in saved) {
+        if (sgSavedWriters.count >= kSGMaxSavedWriters) break;
+        NSDictionary *item = [saved[track] isKindOfClass:NSDictionary.class] ? saved[track] : nil;
+        if (![track isKindOfClass:NSString.class] || ![(NSString *)track length] || [(NSString *)track length] > 128 || !item) continue;
+        NSArray<NSString *> *names = SGLyricsWriterNamesExact(item[@"names"]);
+        NSString *source = [item[@"source"] isKindOfClass:NSString.class] ? item[@"source"] : nil;
+        if (!names.count || !sgSourceRank(source)) continue;
+        sgSavedWriters[track] = @{@"names": names, @"source": source};
+    }
+}
+
+static void sgSaveWriters(void) {
+    [NSUserDefaults.standardUserDefaults setObject:[sgSavedWriters copy] forKey:kSGWritersDefaultsKey];
+}
+
+static SGLyricsWriterEntry *sgWriterEntry(NSString *track) {
+    if (!sgWriterEntries) sgWriterEntries = [NSMutableDictionary dictionary];
+    SGLyricsWriterEntry *entry = sgWriterEntries[track];
+    if (entry) return entry;
+    sgLoadSavedWriters();
+    entry = [SGLyricsWriterEntry new];
+    NSDictionary *saved = sgSavedWriters[track];
+    entry.names = SGLyricsWriterNamesExact(saved[@"names"]);
+    entry.source = saved[@"source"];
+    sgWriterEntries[track] = entry;
+    return entry;
+}
+
+static void sgPublishWriters(NSString *track, SGLyricsWriterEntry *entry) {
+    if (!sgSavedWriters) sgLoadSavedWriters();
+    if (entry.names.count && sgSourceRank(entry.source)) {
+        while (sgSavedWriters.count >= kSGMaxSavedWriters && !sgSavedWriters[track]) {
+            NSString *oldest = sgSavedWriters.allKeys.firstObject;
+            if (!oldest) break;
+            [sgSavedWriters removeObjectForKey:oldest];
+        }
+        sgSavedWriters[track] = @{@"names": entry.names, @"source": entry.source};
+        sgSaveWriters();
+    }
+    [NSNotificationCenter.defaultCenter postNotificationName:SGLyricsWritersDidChangeNotification object:track];
+}
+
+static BOOL sgApplyWriters(NSString *track, NSArray<NSString *> *names, NSString *source) {
+    names = SGLyricsWriterNamesExact(names);
+    if (!track.length || !names.count || !sgSourceRank(source)) return NO;
+    SGLyricsWriterEntry *entry = sgWriterEntry(track);
+    NSInteger oldRank = sgSourceRank(entry.source), newRank = sgSourceRank(source);
+    if (oldRank > newRank) return NO;
+    if (oldRank == newRank && (entry.names == names || [entry.names isEqual:names])) return NO;
+    entry.names = names;
+    entry.source = source;
+    sgPublishWriters(track, entry);
+    return YES;
+}
+
+NSArray<NSString *> *SGLyricsWritersFor(NSString *trackID) {
+    if (!trackID.length) return nil;
+    NSArray<NSString *> *names = sgWriterEntry(trackID).names;
+    return names.count ? names : nil;
+}
+
+void SGLyricsNoteWriters(NSString *trackID, NSArray<NSString *> *names) {
+    if (!trackID.length || !names.count) return;
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ SGLyricsNoteWriters(trackID, names); });
+        return;
+    }
+    sgApplyWriters(trackID, names, @"lyrics");
+}
+
+static void sgAfterSpotify(NSString *track) {
+    SGLyricsWriterEntry *entry = sgWriterEntry(track);
+    entry.spotifyDone = YES;
+    if (entry.names.count || entry.aiDone) return;
+    if (!SGLyricsAIAvailable().count) return;
+    SGLyricsQuery *query = SGLyricsQueryFor(track);
+    NSString *title = query.title, *artist = query.artist, *album = query.album;
+    if (!title.length || !artist.length) return;
+    entry.aiDone = YES;
+    SGLyricsAIIdentifySongwriters(track, title, artist, album, ^(NSArray<NSString *> *names, NSString *error) {
+        if (names.count) sgApplyWriters(track, names, @"ai");
+        else if (error.length) SGLog(@"lyrics writers: AI found none for %@", track);
+    });
+}
+
+static void sgFetchSpotifyWriters(NSString *track, NSUInteger attempt) {
+    if (attempt > 1 || !SGLyricsIsSpotifyTrackID(track)) {
+        sgAfterSpotify(track);
+        return;
+    }
+    NSString *path = attempt == 0
+        ? [NSString stringWithFormat:@"track-credits-view/v0/experimental/%@/credits", track]
+        : [NSString stringWithFormat:@"track-credits-view/v0/track/%@/credits", track];
+    SGSpotifyJSON(path, ^(id json, NSInteger status) {
+        SGLyricsWriterEntry *entry = sgWriterEntry(track);
+        if (!entry.requested) return;
+        NSArray<NSString *> *names = status == 200 ? SGLyricsWritersFromSpotifyCredits(json) : @[];
+        if (names.count) {
+            entry.spotifyDone = YES;
+            sgApplyWriters(track, names, @"spotify");
+            SGLog(@"lyrics writers: Spotify credited %lu for %@", (unsigned long)names.count, track);
+            return;
+        }
+        if (attempt == 0) {
+            sgFetchSpotifyWriters(track, 1);
+            return;
+        }
+        SGLog(@"lyrics writers: Spotify had none for %@ (status %ld)", track, (long)status);
+        sgAfterSpotify(track);
+    });
+}
+
+void SGLyricsRequestWriters(NSString *trackID) {
+    if (!trackID.length) return;
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ SGLyricsRequestWriters(trackID); });
+        return;
+    }
+    SGLyricsWriterEntry *entry = sgWriterEntry(trackID);
+    if (entry.requested) return;
+    entry.requested = YES;
+    if ([entry.source isEqualToString:@"spotify"]) return;
+    if (SGLyricsIsSpotifyTrackID(trackID)) sgFetchSpotifyWriters(trackID, 0);
+    else sgAfterSpotify(trackID);
+}

@@ -33,7 +33,7 @@ Retrine이 공식 지원하는 Spotify 버전은 **9.1.90, 9.2.0, 9.2.2, 9.2.4, 
 
 ### 설치, 번들 ID와 Safari 확장
 
-GitHub Actions 빌드의 기본 번들 ID는 `app.retrine.player`로 정식 Spotify와 나란히 설치됩니다. Mac에서 직접 빌드할 때 기본값은 `com.spotify.client`이며, 최종 서명 ID가 `com.spotify.client`이면 정식 Spotify를 대체합니다. 두 ID는 별개 앱으로 취급되어 로그인·설정·다운로드가 자동으로 넘어오지 않습니다.
+GitHub Actions 빌드와 Mac 빌드의 기본 번들 ID는 `com.spotify.client`이며, 최종 서명 ID가 `com.spotify.client`이면 정식 Spotify를 대체합니다. `app.retrine.player`를 사용하면 정식 Spotify와 나란히 설치됩니다. 두 ID는 별개 앱으로 취급되어 로그인·설정·다운로드가 자동으로 넘어오지 않습니다.
 
 - 서명 인증서의 App ID와 IPA의 번들 ID를 반드시 일치시키세요. Feather에서는 **Identifier**에 App ID를 입력하고 **PPQ protection**을 끄세요.
 - 무료 Apple ID는 7일마다 재서명이 필요하며 App ID 수 제한 때문에 보통 앱 확장 제거 옵션이 필요합니다. 확장을 제거하면 실시간 현황, Safari 확장, Spotify 위젯·Siri·알림 확장이 함께 빠집니다.

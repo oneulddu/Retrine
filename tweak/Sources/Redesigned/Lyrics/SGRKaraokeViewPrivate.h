@@ -3,6 +3,7 @@
 #import "SGRKaraokeInternal.h"
 #import "AutoTranslation.h"
 #import "Shared/LyricsTranslation/LyricsTranslation.h"
+#import "Shared/LyricsSources/LyricsWriters.h"
 #import "Shared/Player/PlayerState.h"
 #import "Redesigned/Theme/SGRTheme.h"
 
@@ -163,6 +164,11 @@ static inline BOOL timedVerse(SGKaraokeLine *line) {
     CAGradientLayer *_fade;
     CGFloat _micScrollClearance;
     SGRCreditLabel *_credit;
+    SGRCreditLabel *_writers;
+    NSString *_writersText;
+    NSString *_writersTrack;
+    BOOL _creditsFocused;
+    NSInteger _lastSungEnd;
     NSString *_creditSource;   // the source the credit was settled on, nil until the lyrics name one
     NSArray<SGLyricsLink *> *_creditLinks;
     CGFloat _fontSize, _margin, _lineGap, _blurScale, _maxBlur;
@@ -295,6 +301,10 @@ static inline BOOL timedVerse(SGKaraokeLine *line) {
 - (void)updateScrollExtent;
 - (void)removeStudy;
 - (void)expandStudyLine;
+- (void)refreshWritersForTrack:(NSString *)track;
+- (void)setWriterNames:(NSArray<NSString *> *)names;
+- (void)applyWritersAppearanceAnimated:(BOOL)animated;
+- (void)writersDidChange:(NSNotification *)note;
 @end
 
 @interface SGRKaraokeView (Menu)

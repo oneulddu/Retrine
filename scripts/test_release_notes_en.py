@@ -16,7 +16,7 @@ spec = importlib.util.spec_from_file_location("notes", SCRIPTS / "release-notes-
 notes = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(notes)
 BRANCH = "release-please--branches--main--components--retrine"
-VERSION = "1.0.5-beta.2"
+VERSION = "1.0.5-beta.3"
 TAG = "v" + VERSION
 TITLE = f"## [{VERSION}](https://example.org/compare/{TAG}) (2026-12-08)"
 LINKS = " ([#106](https://example.org/issues/106)) ([#110](https://example.org/issues/110)) ([abcdef1](https://example.org/commit/abcdef123))"

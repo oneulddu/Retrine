@@ -1,4 +1,5 @@
 #import "LyricsSources.h"
+#import "LyricsWriters.h"
 #import "Shared/Haptics/Haptics.h"
 
 static const double kLengthSlackSeconds = 4;
@@ -185,18 +186,25 @@ static id decode(SGLyricsQuery *query, SGOpenEndpoint endpoint, NSDictionary *ro
             if (!SGLyricsNumber(length, &duration)) return nil;
             if (query.seconds > 0 && fabs(duration / 1000 - query.seconds) > kLengthSlackSeconds) return @(RejectedCandidate);
         }
-        NSArray *ttml = SGTTMLLines(root[@"ttmlContent"]);
+        NSArray<NSString *> *lyricists = nil;
+        NSArray *ttml = SGTTMLRead(root[@"ttmlContent"], &lyricists);
         if (ttml.count) {
             NSUInteger first = 0;
             while (first < ttml.count && credit(SGKaraokeLineText(ttml[first]))) first++;
             if (first < ttml.count) {
                 if (first) ttml = [ttml subarrayWithRange:NSMakeRange(first, ttml.count - first)];
                 if (first || agents) SGLyricsApplyAgents(ttml, agents);
-                return SGLyricsResultWithLines(ttml, kProvider);
+                SGLyricsResult *result = SGLyricsResultWithLines(ttml, kProvider);
+                result.lyricists = lyricists;
+                return result;
             }
         }
-        return rowsResult(root[@"content"], SGLyricsString(root[@"type"], 32).lowercaseString, YES, agents)
+        SGLyricsResult *result = rowsResult(root[@"content"], SGLyricsString(root[@"type"], 32).lowercaseString, YES, agents)
             ?: plainResult(SGLyricsString(root[@"plain"], 262144));
+        id metadataLyricists = SGLyricsField(root[@"metadata"], @"lyricists")
+            ?: SGLyricsField(root[@"metadata"], @"lyricist");
+        if (!result.lyricists.count && metadataLyricists) result.lyricists = SGLyricsWriterNames(metadataLyricists);
+        return result;
     }
     BOOL primary = endpoint == Liriqo;
     if (primary && [root[@"count"] isEqual:@0] && [root[@"tracks"] isEqual:@[]] &&

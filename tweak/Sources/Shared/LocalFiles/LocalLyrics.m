@@ -50,6 +50,7 @@ NSData *SGReadImportFile(int fd, NSUInteger limit) {
 #import "Core/SGCore.h"
 #import "Core/SGDataRoot.h"
 #import "Shared/Lyrics/Lyrics.h"
+#import "Shared/LyricsSources/LyricsWriters.h"
 #import "Headers/SPTPlayer.h"
 #import "LocalFiles.h"
 #import "LocalLyrics.h"
@@ -192,6 +193,7 @@ NSString *SGImportedLRCLinkedTo(NSString *uri) {
 @property (nonatomic, copy) NSArray<SGKaraokeLine *> *lines;
 @property (nonatomic, copy) NSArray<NSNumber *> *starts;
 @property (nonatomic, copy) NSArray<NSString *> *texts;
+@property (nonatomic, copy) NSArray<NSString *> *lyricists;
 @property (nonatomic) BOOL synced;
 @property (nonatomic) NSUInteger lastSelection;
 @end
@@ -280,6 +282,7 @@ static SGImportedLyrics *sheetFrom(NSString *lrc) {
     BOOL lrcKind = looksLikeLRC(lrc);
     NSRegularExpression *stamp = SGLyricsLRCStamp();
     SGImportedLyrics *sheet = [SGImportedLyrics new];
+    sheet.lyricists = SGLyricsWritersFromLRC(lrc);
     NSInteger offset = 0;
     NSMutableArray<NSArray *> *stamped = [NSMutableArray array];   // [ms, text]
     NSMutableArray<NSString *> *plain = [NSMutableArray array];
@@ -372,7 +375,8 @@ static NSString *tagless(NSString *xml) {
 // no stamp for its lines; with no line either way it is refused.
 static SGImportedLyrics *sheetFromText(NSString *text) {
     if (looksLikeTTML(text)) {
-        NSArray<SGKaraokeLine *> *lines = SGTTMLLines(text);
+        NSArray<NSString *> *lyricists = nil;
+        NSArray<SGKaraokeLine *> *lines = SGTTMLRead(text, &lyricists);
         if (lines.count) {
             if (lines.count > SGFileLyricsMaxLines) return nil;
             NSUInteger chars = 0;
@@ -383,6 +387,7 @@ static SGImportedLyrics *sheetFromText(NSString *text) {
             SGImportedLyrics *sheet = [SGImportedLyrics new];
             sheet.kind = SGLyricsImportKindTTML;
             sheet.lines = lines;
+            sheet.lyricists = lyricists;
             finish(sheet);
             return sheet;
         }
@@ -567,6 +572,7 @@ static SGLyricsResult *resultOf(SGImportedLyrics *sheet, NSString *title, NSStri
     result.texts = sheet.texts;
     result.title = sheet.title ?: title;
     result.artist = sheet.artist ?: artist;
+    result.lyricists = sheet.lyricists;
     return result;
 }
 

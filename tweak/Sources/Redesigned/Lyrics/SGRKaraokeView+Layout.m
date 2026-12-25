@@ -59,6 +59,8 @@ static CGFloat backingSpaceBefore(NSUInteger index, NSIndexSet *active, NSArray<
     [self cancelAwakeDeadline];
     [self holdAwake:NO];
     [self dropLineViews];
+    _creditsFocused = NO;
+    [self applyWritersAppearanceAnimated:NO];
     _detachedAnchor = nil;
     _tops = nil;
     _backingRooms = nil;
@@ -190,6 +192,11 @@ static CGFloat backingSpaceBefore(NSUInteger index, NSIndexSet *active, NSArray<
     if (!_sample && !_plain) {
         if (now >= 0) {
             _sungCount = [self sungAt:now into:_sung focus:&_focus openBreak:&_openBreak];
+            BOOL focusWriters = _writersText.length > 0 && _lastSungEnd > 0 && now >= _lastSungEnd;
+            if (_creditsFocused != focusWriters) {
+                _creditsFocused = focusWriters;
+                [self applyWritersAppearanceAnimated:NO];
+            }
             _arrangement++;
             if (_openBreak < 0) [_dots removeFromSuperview];
         }

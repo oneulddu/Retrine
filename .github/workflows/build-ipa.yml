@@ -25,8 +25,8 @@ on:
         type: boolean
         default: true
       bundle_id:
-        description: "Bundle ID must match the signing App ID; extension IDs follow it (type com.spotify.client to keep Spotify's ID)"
-        default: "app.retrine.player"
+        description: "Bundle ID must match the signing App ID; extension IDs follow it (defaults to com.spotify.client to keep Spotify's ID)"
+        default: "com.spotify.client"
         required: false
         type: string
       runner:
@@ -125,7 +125,7 @@ jobs:
       - name: Assemble IPA
         if: steps.kit.outputs.route == 'linux'
         env:
-          BUNDLE_ID: ${{ inputs.bundle_id || 'app.retrine.player' }}
+          BUNDLE_ID: ${{ inputs.bundle_id || 'com.spotify.client' }}
           WIREGUARD: ${{ inputs.enable_wireguard && '1' || '0' }}
           PIXIE: ${{ inputs.enable_pixie && '1' || '0' }}
         run: |
@@ -324,9 +324,9 @@ jobs:
 
       - name: Build IPA
         env:
-          # A cleared field is the default again, never Spotify's ID: a free Apple ID registers the
-          # ID it signs under with Apple, so Spotify's has to be asked for by name.
-          BUNDLE_ID: ${{ inputs.bundle_id || 'app.retrine.player' }}
+          # A cleared field is the default again: Spotify's own ID, replacing official Spotify when
+          # signed under it.
+          BUNDLE_ID: ${{ inputs.bundle_id || 'com.spotify.client' }}
           WIREGUARD: ${{ inputs.enable_wireguard && '1' || '0' }}
           PIXIE: ${{ inputs.enable_pixie && '1' || '0' }}
         run: |

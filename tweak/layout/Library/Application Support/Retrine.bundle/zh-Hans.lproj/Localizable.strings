@@ -2224,6 +2224,7 @@
 "settings.lyrics.card.share.label" = "分享歌词卡片";
 "settings.lyrics.card.title" = "歌词卡片";
 "settings.lyrics.credit.from" = "歌词来自 %@";
+"settings.lyrics.written_by" = "创作者：%@";
 "settings.lyrics.delay.format" = "%ld 毫秒";
 "settings.lyrics.delay.title" = "通用延迟";
 "settings.lyrics.display.header" = "显示";

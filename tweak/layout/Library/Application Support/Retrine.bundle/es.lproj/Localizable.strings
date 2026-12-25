@@ -2224,6 +2224,7 @@
 "settings.lyrics.card.share.label" = "Compartir tarjeta de letra";
 "settings.lyrics.card.title" = "Tarjeta de letra";
 "settings.lyrics.credit.from" = "Letra de %@";
+"settings.lyrics.written_by" = "Escrito por %@";
 "settings.lyrics.delay.format" = "%ld ms";
 "settings.lyrics.delay.title" = "Retraso general";
 "settings.lyrics.display.header" = "Pantalla";

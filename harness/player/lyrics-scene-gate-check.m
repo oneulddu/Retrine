@@ -10,6 +10,7 @@
 #import "Shared/Player/PlayerVoice.h"
 #import "Shared/Player/PlayerSettings.h"
 #import "Shared/Lyrics/Lyrics.h"
+#import "Shared/LyricsSources/LyricsWriters.h"
 #import "Shared/LyricsPiP/LyricsPiP.h"
 #import "Shared/LyricsTranslation/LyricsTranslation.h"
 #import "Shared/Sing/Sing.h"
@@ -386,6 +387,11 @@ NSString *SGLyricsCreditFor(NSString *trackID) { return nil; }
 BOOL SGLyricsCreditRequired(NSString *credit) { return NO; }
 NSArray *SGLyricsCreditLinks(NSString *text) { return nil; }
 void SGLyricsOpenCreditLinks(NSArray *links, UIView *from) {}
+NSArray<NSString *> *SGLyricsWritersFor(NSString *trackID) { return nil; }
+NSString *SGLyricsWritersJoined(NSArray<NSString *> *names, NSString *language) { return nil; }
+void SGLyricsNoteWriters(NSString *trackID, NSArray<NSString *> *names) {}
+void SGLyricsRequestWriters(NSString *trackID) {}
+NSNotificationName const SGLyricsWritersDidChangeNotification = @"harness.lyricsWriters";
 NSString *SGLyricsSongName(NSString *trackID) { return @"Song"; }
 NSNumber *SGLyricsPinnedID(NSString *trackID) { return nil; }
 void SGRShowLyricsSync(NSString *trackID) {}

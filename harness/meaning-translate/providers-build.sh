@@ -13,6 +13,7 @@ xcrun clang -target $(uname -m)-apple-ios17.0-macabi -fobjc-arc -g -O0 -isysroot
     -DSecItemUpdate=ProseTestKeyUpdate -DSecItemDelete=ProseTestKeyDelete \
     "$HERE/providers.m" "${TEXT_SOURCE:-$T/TextTranslation.m}" "${SEGMENTS_SOURCE:-$T/ProseSegments.m}" \
     "$T/BingTranslate.m" "$T/GoogleTranslate.m" "$T/DeepL.m" \
+    "$SRC/Shared/LyricsSources/LyricsWriterParsing.m" \
     "$SRC/Shared/LyricsSources/SGBoundedRequest.m" \
     "${OPENAI_SOURCE:-$T/OpenAITranslate.m}" "${CLAUDE_SOURCE:-$T/ClaudeTranslate.m}" \
     "${GEMINI_SOURCE:-$T/LyricsTranslation.m}" "$T/AIServices.m" "$T/CredentialSettings.m" \

@@ -192,7 +192,7 @@ Retrine은 버전마다 바뀌는 Spotify 내부 클래스를 후킹하므로, �
 | Remove every app extension (PlugIns/) | 꺼짐 | IPA에서 앱 확장을 모두 제거합니다. [서명과 번들 ID](#서명과-번들-id)를 참고하세요. |
 | Include app-local WireGuard / proxy | 켜짐 | 라우팅 요구 사항과 한계는 [WireGuard와 프록시](#wireguard와-프록시)를 참고하세요. |
 | Include Pixie native downloads | 켜짐 | 프로필이 없는 Spotify 빌드는 IPA에서 패치 위치를 자동으로 찾으며, 찾지 못하면 빌드가 실패합니다. |
-| Bundle ID | `app.retrine.player` | 서명할 App ID와 같아야 하며, 앱 확장 ID도 이를 따라갑니다. Spotify ID를 유지하려면 `com.spotify.client`를 직접 입력합니다. |
+| Bundle ID | `com.spotify.client` | 서명할 App ID와 같아야 하며, 앱 확장 ID도 이를 따라갑니다. 기본값은 Spotify ID를 유지하며, 공식 Spotify와 나란히 설치하려면 `app.retrine.player`를 입력합니다. |
 | macOS runner | `macos-latest` | `macos-latest`(Apple Silicon)와 `macos-26-intel`(Intel) 모두 Xcode 26.6을 사용합니다. 30초 안에 러너가 배정되지 않으면 같은 커밋으로 다른 러너에서 다시 시도하며, 최대 다섯 번 전환한 뒤 마지막 러너를 기다립니다. |
 
 내려받은 파일은 빌드 전에 검증하므로, HTML 로그인 페이지나 중간에 끊긴 파일이면 즉시 실패합니다.
@@ -223,7 +223,7 @@ make release NO_PLUGINS=1    # 앱 확장 모두 제거
 make install                 # 빌드 후 본인 인증서로 서명해 기기에 설치
 ```
 
-Mac에서 `make release`로 만든 IPA는 번들 ID를 따로 지정하지 않으면 Spotify의 `com.spotify.client`를 유지합니다. 바꾸려면 환경 변수로 지정하세요: `BUNDLE_ID=<본인 App ID> make release` (GitHub Actions 기본값은 `BUNDLE_ID=app.retrine.player`입니다.)
+Mac에서 `make release`로 만든 IPA는 번들 ID를 따로 지정하지 않으면 Spotify의 `com.spotify.client`를 유지합니다. 바꾸려면 환경 변수로 지정하세요: `BUNDLE_ID=<본인 App ID> make release` (GitHub Actions 기본값도 `BUNDLE_ID=com.spotify.client`입니다.)
 
 `make install`은 `.signing.env`에서 `SIGN_P12`, `SIGN_PROFILE`, `SIGN_P12_PASSWORD`를 읽습니다. `.signing.env.example`을 복사해 채워 넣으세요. 첫 빌드는 IPA에서 Spotify 플래그를 읽느라 약 1분 걸리며, `make flags`로 다시 생성할 수 있습니다.
 
@@ -252,8 +252,8 @@ Safari 주소가 `spotify.link`나 `spotify.app.link`로 남아 있으면 버튼
 
 | 번들 ID | 설치 결과 |
 |---|---|
-| `app.retrine.player` · GitHub Actions 기본값 | 정식 Spotify와 나란히 설치됩니다. 예전 기본값으로 설치한 앱의 로그인·설정·다운로드는 새 앱으로 넘어오지 않습니다. |
-| `com.spotify.client` · Mac `make release` 기본값 | 최종 서명 ID가 `com.spotify.client`이면 정식 Spotify를 대체합니다. 예전 기본값으로 설치한 Retrine을 업데이트할 때도 이 ID로 서명하세요. |
+| `com.spotify.client` · GitHub Actions 및 Mac `make release` 기본값 | 최종 서명 ID가 `com.spotify.client`이면 정식 Spotify를 대체합니다. 예전 기본값으로 설치한 Retrine을 업데이트할 때도 이 ID로 서명하세요. |
+| `app.retrine.player` · 선택 사항 | 정식 Spotify와 나란히 설치됩니다. 예전 기본값으로 설치한 앱의 로그인·설정·다운로드는 새 앱으로 넘어오지 않습니다. |
 
 Mac에서 `make install`을 실행하면 프로비저닝 프로필에 명시된 App ID로 다시 서명합니다. 와일드카드 프로필이면 IPA의 번들 ID를 유지합니다.
 

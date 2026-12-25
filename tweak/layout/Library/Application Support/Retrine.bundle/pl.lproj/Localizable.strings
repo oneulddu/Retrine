@@ -2236,6 +2236,7 @@
 "settings.lyrics.use_beside_eevee.subtitle" = "Tylko jeśli teksty EeveeSpotify są naprawdę wyłączone";
 "settings.lyrics.use_beside_eevee.title" = "Użyj tych źródeł mimo to";
 "settings.lyrics.while_open" = "Gdy tekst jest otwarty";
+"settings.lyrics.written_by" = "Słowa: %@";
 "settings.lyricslook.adjust" = "Dostosuj styl";
 "settings.lyricslook.adjust.a11y" = "Dostosuj";
 "settings.lyricslook.adjust.hint.a11y" = "Otwiera suwaki";

@@ -121,6 +121,10 @@ typedef NS_ENUM(NSInteger, SGTTMLPart) {
 @property (nonatomic) BOOL exhausted;
 @property (nonatomic, strong) NSMutableSet<NSString *> *groups;
 @property (nonatomic, strong) NSMutableArray<SGKaraokeLine *> *lines;
+@property (nonatomic, strong) NSMutableArray<NSString *> *lyricists;
+// Apple's lyrics TTML calls the footer's writers songwriters. Keep it apart from explicit
+// lyricist metadata so lrc.red's explicit list still wins when both are present.
+@property (nonatomic, strong) NSMutableArray<NSString *> *songwriters;
 @property (nonatomic, strong) NSMutableArray *keys;   // each line's itunes:key, NSNull where it has none
 // By language, in the order the document lists them, then by the key of the line.
 @property (nonatomic, strong) NSMutableArray<NSString *> *translationLanguages, *pronunciationLanguages;
@@ -143,11 +147,17 @@ typedef NS_ENUM(NSInteger, SGTTMLPart) {
     NSInteger _wordStart, _wordEnd;
     NSUInteger _spanDepth, _bgDepth, _wordDepth, _annotationDepth, _elementDepth, _elements;
     BOOL _byModel, _untimed;
+    BOOL _inLyricists;
+    NSMutableString *_lyricistText;
+    BOOL _inSongwriters;
+    NSMutableString *_songwriterText;
 }
 
 - (instancetype)init {
     if (!(self = [super init])) return nil;
     _lines = [NSMutableArray array];
+    _lyricists = [NSMutableArray array];
+    _songwriters = [NSMutableArray array];
     _groups = [NSMutableSet set];
     _keys = [NSMutableArray array];
     _stack = [NSMutableArray array];
@@ -156,6 +166,22 @@ typedef NS_ENUM(NSInteger, SGTTMLPart) {
     _translations = [NSMutableDictionary dictionary];
     _pronunciations = [NSMutableDictionary dictionary];
     return self;
+}
+
+static NSString *attributeEnding(NSDictionary<NSString *, NSString *> *attributes, NSString *name) {
+    NSString *suffix = [@":" stringByAppendingString:name];
+    for (NSString *key in attributes)
+        if ([key isEqualToString:name] || [key hasSuffix:suffix]) return attributes[key];
+    return nil;
+}
+
+static NSArray<NSString *> *uniqueLyricists(NSArray<NSString *> *names) {
+    NSMutableOrderedSet<NSString *> *out = [NSMutableOrderedSet orderedSet];
+    for (NSString *name in names) {
+        NSString *trimmed = [name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (trimmed.length) [out addObject:trimmed];
+    }
+    return out.array;
 }
 
 // A <p>, or a <text> of the head, starts: both are read into the same containers.
@@ -178,6 +204,35 @@ typedef NS_ENUM(NSInteger, SGTTMLPart) {
         self.exhausted = YES;
         [parser abortParsing];
         return;
+    }
+    if ([element isEqualToString:@"lyricists"]) {
+        _inLyricists = YES;
+        return;
+    }
+    if ([element isEqualToString:@"lyricist"] && _inLyricists) {
+        if (!_lyricistText) _lyricistText = [NSMutableString string];
+        [_lyricistText setString:@""];
+        return;
+    }
+    if ([element isEqualToString:@"songwriters"]) {
+        _inSongwriters = YES;
+        return;
+    }
+    if ([element isEqualToString:@"songwriter"] && _inSongwriters) {
+        if (!_songwriterText) _songwriterText = [NSMutableString string];
+        [_songwriterText setString:@""];
+        return;
+    }
+    if (([element isEqualToString:@"meta"] || [element hasSuffix:@":meta"]) && !_lyricistText && !_songwriterText) {
+        NSString *key = [attributeEnding(attributes, @"key") lowercaseString];
+        NSString *value = attributeEnding(attributes, @"value");
+        if (( [key isEqualToString:@"lyricist"] || [key isEqualToString:@"lyricists"]) &&
+            value.length && value.length <= 160 && self.lyricists.count < 32) {
+            [self.lyricists addObject:value];
+        } else if (( [key isEqualToString:@"songwriter"] || [key isEqualToString:@"songwriters"]) &&
+            value.length && value.length <= 160 && self.songwriters.count < 32) {
+            [self.songwriters addObject:value];
+        }
     }
     if (_annotationDepth) return;
     if (_elementDepth == 1 && [element isEqualToString:@"tt"]) {
@@ -241,6 +296,14 @@ typedef NS_ENUM(NSInteger, SGTTMLPart) {
 }
 
 - (void)parser:(NSXMLParser *)parser foundCharacters:(NSString *)characters {
+    if (_songwriterText) {
+        if (_songwriterText.length + characters.length <= 2048) [_songwriterText appendString:characters];
+        return;
+    }
+    if (_lyricistText) {
+        if (_lyricistText.length + characters.length <= 2048) [_lyricistText appendString:characters];
+        return;
+    }
     if (!_stack.count) return;
     if (characters.length > 16384 - (_annotationDepth ? _annotation : _plain).length) {
         self.exhausted = YES;
@@ -262,6 +325,26 @@ typedef NS_ENUM(NSInteger, SGTTMLPart) {
 - (void)parser:(NSXMLParser *)parser didEndElement:(NSString *)element namespaceURI:(NSString *)uri
  qualifiedName:(NSString *)qualified {
     _elementDepth--;
+    if (_lyricistText && [element isEqualToString:@"lyricist"]) {
+        NSString *text = [_lyricistText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (text.length && text.length <= 160 && self.lyricists.count < 32) [self.lyricists addObject:text];
+        _lyricistText = nil;
+        return;
+    }
+    if (_songwriterText && [element isEqualToString:@"songwriter"]) {
+        NSString *text = [_songwriterText stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        if (text.length && text.length <= 160 && self.songwriters.count < 32) [self.songwriters addObject:text];
+        _songwriterText = nil;
+        return;
+    }
+    if ([element isEqualToString:@"lyricists"]) {
+        _inLyricists = NO;
+        return;
+    }
+    if ([element isEqualToString:@"songwriters"]) {
+        _inSongwriters = NO;
+        return;
+    }
     if (_annotationDepth) {
         if (_elementDepth < _annotationDepth) {
             NSString *text = [_annotation stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -649,7 +732,7 @@ void SGLyricsApplyAgents(NSArray<SGKaraokeLine *> *lines, id agents) {
     SGKaraokeAlignVoices(lines);
 }
 
-NSArray<SGKaraokeLine *> *SGTTMLLines(NSString *xml) {
+NSArray<SGKaraokeLine *> *SGTTMLRead(NSString *xml, NSArray<NSString *> **lyricists) {
     const NSUInteger maxBytes = 4 * 1024 * 1024;
     if (![xml isKindOfClass:NSString.class] || !xml.length || xml.length > maxBytes ||
         [xml lengthOfBytesUsingEncoding:NSUTF8StringEncoding] > maxBytes ||
@@ -679,5 +762,14 @@ NSArray<SGKaraokeLine *> *SGTTMLLines(NSString *xml) {
         if (line.voice.length && [reader.groups containsObject:line.voice]) line.groupNumber = 1;
     SGKaraokeAlignVoices(reader.lines);
     addHead(reader);
+    // Apple's lyrics TTML has no explicit lyricist list; its <songwriters> is the footer credit
+    // Apple Music shows (李焯雄 for Susan說, 林夕 for 富士山下). Prefer lrc.red's explicit
+    // <lyricists> list when a provider supplies both, so mixed songwriter lists cannot leak
+    // composers into the lyricist-only footer.
+    if (lyricists) *lyricists = uniqueLyricists(reader.lyricists.count ? reader.lyricists : reader.songwriters);
     return reader.lines;
+}
+
+NSArray<SGKaraokeLine *> *SGTTMLLines(NSString *xml) {
+    return SGTTMLRead(xml, NULL);
 }
