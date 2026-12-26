@@ -34,11 +34,22 @@ CGColorRef SGBackgroundUnderlyingFill(UIView *view) {
 @property (nonatomic, readonly) UIView *accentPage;
 @end
 
+static UIView *fieldPage(UIView *view) {
+    return [view isKindOfClass:objc_lookUpClass("SGRArtworkField")] ? [(id<SGPageField>)view accentPage] : nil;
+}
+
+static void setDecorationHidden(UIView *view, BOOL hidden) {
+    view.hidden = hidden;
+    // SGRBarTitle attaches the field's shade to the page, not to the field.
+    CALayer *shade = objc_getAssociatedObject(fieldPage(view), sel_registerName("sgr_barShade"));
+    shade.hidden = hidden;
+}
+
 static BOOL decoration(UIView *view) {
     return [view isKindOfClass:objc_lookUpClass("SGHomeGradientView")] ||
         [view isKindOfClass:objc_lookUpClass("SGRHomeTintView")] ||
         [view isKindOfClass:objc_lookUpClass("SGRPageAmbient")] ||
-        ([view isKindOfClass:objc_lookUpClass("SGRArtworkField")] && [(id<SGPageField>)view accentPage]);
+        fieldPage(view) != nil;
 }
 
 static BOOL pageVeil(UIView *view) {
@@ -154,7 +165,7 @@ static void bind(UIView *view) {
     if (decoration(view)) {
         if (!view.hidden) {
             [decorations addObject:view];
-            view.hidden = YES;
+            setDecorationHidden(view, YES);
         }
     } else {
         CGColorRef color = view.layer.backgroundColor;
@@ -187,7 +198,7 @@ static void restore(UIView *view) {
     }
     if ([decorations containsObject:view]) {
         [decorations removeObject:view];
-        view.hidden = NO;
+        setDecorationHidden(view, NO);
     }
     SGAppBackgroundView *host = [hosts objectForKey:view];
     if (host) {

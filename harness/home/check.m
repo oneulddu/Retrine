@@ -228,7 +228,7 @@ static void check(UIWindow *window) {
     expectRelease(look, @"selecting Music");
     checkHeader(header, list, look);
     if (look && SGRedesignAvailable() && ![NSUserDefaults.standardUserDefaults boolForKey:SGRKeyHomeKeepTitle])
-        checkFeatured(home, list);
+        checkFeatured(home, list, following);
 
     UICollectionViewCell *reuse = [[cellClass alloc] initWithFrame:CGRectMake(0, 0, 320, 84)];
     UIView *element = [UIView new];

@@ -13,6 +13,7 @@ BOOL SGRLayoutNavigationTitle(UINavigationController *navigation, UIView *contro
 void SGRRefreshPinnedTitles(void) {}
 void SGRedesignForceFlags(NSString *owner, NSDictionary *flags) {}
 __weak UIView *sgr_albumRoot;
+__weak UIView *sgr_artistRoot;
 NSNotificationName const SGRFieldColorDidChangeNotification = @"field";
 SGRArtworkField *SGRPageFieldIn(UIView *page, const void *key, NSString *name) { return nil; }
 SGRArtworkField *SGRPageFieldOn(UIView *view, const void *key) { return nil; }
@@ -29,6 +30,8 @@ UIView *SGRFindByIdentifier(UIView *root, NSString *identifier, const void *cach
 @end
 @interface _TtC18Profile_CommonImpl11ProfileView : UIView @end
 @implementation _TtC18Profile_CommonImpl11ProfileView @end
+@interface _TtC32CreativeWorkPlatform_TemplateKit12TemplateView : UIView @end
+@implementation _TtC32CreativeWorkPlatform_TemplateKit12TemplateView @end
 @interface FTPViewController : UIViewController @end
 @implementation FTPViewController @end
 @interface CollectionArtistViewController : UIViewController @end
@@ -248,6 +251,7 @@ int main(void) {
         album.restorationIdentifier = @"spotify:album:fixture";
         album.view.accessibilityIdentifier = @"CreativeWorkPlatform.CreativeWorkTemplateView";
         Page *artist = [Page new];
+        artist.view = [[_TtC32CreativeWorkPlatform_TemplateKit12TemplateView alloc] initWithFrame:CGRectMake(0, 0, 390, 844)];
         artist.view.accessibilityIdentifier = @"creator-page";
         Page *profile = [Page new];
         [profile.view addSubview:[_TtC18Profile_CommonImpl11ProfileView new]];
@@ -257,6 +261,18 @@ int main(void) {
             [nav pushViewController:page animated:NO];
             [page loadViewIfNeeded];
             [page viewWillAppear:NO];
+            if (page == artist) {
+                [artist.view layoutIfNeeded];
+                UINavigationItem *loading = artist.navigationItem;
+                CHECK(loading.standardAppearance && loading.scrollEdgeAppearance && !loading.hidesBackButton);
+                UIColor *fill = loading.scrollEdgeAppearance.backgroundColor;
+                CHECK(!loading.scrollEdgeAppearance.backgroundEffect && (!fill || CGColorGetAlpha(fill.CGColor) == 0));
+                UINavigationBarAppearance *initial = loading.standardAppearance;
+                [artist.view setNeedsLayout];
+                [artist.view layoutIfNeeded];
+                CHECK(loading.standardAppearance == initial);
+                puts("PASS artist uses stable transparent navigation before the image header arrives");
+            }
             CHECK(page.navigationItem.largeTitleDisplayMode == UINavigationItemLargeTitleDisplayModeNever);
             [large layoutSubviews];
             checkMask(large, YES);

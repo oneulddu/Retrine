@@ -711,6 +711,43 @@ static void checkDepth(UIScrollView *pager, UIView *art, UIImageView *native, Ha
     puts("PASS two-way drag depth, velocity spring cancel, RTL commit handoff and live reduction");
 }
 
+static void checkLateBarArtwork(void) {
+    UIViewController *bar = [_TtC18NowPlaying_BarImpl27NowPlayingBarViewController new];
+    bar.view.accessibilityIdentifier = @"SPTNowPlayingBar";
+    UIView *holder = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 40, 40)];
+    holder.traitOverrides.displayScale = 2;
+    holder.accessibilityIdentifier = @"Encore.ImageView";
+    [bar.view addSubview:holder];
+    [bar viewDidLayoutSubviews];
+    sg_state = [SPTPlayerState new];
+    sg_state.track = makeTrack(@"First", @"Artist");
+    sg_state.track.URI = @"spotify:track:first";
+    sg_state.track.metadata = @{@"image_url": @"A"};
+    SGRefreshPlayingArtwork();
+    UIImage *first = picture(UIColor.redColor, @"A");
+    SGOfferPlayingArtwork(first, nil, SGArtworkQualityExact);
+    UIImageView *still = (id)holder.subviews.lastObject;
+    HARNESS_CHECK(still.image == first && !still.hidden && still.alpha == 1 && CGRectEqualToRect(still.frame, holder.bounds));
+    UIImageView *native = [[UIImageView alloc] initWithFrame:holder.bounds];
+    [holder addSubview:native];
+    native.image = first;
+    HARNESS_CHECK(holder.subviews.count == 1 && holder.subviews.firstObject == native);
+    sg_state.track = makeTrack(@"Next", @"Artist");
+    sg_state.track.URI = @"spotify:track:next";
+    sg_state.track.metadata = @{@"image_url": @"B"};
+    SGRefreshPlayingArtwork();
+    native.alpha = 0;
+    native.image = picture(UIColor.greenColor, @"B");
+    still = (id)holder.subviews.lastObject;
+    HARNESS_CHECK(still.image == native.image && !still.hidden && still.alpha == 1);
+    native.alpha = 1;
+    SGRefreshPlayingArtwork();
+    HARNESS_CHECK(holder.subviews.count == 1 && holder.subviews.firstObject == native);
+    sg_state = nil;
+    playingCover = nil;
+    coverOwner = nil;
+}
+
 static void checkSwipes(void) {
     UIView *host = [(id)UIApplication.sharedApplication.delegate window].rootViewController.view;
     UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 348, 56)];
