@@ -52,6 +52,7 @@
 #import "Album.h"
 #import "AlbumNotes.h"
 #import "AlbumCountdown.h"
+#import "Redesigned/Artist/ArtistReleaseOverrides.h"
 #import "AlbumSpotifyCounts.h"
 #import "Redesigned/ContextMenu/PageURI.h"
 #import "SGRCoverBeside.h"
@@ -2219,6 +2220,14 @@ static void followHeaderPrefs(UIView *header) {
         genre = SGFlag(SGRKeyAlbumGenre, NO);
         countdown = SGEnabled(SGRKeyAlbumCountdown);
         downloadMenu = SGFlag(SGKeyAlbumDownloadMenu, NO);
+        [NSNotificationCenter.defaultCenter addObserverForName:SGRArtistReleaseOverridesDidChange object:nil queue:nil
+                                                    usingBlock:^(NSNotification *note) {
+            for (UIView *known in headers.allObjects) {
+                UIView *page = SGRAlbumPageOf(known);
+                if (page && ![known.accessibilityIdentifier isEqual:kPrereleaseHeaderID] &&
+                    SGSpotifyValidURI(headerURI(known, page), @"album")) applyHeader(known, page);
+            }
+        }];
         [NSNotificationCenter.defaultCenter addObserverForName:SGRAlbumReleaseDateDidChange object:nil queue:nil
                                                     usingBlock:^(NSNotification *note) {
             if (!countdown) return;
@@ -2308,6 +2317,7 @@ static SGRHeaderInfo *applyInfo(UIView *header, UIView *page, UIView *headerItem
     NSString *albumURI = SGSpotifyValidURI(uri, @"album") ? uri : nil;
     SGRAlbumNotesUpdate(header, page, *artist, *album, albumURI);
     SGRAlbumCountdownUpdate(page, headerItem, uri, *parts, SGRAlbumKnownReleaseDate(albumURI));
+    if (albumURI) *parts = SGRReleaseMetadata(*parts, SGRAlbumReleaseOverride(albumURI));
     UIFont *font = !measureBeside && SGFlag(SGRKeyAlbumGenre, NO) ?
         SGCategoryCappedFont(UIFontTextStyleFootnote, UIFontWeightSemibold, UIContentSizeCategoryAccessibilityMedium) : nil;
     if (show || local) [info showTitle:*album creator:*artist length:SGRAlbumJoinedMetadata(*parts, page) ?: (local ? @" " : nil) about:nil];

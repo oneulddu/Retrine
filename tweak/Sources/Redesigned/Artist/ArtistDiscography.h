@@ -25,5 +25,7 @@ UIView *SGRArtistReleasesOrigin(UIViewController *controller);
 - (instancetype)initWithArtist:(NSString *)artist rows:(NSArray<NSString *> *)rows finished:(dispatch_block_t)finished;
 + (void)layoutReleases:(UICollectionView *)list controller:(UIViewController *)controller;
 - (void)filterHidden:(NSDictionary *)hidden;
+- (NSDictionary *)editForAlbum:(NSString *)uri;
+- (BOOL)albumHidden:(NSString *)uri;
 - (void)invalidate;
 @end

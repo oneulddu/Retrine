@@ -58,6 +58,7 @@ PLIST
     if [ "$dir" = "$OUT/baseline/hero" ]; then baseline=1; fi
     countdown=""
     if [ "$baseline" = 0 ]; then countdown="$SRC/Redesigned/Album/AlbumCountdown.m"; fi
+    if [ "$baseline" = 0 ]; then countdown="$countdown $SRC/Redesigned/Artist/ArtistReleaseOverrides.m"; fi
     modes=""
     if [ "$baseline" = 0 ] || [ -f "$SRC/Core/SGVisualMode.m" ]; then
         modes="$SRC/Core/SGVisualMode.m $SRC/Redesigned/Kit/SGRModeCover.m"

@@ -34,6 +34,7 @@ xcrun -sdk iphonesimulator clang -target $(uname -m)-apple-ios17.0-simulator -fo
     "$SRC/Redesigned/Kit/SGRPlayingBarsView.m" "$(dirname "$0")/../shared/bars-player.m" \
     "$SRC/Redesigned/Kit/SGRDiscView.m" "$SRC/Redesigned/Kit/SGRDrawnCover.m" "$SRC/Shared/Navigation/TabIcons.m" \
     "$SRC/Redesigned/Album/ShowPage.m" "$SRC/Redesigned/Album/AlbumLocalRows.m" \
+    "$SRC/Redesigned/Artist/ArtistReleaseOverrides.m" \
     "$SRC/Shared/SpotifyMetadata/SGShowCover.m" "$SRC/Shared/SpotifyMetadata/SGSpotifyShowCover.m" \
     "$SRC"/Core/SGLog.m "$SRC"/Core/SGPrefs.m "$SRC"/Core/SGViewTree.m "$SRC"/Core/SG*Glass*.m "$SRC"/Core/SGFileHash.m \
     "$SRC"/Core/SGBackdrop.m "$SRC"/Core/SGFlagForce.m "$SRC"/Core/SGUIMode.m "$(dirname "$0")/../page-style-with-presenter-stubs.m" \

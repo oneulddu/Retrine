@@ -5,6 +5,7 @@
 // know -- through a reload that hands its cell to another row, and comes back on both when shown again. The rows carry
 // 9.2.2's models under Spotify's module names (release-rows-*.swift).
 #import "Redesigned/Artist/ArtistHiddenReleases.h"
+#import "Redesigned/Artist/ArtistReleaseOverrides.h"
 #import "../tabbar/touch.h"
 #import "../shared/scroll-list.h"
 
@@ -34,6 +35,7 @@ static NSMutableArray<NSString *> *nativeHolds;
 static NSString *const kHiddenArtist = @"spotify:artist:7n2wHs1TKAczGzO7Dd2rGr";
 static NSString *const kAlbumShawn = @"spotify:album:4uLU6hMCjMI75M1A2tKUQC";
 static NSString *const kAlbumWonder = @"spotify:album:7cR5j6Ix5nMyrmT9JDsGSd";
+static NSString *const kWonderEdition = @"spotify:album:000000000000000000003e";
 static NSString *const kAlbumHandwritten = @"spotify:album:2QRedhP5RmKJiJ1i8VgDGR";
 
 // Gives `cell` a fixture row's content configuration, as Element_List does, so its contentView is the
@@ -65,6 +67,12 @@ static BOOL configureReleaseFixture(NSArray *item, UICollectionViewCell *cell, C
     text.textColor = UIColor.whiteColor;
     [title addSubview:text];
     [element addSubview:title];
+    if ([kind isEqual:@"Fixture.Latest"]) {
+        UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(72, 32, width - 88, 20)];
+        subtitle.accessibilityIdentifier = @"EncoreConsumerMobile.View.Granular.Subtitle";
+        subtitle.text = @"Single • 2020";
+        [element addSubview:subtitle];
+    }
     return YES;
 }
 
@@ -408,7 +416,22 @@ static void verifyNativeHeading(UICollectionView *list, SGRListSource *source, d
                 return fittedRows(list, full) && [list cellForItemAtIndexPath:title] != nil;
             }, ^{
                 scrollExpect(list, 0, full, YES);
-                then();
+                source.items = @[rows[0], rows[1], rows[2]];
+                [list reloadData];
+                HarnessWhen(@"standalone Latest card mounted", ^BOOL {
+                    return labelTitled(list, @"Single • 2020").window != nil;
+                }, ^{
+                    UILabel *subtitle = labelTitled(list, @"Single • 2020");
+                    SGRArtistSetRelease(kHiddenArtist, kAlbumWonder, @"2019", @"album");
+                    HarnessWhen(@"standalone Latest updates live", ^BOOL {
+                        return subtitle.window && [subtitle.text isEqual:@"Album • 2019"];
+                    }, ^{
+                        SGRArtistSetRelease(kHiddenArtist, kAlbumWonder, nil, nil);
+                        HarnessWhen(@"standalone Latest restores live", ^BOOL {
+                            return subtitle.window && [subtitle.text isEqual:@"Single • 2020"];
+                        }, then);
+                    });
+                });
             });
         });
     });
