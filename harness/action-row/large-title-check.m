@@ -107,6 +107,54 @@ static void swipe(Navigation *nav, UIView *title, UILabel *label, UIViewControll
     checkMask(title, finalHidden);
 }
 
+static void artistBarTransitions(void) {
+    UIViewController *search = [UIViewController new];
+    Navigation *nav = [[Navigation alloc] initWithRootViewController:search];
+    nav.traitOverrides.displayScale = 2;
+    UIViewController *album = [UIViewController new];
+    album.navigationItem.leftItemsSupplementBackButton = YES;
+    album.navigationItem.leftBarButtonItems = @[
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemSearch target:nil action:nil],
+        [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"checkmark.circle"]
+                                         style:UIBarButtonItemStylePlain target:nil action:nil]
+    ];
+    Page *artist = [Page new];
+    artist.replacement = [[Item alloc] initWithTitle:@"Artist"];
+    [nav setViewControllers:@[search, album, artist] animated:NO];
+    Swipe *push = [Swipe new];
+    push.from = album;
+    push.to = artist;
+    nav.swipe = push;
+    SGRClearPageNavigationBar(artist.view);
+    CHECK(!artist.navigationItem.standardAppearance);
+    nav.swipe = nil;
+    CHECK(push.finish);
+    push.finish(push);
+    CHECK(artist.navigationItem.standardAppearance);
+    SGRClearPageNavigationBar(album.view);
+    CHECK(!album.navigationItem.standardAppearance);
+
+    [nav setViewControllers:@[search, artist] animated:NO];
+    UINavigationBarAppearance *opaque = [UINavigationBarAppearance new];
+    opaque.backgroundColor = UIColor.blackColor;
+    for (NSNumber *cancel in @[@YES, @NO]) {
+        artist.navigationItem.standardAppearance = opaque;
+        Swipe *pop = [Swipe new];
+        pop.from = artist;
+        pop.to = search;
+        pop.isCancelled = cancel.boolValue;
+        nav.swipe = pop;
+        SGRClearPageNavigationBar(artist.view);
+        CHECK([artist.navigationItem.standardAppearance.backgroundColor isEqual:UIColor.blackColor]);
+        nav.swipe = nil;
+        if (!pop.isCancelled) [nav popViewControllerAnimated:NO];
+        CHECK(pop.finish);
+        pop.finish(pop);
+        CHECK([artist.navigationItem.standardAppearance.backgroundColor isEqual:UIColor.blackColor] == !pop.isCancelled);
+    }
+    puts("PASS glass bar appearance ownership during Album to Artist and cancelled/completed Artist to Search");
+}
+
 static void toggle(BOOL show) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     [defaults removeVolatileDomainForName:NSArgumentDomain];
@@ -240,6 +288,7 @@ int main(void) {
         SGRClearPageNavigationBar(album.view);
         CHECK(item.writes && ![item.scrollEdgeAppearance.backgroundColor isEqual:UIColor.blackColor]);
         puts("PASS replacement item, mode reset and appearance idempotency");
+        artistBarTransitions();
         artist.title = @"Artist";
         swipe(nav, large, label, home, album, NO, YES);
         swipe(nav, large, label, album, artist, NO, YES);
