@@ -1062,7 +1062,7 @@ case "$2" in
     list)
         case "$3" in
             -j) if test -f "$HOME/inventory"; then cat "$HOME/inventory"; else echo '{}'; fi ;;
-            runtimes) echo '{"runtimes":[{"isAvailable":true,"identifier":"com.apple.CoreSimulator.SimRuntime.iOS-26-5"}]}' ;;
+            runtimes) if test -f "$HOME/inventory"; then cat "$HOME/inventory"; else echo '{"runtimes":[{"isAvailable":true,"identifier":"com.apple.CoreSimulator.SimRuntime.iOS-26-5"}]}'; fi ;;
             devices) echo '{"devices":{"ios":[{"name":"iPad Pro 13-inch (M5)","udid":"source"}]}}' ;;
         esac ;;
     bootstatus) mkdir "$3/booted" ;;
@@ -1175,6 +1175,57 @@ fi
         self.assertEqual((self.home / "events").read_text().splitlines(), ["create", "delete"])
         self.assertEqual([line.split(" | ")[0][2:] for line in out.getvalue().splitlines()
                           if "| PASS |" in line], [name for name, _ in profiles])
+
+    def test_runtime_selection_prefers_compatible_general_runtime_on_version_tie(self):
+        duo = "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo"
+        pro = "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro"
+        plain = "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
+        specialty = "com.apple.CoreSimulator.SimRuntime.iOS-27-2-iPhone19-4"
+        general = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+        inventory = {
+            "runtimes": [
+                {"identifier": specialty, "version": "27.2", "isAvailable": True, "platform": "iOS",
+                 "supportedDeviceTypes": [{"identifier": duo, "name": "iPhone Duo"}]},
+                {"identifier": general, "version": "27.2", "isAvailable": True, "platform": "iOS",
+                 "supportedDeviceTypes": [{"identifier": pro, "name": "iPhone 17 Pro"},
+                                          {"identifier": plain, "name": "iPhone 17"}]},
+            ],
+            "devicetypes": [
+                {"identifier": duo, "productFamily": "iPhone"},
+                {"identifier": pro, "productFamily": "iPhone"},
+                {"identifier": plain, "productFamily": "iPhone"},
+            ],
+        }
+        helper = planner.simulator_helper()
+        self.assertEqual(helper["iphone_profile"](inventory), (pro, general))
+        self.assertEqual(helper["runtime_for_device"](inventory, pro), general)
+        self.assertEqual(helper["runtime_for_device"](inventory, "iPhone 17 Pro"), general)
+        self.assertEqual(helper["runtime_for_device"](inventory, duo), specialty)
+        with self.assertRaises(RuntimeError):
+            helper["runtime_for_device"](inventory, "com.apple.CoreSimulator.SimDeviceType.iPhone-Unknown")
+
+        (self.home / "inventory").write_text(json.dumps({
+            **inventory,
+            "runtimes": [
+                *inventory["runtimes"],
+                {"identifier": "com.apple.CoreSimulator.SimRuntime.iOS-27-2-z-tail",
+                 "version": "26.5", "isAvailable": True, "platform": "iOS",
+                 "supportedDeviceTypes": [{"identifier": pro, "name": "iPhone 17 Pro"}]},
+            ],
+        }))
+        # Put a runtime with a higher identifier last so Player settings (last) sorts after
+        # general (iOS-27-2), proving Stage page (latest) stays grouped with Legacy tab bar on general.
+        grouped = [
+            planner.find_harness("Legacy tab bar", planner.HARNESSES),
+            planner.find_harness("Player settings", planner.HARNESSES),
+            planner.find_harness("Stage page", planner.HARNESSES),
+        ]
+        ordered = [h["name"] for h in planner.order_simulators(grouped)]
+        self.assertEqual(ordered, ["Legacy tab bar", "Stage page", "Player settings"])
+        (self.home / "inventory").write_text(json.dumps(inventory))
+        self.assertEqual(self.run_scripts(
+            f'python3 harness/sim-pool.py create Test {pro} > "$HOME/id"'), 0)
+        self.assertTrue((self.home / "id").read_text().strip().startswith(f"{pro}-{general}."))
 
     def test_fail_fast_releases_failed_simulator_and_skips_next(self):
         self.assertEqual(self.run_scripts(

@@ -40,11 +40,31 @@ def simctl(*args, timeout=None):
     return subprocess.check_output(["xcrun", "simctl", *args], text=True, timeout=timeout).strip()
 
 
+def runtime_rank(runtime):
+    return tuple(map(int, runtime["version"].split("."))), len(runtime.get("supportedDeviceTypes", ()))
+
+
+def runtime_for_device(inventory, device):
+    runtimes = [r for r in inventory.get("runtimes", ())
+                if r.get("isAvailable", True) and r.get("platform") == "iOS" and r.get("version")]
+    supported = [r for r in runtimes
+                 if any(d.get("identifier") == device or d.get("name") == device
+                        for d in r.get("supportedDeviceTypes", ()))]
+    if supported:
+        return max(supported, key=runtime_rank)["identifier"]
+    if any("supportedDeviceTypes" in r for r in runtimes):
+        raise RuntimeError(f"No available iOS runtime supports {device}")
+    if not runtimes:
+        raise RuntimeError(f"No available iOS runtime found for {device}")
+    return max(runtimes, key=runtime_rank)["identifier"]
+
+
 def iphone_profile(inventory, minimum="17.0"):
     phones = {t["identifier"] for t in inventory["devicetypes"] if t["productFamily"] == "iPhone"}
-    candidates = [(tuple(map(int, r["version"].split("."))), r)
-                  for r in inventory["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"]
-    for version, runtime in sorted(candidates, key=lambda pair: pair[0], reverse=True):
+    candidates = [(runtime_rank(r), r)
+                  for r in inventory["runtimes"]
+                  if r["isAvailable"] and r["platform"] == "iOS" and r.get("version")]
+    for (version, _), runtime in sorted(candidates, key=lambda pair: pair[0], reverse=True):
         if version < tuple(map(int, minimum.split("."))):
             break
         for device in runtime["supportedDeviceTypes"]:
@@ -63,8 +83,7 @@ def pooled_device(pool, action, device, runtime, timeout, install):
         version, = runtime
     else:
         inventory = json.loads(simctl("list", "runtimes", "available", "-j"))
-        version = max((r for r in inventory["runtimes"] if r["platform"] == "iOS"),
-                      key=lambda r: tuple(map(int, r["version"].split("."))))["identifier"]
+        version = runtime_for_device(inventory, device)
     with socket.socket(socket.AF_UNIX) as client:
         client.connect(pool)
         client.sendall(json.dumps([device, version, install.name if install else None]).encode())

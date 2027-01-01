@@ -2095,7 +2095,12 @@ def order_simulators(harnesses):
            and r["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")]
     last = ios[-1]["identifier"] if ios else "latest"
     versioned = [r for r in ios if r.get("version")]
-    latest = max(versioned, key=lambda r: tuple(map(int, r["version"].split("."))))["identifier"] if versioned else last
+    latest_runtimes = [r for r in versioned
+                       if any(d["identifier"] == phone for d in r.get("supportedDeviceTypes", ()))] or versioned
+    latest = max(
+        latest_runtimes,
+        key=lambda r: (tuple(map(int, r["version"].split("."))), len(r.get("supportedDeviceTypes", ()))),
+    )["identifier"] if latest_runtimes else last
 
     def profile(harness):
         name = harness["name"]
