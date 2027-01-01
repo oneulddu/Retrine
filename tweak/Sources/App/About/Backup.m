@@ -285,9 +285,15 @@ static NSError *writeDiagnostics(NSMutableString *text, NSURL *url) {
         const NSUInteger limit = 1500;
         NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithCapacity:limit];
         NSUInteger oldest = 0;
+        NSDateFormatter *timestamp = [NSDateFormatter new];
+        timestamp.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
+        timestamp.calendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
+        timestamp.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
+        timestamp.dateFormat = @"yyyy-MM-dd HH:mm:ss Z";
         for (OSLogEntry *entry in [store entriesEnumeratorWithOptions:0 position:nil predicate:ours error:&error]) {
             @autoreleasepool {
-                NSString *line = [NSString stringWithFormat:@"%@ %@", entry.date, [entry.composedMessage substringFromIndex:diagnosticLogPrefix.length]];
+                NSString *stamp = entry.date ? [timestamp stringFromDate:entry.date] : @"(null)";
+                NSString *line = [NSString stringWithFormat:@"%@ %@", stamp, [entry.composedMessage substringFromIndex:diagnosticLogPrefix.length]];
                 if (lines.count < limit) [lines addObject:line];
                 else {
                     lines[oldest] = line;
