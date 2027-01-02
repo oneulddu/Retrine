@@ -3931,6 +3931,7 @@
 "settings.particles.opacity" = "Deckkraft";
 "settings.particles.preset" = "Voreinstellung";
 "settings.particles.rain" = "Regen";
+"settings.particles.rainbow" = "Regenbogenfarben";
 "settings.particles.reset" = "Voreinstellungsfarbe wiederherstellen";
 "settings.particles.sakura" = "Sakura";
 "settings.particles.size" = "Größe";

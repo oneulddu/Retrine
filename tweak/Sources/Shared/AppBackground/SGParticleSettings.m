@@ -46,6 +46,9 @@ static SGModRow *slider(NSString *label, SGParticleRange range) {
     SGModRow *toggle = SGAppliesAtOnce(SGOptionRow(particleTitle(), nil, SGKeyParticles));
     SGModRow *preset = SGChoiceRow(SGL(@"settings.particles.preset", @"Preset"), nil, SGKeyParticlePreset, presets(), SGParticleSakura);
     SGModRow *custom = SGOptionRow(SGL(@"settings.particles.custom", @"Use custom color"), nil, SGKeyParticleCustom);
+    SGModRow *rainbow = SGOptionRow(SGL(@"settings.particles.rainbow", @"Rainbow colors"), nil, SGKeyParticleRainbow);
+    custom.changed = ^(BOOL on){ if (on) SGSetEnabled(SGKeyParticleRainbow, NO); };
+    rainbow.changed = ^(BOOL on){ if (on) SGSetEnabled(SGKeyParticleCustom, NO); };
     NSString *label = SGL(@"settings.particles.color", @"Particle color");
     SGModRow *color = SGStatActionRow(label, nil, ^NSString *{
         return [NSString stringWithFormat:@"#%06lX", (unsigned long)SGParticleColor()];
@@ -66,12 +69,12 @@ static SGModRow *slider(NSString *label, SGParticleRange range) {
                           slider(SGL(@"settings.particles.density", @"Density"), SGParticleDensity),
                           slider(SGL(@"settings.particles.size", @"Size"), SGParticleSize),
                           slider(SGL(@"settings.particles.opacity", @"Opacity"), SGParticleOpacity)];
-    for (SGModRow *row in [controls arrayByAddingObjectsFromArray:@[preset, custom]])
+    for (SGModRow *row in [controls arrayByAddingObjectsFromArray:@[preset, custom, rainbow]])
         row.visible = ^BOOL{ return SGHidden(SGKeyParticles); };
-    color.visible = reset.visible = ^BOOL{ return SGHidden(SGKeyParticles) && SGHidden(SGKeyParticleCustom); };
+    color.visible = reset.visible = ^BOOL{ return SGHidden(SGKeyParticles) && SGHidden(SGKeyParticleCustom) && !SGHidden(SGKeyParticleRainbow); };
     [self updateIntro:nil sections:@[SGNotedSection(nil, @[toggle, preset],
         SGL(@"settings.particles.note", @"Particles appear on browsing pages and pause with Reduce Motion, Low Power Mode or Optimized Mode.")),
-        SGSection(nil, controls), SGSection(nil, @[custom, color, reset])]];
+        SGSection(nil, controls), SGSection(nil, @[custom, color, reset, rainbow])]];
     return self;
 }
 @end

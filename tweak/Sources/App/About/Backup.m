@@ -576,7 +576,8 @@ static BOOL importable(NSString *key, id value, NSDictionary *registered, NSDict
     if ([key isEqual:SGKeyTrackColors]) return SGTrackColorsValid(value);
     if ([key isEqual:SGRKeyRadioPlacement]) return SGBackgroundValidNumber(value, SGRRadioHome);
     if ([key isEqual:SGRKeyHomeTopPicksStyle]) return SGBackgroundValidNumber(value, SGRHomeTopPicksStylePoster);
-    if ([key isEqual:SGKeyParticles] || [key isEqual:SGKeyParticleCustom]) return [value isEqual:@0] || [value isEqual:@1];
+    if ([key isEqual:SGKeyParticles] || [key isEqual:SGKeyParticleCustom] || [key isEqual:SGKeyParticleRainbow])
+        return [value isEqual:@0] || [value isEqual:@1];
     if ([key isEqual:SGKeyParticlePreset]) return SGBackgroundValidNumber(value, SGParticleCount - 1);
     if ([key isEqual:SGKeyParticleRGB] || [key isEqual:SGKeyHomeGradientCustom]) return SGBackgroundValidNumber(value, 0xFFFFFF);
     if ([key isEqual:SGKeyParticleSpeed]) return validParticleRange(value, SGParticleSpeed);

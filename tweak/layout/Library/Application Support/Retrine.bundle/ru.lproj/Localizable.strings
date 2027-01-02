@@ -6122,6 +6122,7 @@
 "settings.particles.opacity" = "Непрозрачность";
 "settings.particles.preset" = "Набор";
 "settings.particles.rain" = "Дождь";
+"settings.particles.rainbow" = "Радужные цвета";
 "settings.particles.reset" = "Сбросить цвет набора";
 "settings.particles.sakura" = "Сакура";
 "settings.particles.size" = "Размер";

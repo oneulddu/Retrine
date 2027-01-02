@@ -6117,6 +6117,7 @@
 "settings.particles.opacity" = "不透明度";
 "settings.particles.preset" = "预设";
 "settings.particles.rain" = "雨滴";
+"settings.particles.rainbow" = "彩虹颜色";
 "settings.particles.reset" = "恢复预设颜色";
 "settings.particles.sakura" = "樱花";
 "settings.particles.size" = "大小";

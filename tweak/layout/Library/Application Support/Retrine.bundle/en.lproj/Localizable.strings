@@ -3940,6 +3940,7 @@
 "settings.particles.opacity" = "Opacity";
 "settings.particles.preset" = "Preset";
 "settings.particles.rain" = "Rain";
+"settings.particles.rainbow" = "Rainbow colors";
 "settings.particles.reset" = "Restore preset color";
 "settings.particles.sakura" = "Sakura";
 "settings.particles.size" = "Size";

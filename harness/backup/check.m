@@ -1001,7 +1001,7 @@ static void checkPlayerPreferenceBackups(NSUserDefaults *store, NSString *suite)
         SGKeyQueueToastSwipe:@NO, SGKeyLiveActivityExplicitBadge:@0, SGRKeyPlayerHideDislike:@NO,
         SGRKeyPlayerHideAIChat:@0, SGRKeyPlayerHideLyricsRotate:@NO, SGRKeyLandscapeInset:@NO,
         SGRKeyPlayerDeviceSymbols:@NO, SGRKeyPlayerDeviceSpeakerIcon:@0, SGKeyShaderPort:@0,
-        SGKeyShaderPortOptimize:@NO, SGKeyShaderPortDebugHUD:@0};
+        SGKeyShaderPortOptimize:@NO, SGKeyShaderPortDebugHUD:@0, SGKeyParticleRainbow:@NO};
     NSDictionary *upper = @{SGKeyQueueToastStyle:@2, SGKeyQueueToastSeconds:@3, SGKeyLikedColor:@0xFFFFFF,
         SGKeyVisualMode:@(SGModeCount - 1), SGKeyModePlayerBackground:@7, SGKeyOptimizeLowPower:@YES, SGRKeyPlayerControlsBlur:@YES,
         @"spotifyglass.accent.wash.1ED760":@YES,
@@ -1015,7 +1015,7 @@ static void checkPlayerPreferenceBackups(NSUserDefaults *store, NSString *suite)
         SGKeyQueueToastSwipe:@1, SGKeyLiveActivityExplicitBadge:@YES, SGRKeyPlayerHideDislike:@1,
         SGRKeyPlayerHideAIChat:@YES, SGRKeyPlayerHideLyricsRotate:@YES, SGRKeyLandscapeInset:@YES,
         SGRKeyPlayerDeviceSymbols:@1, SGRKeyPlayerDeviceSpeakerIcon:@YES, SGKeyShaderPort:@YES,
-        SGKeyShaderPortOptimize:@1, SGKeyShaderPortDebugHUD:@YES};
+        SGKeyShaderPortOptimize:@1, SGKeyShaderPortDebugHUD:@YES, SGKeyParticleRainbow:@YES};
     NSDictionary *native = @{SGKeyRedesign:@NO, SGRKeyTabTint:@0x1ED760, SGRKeyTabTintAccent:@YES,
         SGRKeyTabTintCustom:@0x2255FF, SGRKeyDiscVinyl:@YES, SGRKeyPlaylistDisc:@1, SGRKeyRestingCovers:@YES};
     for (NSDictionary *snapshot in @[defaults, native, @{SGRKeyTabTint:@0x123456},
@@ -1058,7 +1058,7 @@ static void checkPlayerPreferenceBackups(NSUserDefaults *store, NSString *suite)
         SGKeyQueueToastSwipe:@2, SGKeyLiveActivityExplicitBadge:@2, SGRKeyPlayerHideDislike:@2,
         SGRKeyPlayerHideAIChat:@2, SGRKeyPlayerHideLyricsRotate:@2, SGRKeyLandscapeInset:@2,
         SGRKeyPlayerDeviceSymbols:@2, SGRKeyPlayerDeviceSpeakerIcon:@2, SGKeyShaderPort:@NO,
-        SGKeyShaderPortOptimize:@2, SGKeyShaderPortDebugHUD:@2, SGKeyShaderPortPlayer:@"foreign"};
+        SGKeyShaderPortOptimize:@2, SGKeyShaderPortDebugHUD:@2, SGKeyParticleRainbow:@2, SGKeyShaderPortPlayer:@"foreign"};
     NSMutableDictionary *expected = [upper mutableCopy];
     expected[SGKeyShaderPort] = @NO;
     importSettings(mixed, store, upper);

@@ -6044,6 +6044,7 @@ Premium, 광고 및 개인정보 페이지에서 포팅된 기능: 광고 숨기
 "settings.particles.opacity" = "불투명도";
 "settings.particles.preset" = "프리셋";
 "settings.particles.rain" = "비";
+"settings.particles.rainbow" = "무지개 색상";
 "settings.particles.reset" = "프리셋 색상 복원";
 "settings.particles.sakura" = "벚꽃";
 "settings.particles.size" = "크기";

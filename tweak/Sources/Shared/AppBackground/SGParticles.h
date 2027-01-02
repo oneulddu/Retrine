@@ -8,6 +8,7 @@
 #define SGKeyParticleOpacity @"spotifyglass.particles.opacity"
 #define SGKeyParticleCustom @"spotifyglass.particles.custom"
 #define SGKeyParticleRGB @"spotifyglass.particles.rgb"
+#define SGKeyParticleRainbow @"spotifyglass.particles.rainbow"
 
 typedef NS_ENUM(NSInteger, SGParticlePreset) {
     SGParticleSakura, SGParticleSnow, SGParticleGalaxy, SGParticleNature,

@@ -6088,6 +6088,7 @@ Copyright (c) GD Studio (у README рік не вказано)
 "settings.particles.opacity" = "Непрозорість";
 "settings.particles.preset" = "Набір";
 "settings.particles.rain" = "Дощ";
+"settings.particles.rainbow" = "Веселкові кольори";
 "settings.particles.reset" = "Відновити колір набору";
 "settings.particles.sakura" = "Сакура";
 "settings.particles.size" = "Розмір";

@@ -179,6 +179,29 @@ static void presets(void) {
     CAEmitterLayer *low = SGParticleEmitter(size, 1);
     HARNESS_CHECK(low.speed == .25 && low.opacity == .15f && low.emitterCells.firstObject.birthRate == 7.2f);
     HARNESS_CHECK(low.emitterCells.firstObject.scale == base / 2 && SGParticleColor() == 0);
+    SGSetInt(SGKeyParticlePreset, SGParticleRain);
+    SGSetInt(SGKeyParticleDensity, NSIntegerMax);
+    SGSetEnabled(SGKeyParticleCustom, YES);
+    SGSetEnabled(SGKeyParticleRainbow, YES);
+    CAEmitterLayer *rainbow = SGParticleEmitter(size, 1);
+    CAEmitterLayer *throttled = SGParticleEmitter(size, .5);
+    static const NSInteger expectedRainbow[] = {0xFF6B8B, 0xFFA94D, 0xFFE066, 0x5CE6A0, 0x66B8FF, 0xC07AFF};
+    HARNESS_CHECK(rainbow.emitterCells.count == 6 && throttled.emitterCells.count == 6);
+    float totalBirth = 0, throttledBirth = 0;
+    for (NSUInteger i = 0; i < 6; i++) {
+        HARNESS_CHECK(CGColorEqualToColor(rainbow.emitterCells[i].color, SGColorRGB(expectedRainbow[i]).CGColor));
+        totalBirth += rainbow.emitterCells[i].birthRate;
+        throttledBirth += throttled.emitterCells[i].birthRate;
+    }
+    HARNESS_CHECK(fabsf(totalBirth - 60.f) < .001f && fabsf(throttledBirth - 30.f) < .001f);
+    SGSetInt(SGKeyParticlePreset, SGParticleAurora);
+    SGSetEnabled(SGKeyParticleCustom, NO);
+    CAEmitterLayer *auroraRainbow = SGParticleEmitter(size, 1);
+    HARNESS_CHECK(auroraRainbow.emitterCells.count == 6);
+    for (NSUInteger i = 0; i < 6; i++)
+        HARNESS_CHECK(CGColorEqualToColor(auroraRainbow.emitterCells[i].color, SGColorRGB(expectedRainbow[i]).CGColor));
+    SGSetEnabled(SGKeyParticleRainbow, NO);
+    HARNESS_CHECK(SGParticleEmitter(size, 1).emitterCells.count == 3);
 }
 
 static void reset(void) {
@@ -317,13 +340,15 @@ static void check(UIView *root, UIView *coldPage) {
     SGParticleOverlayView *preview = overlay(page.tableView.tableHeaderView.subviews.firstObject);
     SGModRow *toggle = page.sections[0].rows[0], *preset = page.sections[0].rows[1];
     SGModRow *speed = page.sections[1].rows[0], *custom = page.sections[2].rows[0], *color = page.sections[2].rows[1];
-    HARNESS_CHECK(!SGHidden(toggle.key) && !overlay(home) && !preset.visible() && !speed.visible() && !emitter(preview));
+    HARNESS_CHECK(page.sections[2].rows.count == 4);
+    SGModRow *rainbow = page.sections[2].rows[3];
+    HARNESS_CHECK(!SGHidden(toggle.key) && !overlay(home) && !preset.visible() && !speed.visible() && !rainbow.visible() && !emitter(preview));
     SGSetEnabled(toggle.key, YES);
     HARNESS_AWAIT(overlay(home) && emitter(preview));
     SGParticleOverlayView *live = overlay(home);
     HARNESS_CHECK(!SGBackgroundForRoot(home) && !SGBackgroundPaint && !gradient.hidden);
     HARNESS_CHECK(!live.userInteractionEnabled && live.accessibilityElementsHidden && live.clipsToBounds);
-    HARNESS_CHECK(speed.visible() && preset.visible() && !color.visible() && [preset.value() isEqual:@"Sakura"]);
+    HARNESS_CHECK(speed.visible() && preset.visible() && !color.visible() && rainbow.visible() && [preset.value() isEqual:@"Sakura"]);
     speed.setNumber(150);
     HARNESS_AWAIT(emitter(live).speed == 1.5 && emitter(preview).speed == 1.5);
     SGSetEnabled(custom.key, YES);
@@ -331,7 +356,17 @@ static void check(UIView *root, UIView *coldPage) {
     color.action();
     HARNESS_AWAIT(CGColorEqualToColor(emitter(live).emitterCells.firstObject.color, SGColorRGB(0x123456).CGColor));
     HARNESS_CHECK([color.swatch() isEqual:SGColorRGB(0x123456)]);
-    page.sections[2].rows[2].action();
+    SGModRow *resetRow = page.sections[2].rows[2];
+    SGSetEnabled(rainbow.key, YES);
+    HARNESS_CHECK(!color.visible() && !resetRow.visible());
+    if (rainbow.changed) rainbow.changed(YES);
+    HARNESS_CHECK(!SGHidden(custom.key) && !color.visible() && !resetRow.visible());
+    HARNESS_AWAIT(emitter(live).emitterCells.count == 6 && emitter(preview).emitterCells.count == 6);
+    SGSetEnabled(custom.key, YES);
+    if (custom.changed) custom.changed(YES);
+    HARNESS_CHECK(!SGHidden(rainbow.key) && color.visible() && resetRow.visible());
+    HARNESS_AWAIT(emitter(live).emitterCells.count == 1 && emitter(preview).emitterCells.count == 1);
+    resetRow.action();
     HARNESS_CHECK(!color.visible() && SGParticleColor() == 0xFFACC9);
     [home removeFromSuperview];
     HARNESS_CHECK(!emitter(live));

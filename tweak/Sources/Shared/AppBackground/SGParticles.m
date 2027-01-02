@@ -115,7 +115,6 @@ CAEmitterLayer *SGParticleEmitter(CGSize size, CGFloat policy) {
     CAEmitterCell *cell = [CAEmitterCell emitterCell];
     CGImageRef image = sprite(preset);
     cell.contents = (__bridge id)image;
-    cell.color = SGColorRGB(SGParticleColor()).CGColor;
     cell.scale = style.diameter / CGImageGetWidth(image) * SGParticleValue(SGParticleSize) / 100.;
     cell.scaleRange = cell.scale * (preset == SGParticleGalaxy ? .85 : .45);
     cell.velocity = fabs(style.verticalVelocity);
@@ -138,12 +137,25 @@ CAEmitterLayer *SGParticleEmitter(CGSize size, CGFloat policy) {
     layer.beginTime = CACurrentMediaTime();
     layer.timeOffset = cell.lifetime;
     NSMutableArray *cells = [NSMutableArray arrayWithObject:cell];
-    if (preset == SGParticleAurora && !SGHidden(SGKeyParticleCustom)) {
-        cell.birthRate /= 3;
-        for (NSNumber *rgb in @[@0x90A2FF, @0xF078FF]) {
+    if (SGHidden(SGKeyParticleRainbow)) {
+        static const NSInteger rainbowColors[] = {0xFF6B8B, 0xFFA94D, 0xFFE066, 0x5CE6A0, 0x66B8FF, 0xC07AFF};
+        NSUInteger count = sizeof(rainbowColors) / sizeof(rainbowColors[0]);
+        cell.color = SGColorRGB(rainbowColors[0]).CGColor;
+        cell.birthRate /= count;
+        for (NSUInteger i = 1; i < count; i++) {
             CAEmitterCell *band = [cell copy];
-            band.color = SGColorRGB(rgb.integerValue).CGColor;
+            band.color = SGColorRGB(rainbowColors[i]).CGColor;
             [cells addObject:band];
+        }
+    } else {
+        cell.color = SGColorRGB(SGParticleColor()).CGColor;
+        if (preset == SGParticleAurora && !SGHidden(SGKeyParticleCustom)) {
+            cell.birthRate /= 3;
+            for (NSNumber *rgb in @[@0x90A2FF, @0xF078FF]) {
+                CAEmitterCell *band = [cell copy];
+                band.color = SGColorRGB(rgb.integerValue).CGColor;
+                [cells addObject:band];
+            }
         }
     }
     layer.emitterCells = cells;
@@ -287,7 +299,8 @@ static void reloadParticles(void) {
         last = nil;
     } else {
         NSArray *settings = @[@(SGParticleSelection()), @(SGParticleValue(SGParticleSpeed)), @(SGParticleValue(SGParticleDensity)),
-            @(SGParticleValue(SGParticleSize)), @(SGParticleValue(SGParticleOpacity)), @(SGParticleColor()), @(SGHidden(SGKeyParticleCustom))];
+            @(SGParticleValue(SGParticleSize)), @(SGParticleValue(SGParticleOpacity)), @(SGParticleColor()),
+            @(SGHidden(SGKeyParticleCustom)), @(SGHidden(SGKeyParticleRainbow))];
         if ([settings isEqual:last]) return;
         last = settings;
         if (!overlays) {
